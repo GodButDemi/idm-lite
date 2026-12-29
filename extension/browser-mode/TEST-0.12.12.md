@@ -11,6 +11,10 @@ Test makinesinde Smart App Control açık kaldı. Windows’taki `VerifiedAndRep
 - Gerçek kullanıcı profilinde, paketten doğrulanan dosyalar daha önce yüklü olan eklentinin dizinine aktarıldı. Kurulum modülü `--existing-chrome` seçeneğiyle bu dizini denetledi. Eklenti yenilendi. Kurucu aynı özete sahip, önceden kayıtlı 0.11.0 masaüstü uygulamasını kullandı.
 - Ek olarak boş bir dizinde ZIP’teki Python ile ilk kurulum işlevi çalıştırıldı. PATH yalnız Windows dizinlerini içeriyordu. FFmpeg ve FFprobe 8.1.1 indirildi ve kontrol edildi. yt-dlp 2026.12.12 paketten çalıştı. Bu ayrı denemede kayıt defteri bellekte taklit edildi ve yeni uygulama yolu kontrol edildi.
 
+### Herkese açık bağlantının doğrulanması
+
+GitHub oturumu olmadan indirilen ZIP, HTTP 200 döndürdü. Dosya 119.433.234 bayt (113,9 MiB). SHA-256 değeri `0c14bb16c9a1a2b0889d4abfeacb46df29c940034ac52c1ab49e6b6d06d4e9c1` ve [yayımlanan liste](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.12.12) ile eşleşiyor. GitHub ve Windows farklı oranlarda sıkıştırdı. İki arşivin dosya adları, iç doğrulama listeleri ve listedeki her dosyanın özeti aynıydı. Eski video bağlantısı da aynı pakete yönlendirildi.
+
 ## Normal dosya
 
 1. Kullanıcının Chrome profilinde yerel HTTP sayfasındaki `idmLite-Birlesik-01212.zip` indirme bağlantısına tıklandı. Masaüstü başlangıçta kapalıydı.

@@ -1,6 +1,6 @@
 # idmLite
 
-**[Windows için idmLite ZIP’ini indir (117,3 MiB)](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.12.12)** · [Kullanım](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt)
+**[Windows için idmLite ZIP’ini indir (113,9 MiB)](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.12.12)** · [Kullanım](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt)
 
 Windows 10/11 x64 için çok bağlantılı indirme yöneticisi. **Tek Chrome eklentisi** dosya indirmelerini masaüstüne aktarır ve YouTube videolarını sesli kaydeder. Hesap, abonelik veya yönetici yetkisi gerekmez.
 

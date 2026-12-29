@@ -1,6 +1,6 @@
 # idmLite • Chrome için dosyalar ve video 0.12.12
 
-**[Windows ZIP’ini indir (117,3 MiB)](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.12.12)** · [Kullanım](https://godbutdemi.github.io/idm-lite/) · [Chrome test notları](TEST-0.12.12.md)
+**[Windows ZIP’ini indir (113,9 MiB)](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.12.12)** · [Kullanım](https://godbutdemi.github.io/idm-lite/) · [Chrome test notları](TEST-0.12.12.md)
 
 **Tek eklenti, tek simge.** Chrome’daki normal dosya indirmelerini idmLite 0.11.0’a aktarabilir, YouTube sekmelerinde videoyu sesli kaydedebilirsiniz. Her ikisi de aynı ZIP’te bulunur.
 
