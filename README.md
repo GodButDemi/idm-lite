@@ -1,6 +1,6 @@
 # idmLite
 
-**[Windows paketini indir (123 MB)](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.12.10)** · **[Yalnız Chrome video yardımcısı (16 MB)](https://godbutdemi.github.io/idm-lite/idmLite-Video.zip)** · [Kullanım](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt)
+**[Windows paketini indir (yaklaşık 120 MB)](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.12.10)** · **[Yalnız Chrome video yardımcısı (16 MB)](https://godbutdemi.github.io/idm-lite/idmLite-Video.zip)** · [Kullanım](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt)
 
 Windows 10/11 x64 için çok bağlantılı indirme yöneticisi. Hesap, abonelik veya yönetici yetkisi gerekmez. ZIP’e sağ tıklayıp **Tümünü ayıkla** seçeneğini kullanın.
 
