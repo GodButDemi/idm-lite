@@ -48,6 +48,23 @@ jobs:
       - run: ./scripts/test-native-host.ps1
       - name: Verify best quality using a local two-resolution video
         run: ./scripts/test-video.ps1
+      - name: Run the video form from a fresh copy of the portable ZIP
+        run: |
+          # Use a separate encoder for the local fixture. The desktop app still
+          # performs its own first-use install and verification in LocalAppData.
+          if (!(Get-Command ffmpeg.exe -ErrorAction SilentlyContinue) -or
+              !(Get-Command ffprobe.exe -ErrorAction SilentlyContinue)) {
+            $file = Join-Path $env:RUNNER_TEMP 'encoder.zip'
+            $dir = Join-Path $env:RUNNER_TEMP 'encoder'
+            Invoke-WebRequest 'https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip' -OutFile $file
+            if ((Get-FileHash -LiteralPath $file).Hash -ne 'B9BBBB3ACECE000CBEEC994F856649354E52C773807841E78908374B24D658FD') { throw 'Invalid fixture encoder.' }
+            Expand-Archive -LiteralPath $file -DestinationPath $dir
+            $bin = (Get-ChildItem $dir -Filter ffmpeg.exe -File -Recurse | Select-Object -First 1).DirectoryName
+            $env:PATH = "$bin;$env:PATH"
+          }
+          $archive = Get-Item 'artifacts/windows/*-portable.zip'
+          $digest = (Get-Content -LiteralPath 'artifacts/windows/SHA256SUMS.txt').Split(' ')[0]
+          ./scripts/test-video-portable.ps1 -Archive $archive.FullName -ExpectedSha256 $digest -ResultsDirectory TestResults/video
       - name: Collect Windows verification evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -59,6 +76,10 @@ jobs:
             TestResults/*.log
             TestResults/idmLite-preview.png
             TestResults/manual-*.png
+            TestResults/video/*.png
+            TestResults/video/*.json
+            TestResults/video/*.log
+            TestResults/video/video-proof.*
           if-no-files-found: warn
           retention-days: 14
 
