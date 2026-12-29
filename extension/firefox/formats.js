@@ -28,5 +28,11 @@ const formats = (() => {
     leaf = leaf.toLowerCase();
     return list.some(ext => leaf.endsWith("." + ext));
   }
-  return { defaults, parse, matches };
+  function cookieOrigin(url) {
+    if (!url || url.username || url.password) return null;
+    if (url.protocol === "https:" || (url.protocol === "http:" &&
+        ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))) return url.origin;
+    return null;
+  }
+  return { defaults, parse, matches, cookieOrigin };
 })();

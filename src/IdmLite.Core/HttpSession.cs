@@ -27,6 +27,7 @@ internal sealed class HttpSession : IDisposable
     private readonly Uri? _sourcePage;
     private readonly string _userAgent;
     private readonly string? _cookie;
+    private readonly bool _browserCookie;
     private string? _headDisposition;
     private Action<string, string?>? _onGetHeaders;
 
@@ -37,6 +38,7 @@ internal sealed class HttpSession : IDisposable
         _sourcePage = info.Referer == null ? null : new Uri(info.Referer);
         _userAgent = AppSettings.ResolveUserAgent(info.UserAgent);
         _cookie = sessionCookie ?? Cookies.Open(info.ProtectedCookie);
+        _browserCookie = info.BrowserCookie;
         _onGetHeaders = onGetHeaders;
         _client = new HttpClient(new HttpClientHandler
         {
@@ -211,7 +213,9 @@ internal sealed class HttpSession : IDisposable
             headers.Referrer = originalHost && _sourcePage != null
                 ? _sourcePage : new Uri(_sourcePage ?? uri, "/");
         }
-        if (_cookie == null || !originalHost) return;
+        // The browser selected cookies for one URL. A flattened header has no Path metadata.
+        if (_cookie == null || !originalHost ||
+            (_browserCookie && uri.PathAndQuery != _origin.PathAndQuery)) return;
 
         // Only the handler's jar can follow a redirect. If a server refreshes a
         // manually supplied cookie, its scoped value must replace the stale one.

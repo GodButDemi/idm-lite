@@ -100,6 +100,11 @@ public sealed class NativeBridge(string directory, string pipeName = BrowserProt
             }
             finally { _connect.Release(); }
 
+            if (!string.IsNullOrEmpty(message.CookieHeader) &&
+                pipeName.Equals(BrowserProtocol.PipeName, StringComparison.OrdinalIgnoreCase) &&
+                !PipeClientIdentity.IsRegisteredServer(pipe, path))
+                return new BrowserReply(false, false, id);
+
             return await PipeClient.ExchangeAsync(pipe, payload, message, timeout.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested) { }

@@ -48,8 +48,8 @@ async function verifyProfile(t, session, profile) {
 
 // Runs only in the isolated test extension, before the shipped background.js.
 // There is no native host or network transport in this double. The only accepted
-// download is the local fixture. Reject any browser session data.
-function installLocalReceiver(expectedUrl, accept) {
+// download is the local fixture. Only return match flags to the test runner.
+function installLocalReceiver(expectedUrl, accept, expectedMarker) {
   globalThis.observations = [];
   globalThis.pings = 0;
   chrome.runtime.connectNative = function (name) {
@@ -64,11 +64,11 @@ function installLocalReceiver(expectedUrl, accept) {
         const isTarget = message.type === "addDownload" &&
           message.url === expectedUrl && message.finalUrl === expectedUrl;
         const matches = isTarget && Object.hasOwn(message, "cookieHeader") &&
-          message.cookieHeader === "";
+          message.cookieHeader === expectedMarker;
         if (message.type === "addDownload") {
           globalThis.observations.push({
             type: message.type, targetMatches: isTarget,
-            emptyHeader: matches,
+            markerMatches: matches, truncated: message.cookieTruncated ?? false,
             bytes: message.totalBytes
           });
         }
@@ -81,11 +81,12 @@ function installLocalReceiver(expectedUrl, accept) {
   };
 }
 
-async function capture(t, route, { optIn = true, accept = true, control = false } = {}) {
+async function capture(t, route, { optIn = true, accept = true, control = false, share = true } = {}) {
   const { origin, fixture } = await startLocal(t);
   const endpoint = control ? "/no-cookie" : "/echo-cookie";
   const url = origin + endpoint;
-  const expected = route === "/set-httponly" ? publicMarker : "";
+  const browserMarker = route === "/set-httponly" ? publicMarker : "";
+  const expected = share ? browserMarker : "";
   const source = path.resolve(__dirname, "../../extension/chrome");
   const temp = await fs.realpath(os.tmpdir());
   const work = await fs.mkdtemp(path.join(temp, "idmLite-capture-"));
@@ -107,7 +108,7 @@ async function capture(t, route, { optIn = true, accept = true, control = false 
   for (const script of manifest.content_scripts) script.matches = manifest.host_permissions;
   await fs.writeFile(path.join(folder, "manifest.json"), JSON.stringify(manifest));
   await fs.writeFile(path.join(folder, "local-test.js"), '"use strict";\n(' +
-    installLocalReceiver.toString() + ')(...' + JSON.stringify([url, accept]) +
+    installLocalReceiver.toString() + ')(...' + JSON.stringify([url, accept, expected]) +
     ');\nimportScripts("background.js");\n');
   assert.deepEqual(await fs.readFile(path.join(folder, "background.js")),
                    await fs.readFile(path.join(source, "background.js")));
@@ -134,11 +135,11 @@ async function capture(t, route, { optIn = true, accept = true, control = false 
         predicate: w => w.url().endsWith("/local-test.js"), timeout: 12000
       });
     t.diagnostic("Chrome for Testing " + context.browser().version() + " · " + worker.url());
-    const ready = await worker.evaluate(async enabled => {
+    const ready = await worker.evaluate(async ({enabled, origins}) => {
       // fixture.txt is outside production defaults. Only this disposable profile opts in.
-      if (enabled) await chrome.storage.local.set({ extensions: ["txt"] });
+      if (enabled) await chrome.storage.local.set({ extensions: ["txt"], cookieOrigins: origins });
       return { listening: chrome.downloads.onDeterminingFilename.hasListeners(), pings: globalThis.pings };
-    }, optIn);
+    }, { enabled: optIn, origins: share ? [origin] : [] });
     t.diagnostic("Worker ready: " + JSON.stringify(ready));
     assert.ok(ready.listening && ready.pings > 0);
     const page = await context.newPage();
@@ -149,9 +150,9 @@ async function capture(t, route, { optIn = true, accept = true, control = false 
         name: control ? "Çerezsiz dosyayı indir" : "Deneme dosyasını indir", exact: true
       }).click({ timeout: 12000 })
     ]);
-    assert.deepEqual(echo, { type: "fixture-echo", path: endpoint, markerState: expected ? "exact" : "absent" });
+    assert.deepEqual(echo, { type: "fixture-echo", path: endpoint, markerState: browserMarker ? "exact" : "absent" });
     t.diagnostic("Loopback server " + endpoint + " GET: HTTP Cookie=" +
-      (expected ? JSON.stringify(publicMarker) : "<absent>"));
+      (browserMarker ? JSON.stringify(publicMarker) : "<absent>"));
     let state;
     for (let attempt = 0; attempt < 100; attempt++) {
       state = await worker.evaluate(async target => {
@@ -168,9 +169,12 @@ async function capture(t, route, { optIn = true, accept = true, control = false 
     if (optIn) {
       const [handoff] = state.handoffs;
       assert.equal(handoff.targetMatches, true);
-      assert.equal(handoff.emptyHeader, true, "The public extension must not forward browser cookies");
-      assert.equal(handoff.bytes, Buffer.byteLength(expected));
-      t.diagnostic("MV3 → test receiver: no browser credentials (" + endpoint + ")");
+      assert.equal(handoff.markerMatches, true, "Missing field or unexpected fixture value [redacted]");
+      assert.equal(handoff.truncated, false);
+      assert.equal(handoff.bytes, Buffer.byteLength(browserMarker));
+      // Display the public constant only after strict equality, never the incoming header.
+      t.diagnostic("MV3 → test receiver: addDownload.cookieHeader=" + JSON.stringify(expected) +
+        " (exact match, " + endpoint + ")");
     } else {
       assert.deepEqual(state.handoffs, []);
       t.diagnostic("MV3 → test receiver: no addDownload, no cookieHeader");
@@ -198,6 +202,8 @@ for (const route of ["/set-httponly", "/start"]) {
 }
 test("MV3 sends an empty field on /no-cookie after a fresh start", { timeout: 45000 },
   t => capture(t, "/start", { control: true }));
+test("MV3 leaves the HttpOnly marker in Chrome when site consent is off", { timeout: 45000 },
+  t => capture(t, "/set-httponly", { share: false }));
 test("MV3 skips fixture.txt with default file types", { timeout: 45000 },
   t => capture(t, "/start", { optIn: false }));
 test("MV3 does not cancel after the test receiver declines the handoff", { timeout: 45000 },

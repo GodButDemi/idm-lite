@@ -84,17 +84,30 @@ public partial class MainWindow
         });
     }
 
-    private static async Task ServeProofAsync(TcpListener server, byte[] bytes, CancellationToken token)
+    private static async Task ServeProofAsync(TcpListener server, byte[] bytes, CancellationToken token,
+        bool requireMarker = false)
     {
+        var path = requireMarker ? "/echo-cookie" : "/manual-proof.bin";
+        bool sawHead = false;
         while (true)
         {
             using var client = await server.AcceptTcpClientAsync(token).ConfigureAwait(false);
             using var stream = client.GetStream();
             using var reader = new StreamReader(stream, Encoding.ASCII, false, 1024, leaveOpen: true);
             string? line = await reader.ReadLineAsync(token).ConfigureAwait(false);
-            if (line is not ("HEAD /manual-proof.bin HTTP/1.1" or "GET /manual-proof.bin HTTP/1.1"))
+            if (line != $"HEAD {path} HTTP/1.1" && line != $"GET {path} HTTP/1.1")
                 throw new InvalidDataException("Unexpected loopback request.");
-            while (await reader.ReadLineAsync(token).ConfigureAwait(false) is { Length: > 0 }) { }
+            bool marker = false;
+            while (await reader.ReadLineAsync(token).ConfigureAwait(false) is { Length: > 0 } field)
+            {
+                if (!field.StartsWith("Cookie:", StringComparison.OrdinalIgnoreCase)) continue;
+                if (marker || !requireMarker || field[7..].Trim() != "oturum=ABC123")
+                    throw new InvalidDataException("Unexpected loopback header.");
+                marker = true;
+            }
+            sawHead |= line.StartsWith("HEAD ", StringComparison.Ordinal);
+            if (requireMarker && (!marker || !sawHead))
+                throw new InvalidDataException("Missing synthetic marker or HEAD.");
             var header = Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Length: {bytes.Length}\r\n" +
                 "Content-Type: application/octet-stream\r\nConnection: close\r\n\r\n");
             await stream.WriteAsync(header, token).ConfigureAwait(false);

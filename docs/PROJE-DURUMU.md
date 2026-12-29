@@ -42,7 +42,7 @@ Chrome ve Edge aynı klasörü kullanır. Firefox'un ayrı manifesti vardır. Si
 
 [Protokol v2](../src/IdmLite.Browser/BrowserProtocol.cs) istekleri 8 KiB ile sınırlar. `ping` bağlantıyı denetler, `addDownload` kullanıcı onayını açar, `list` son 50 görünür kaydı döndürür. Panel son beş kaydı gösterir. `action` duraklatma, sürdürme, iptal ve listeden kaldırma işlemlerini taşır. [Pipe kimlik denetimi](../src/IdmLite.Browser/PipeClientIdentity.cs) yerel işlem yolunu ve dosya özetini kontrol eder.
 
-**Çerez aktarımının sınırı.** Depodaki masaüstü eklentileri tarayıcı çerezlerini otomatik okumaz. Kullanıcı formda elle girebilir. Ayrı bir yerel taslaktaki `cookieTruncated` alanını mevcut C# şeması tanımıyor. Taslak 8.000 karakter, protokol 4.096 karakter, tüm istek ise 8.192 UTF-8 bayt ile sınırlı. Sahte alıcı testi tek başına bu uyuşmazlığı yakalamaz. Taslak dağıtıma alınmadı. Bu konu bağımsız moddaki YouTube 403'ünden ayrı izleniyor.
+**Çerez aktarımı.** [Siteye özel izin](../README.md#dosya-indirmelerinde-otomatik-çerez-aktarımı) varsayılan olarak kapalıdır. Onaylanan dosya adresinin çerezleri masaüstü formunda otomatik doldurulur. Chrome ve Firefox ortak kodu kullanır. İsteğe bağlı `cookieTruncated` alanı v2 dosya mesajına eklendi. Eski 4.096 karakter sınırı 8.000 oldu. Tam JSON ileti sınırı 8.192 UTF-8 bayt olarak kaldı. Yardımcı alıcı yolunu denetler. Aktarılan değerler SQLite'a kaydedilmez. Bağımsız modun YouTube istekleri bu yolu kullanmaz.
 
 ### 4. İki video yolu
 
@@ -64,7 +64,8 @@ Chrome ve Edge aynı klasörü kullanır. Firefox'un ayrı manifesti vardır. Si
 | Önceki yerel 0.12.1 Release denemesi | 218 sonuçtan 79 geçti, 139 başarısız | 139 hata kaydında `IdmLite.Core.dll` ve `0x800711C7` görüldü. Yüklenemeyen kodun davranışı bu sonuçlardan anlaşılamaz. |
 | Bu değişiklik için Git dizininden çıkarılan temiz kopya | .NET SDK 8.0.428 ile Release derlemesi 0 hata, 0 uyarı. Çıktıda 17 Chrome ve 17 Firefox dosyası var. | Bağımsız mod ve testleri Windows paketinin dosya listesinden çıkarıldı. Yeni bir Windows ZIP dağıtılmadı. |
 | Aynı kopyada yerel xUnit | **Engelli. 0 test çalıştı.** | `IdmLite.Tests.dll` keşif sırasında yüklenemedi. SAC açık, hata `0x800711C7`. Code Integrity 3077, `VerifiedAndReputableDesktop`, `0xc0e90002`. Boş TRX başarı sayılmıyor. |
-| Aynı kopyada Node.js 24.24.0 | 28 masaüstü eklentisi testi ve 28 bağımsız mod testi geçti. 0 başarısız, 0 atlanan. Yerel HTTP denetimi de geçti. | Gerçek Chrome ile yapılan ağ testi ayrı. [Deneme kaydı](TARAYICI-0.12.6.md) |
+| Çerez güncellemesi · Node.js 24.24.0 | 34 masaüstü eklentisi testi ve 28 bağımsız mod testi geçti. 0 başarısız, 0 atlanan. Yerel HTTP denetimi de geçti. | [Video denemesi](TARAYICI-0.12.6.md) ayrı kaydedildi. |
+| Çerez güncellemesi · Chrome for Testing 148 | 6 gerçek MV3 dosya senaryosu ve 1 video senaryosu geçti. Chrome 159 ile 3 ayrı sunucu kontrolü geçti. | MV3 test alıcısı açık izinde `oturum=ABC123`, kapalı izinde boş başlık gördü. Windows paket testi ayrıca gerçek yardımcı, WPF formu, HEAD, GET ve diskteki dosyayı sınar. |
 
 **SAC açık kalıyor.** Sadece isteğe bağlı tarayıcı veya video bileşeni yüklenemediğinde manuel HTTP yolu bağımsız çalışacak şekilde ayrıldı. Windows zorunlu `IdmLite.Core.dll` dosyasını veya ana uygulamayı engellerse pencere açılamaz. Test keşfi engeli, dağıtılan EXE'nin de engellendiği anlamına gelmez. Her dosya ve derleme için kanıt ayrı tutulur.
 
@@ -73,8 +74,7 @@ Chrome ve Edge aynı klasörü kullanır. Firefox'un ayrı manifesti vardır. Si
 | Öncelik | İş | Hangi kanıtla kapanır? |
 | --- | --- | --- |
 | 1 | YouTube medya sunucusunun HTTP 403 yanıtını araştırmak | İzinli bir videoda oynatmasız, harici arşivsiz aktarım. Kaynağı, en yüksek uyumlu kaliteyi, tam süreyi, sesi, dosya boyutunu, SHA-256'yı ve geçen süreyi belgelemek. Ret durumunda eksik dosya bırakmamak. |
-| 1 | Güncel Windows adayını gerçek dağıtım koşullarında doğrulamak | Aynı commit için en az 218 benzersiz testin tamamının geçmesi, temiz ZIP'in SAC açık hedefte açılması, tarayıcı modülü varken ve yokken manuel indirme, dosya özeti ve video formu kontrolü. |
-| 2 | Çerez taslağına ilişkin protokol ve gizlilik kararını netleştirmek | Kullanıcı onayı ve veri kapsamı tanımlanmadan otomatik aktarım açılmamalı. Gerçek yerel yardımcıyla boyut sınırları, boş alan, manuel düzenleme ve reddedilen mesajda tarayıcıya dönüş sınanmalı. |
+| 1 | Güncel Windows adayını gerçek dağıtım koşullarında doğrulamak | Aynı commit için en az 229 benzersiz testin tamamının geçmesi, temiz ZIP'in SAC açık hedefte açılması, tarayıcı modülü varken ve yokken manuel indirme, dosya özeti ve video formu kontrolü. |
 | 2 | Bağımsız modun dağıtımını tekrarlanabilir kılmak | 28 bağımsız testi CI'a eklemek. Temiz kaynak kopyasından sürümlü ZIP ve dosya özetlerini üreterek Chrome ve Edge'de ayrı doğrulamak. |
 | 2 | Tarayıcı ve masaüstü birlikte çalışırken hataları doğrulamak | Temiz profillerde normal, kapalı, hariç tutulan, çift tıklanan ve reddedilen indirmeleri gerçek yardımcıyla denemek. Dosya sayısını ve kalıntıları kontrol etmek. |
 | 3 | Genel indirme kanalını güncellemek | Aynı adayın testlerini ve özetini bağlantılı yayımlama notlarına eklemek. Yalnızca dağıtım kararı verildiğinde Pages'teki ZIP, sürüm ve özet bilgilerini birlikte değiştirmek. |

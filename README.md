@@ -133,12 +133,23 @@ Eklenti simgesine tıkladığınızda, açık uygulamadaki en yeni beş görün�
 
 **Yakalanacak dosya uzantıları** bölümünde örneğin `zip, pdf, tar.gz` girip kaydedin. 1–128 uzantı desteklenir. **Varsayılana dön** ilk listeyi geri yükler. Liste tarayıcıda saklanır. Otomatik yakalama ve dosya listesi ve bağlantı üstündeki Ekle düğmesi için kullanılır. Sağ tıkla elle ekleme kullanılabilir.
 
+### Dosya indirmelerinde otomatik çerez aktarımı
+
+**Varsayılan olarak kapalıdır.** Masaüstüne bağlı Chrome, Edge ve Firefox eklentilerinde site başına açılır. Oturum çerezleri hesabınıza erişim verebilir. Yalnızca güvendiğiniz sitelerde ve kendi bilgisayarınızda kullanın. Bağımsız video eklentisi ve 0.11.0 ZIP’i bu özelliği içermez.
+
+1. Uygulamayı, yerel yardımcıyı ve eklentiyi aynı kaynak sürümünden güncelleyin. **Araçlar → Tarayıcı eklentisini kur** adımını uygulayın. Tarayıcıda eklentiyi yeniden yükleyin ve yeni izinleri inceleyin.
+2. Dosyanın sunulduğu HTTPS sitesinde idmLite simgesini açın. **İndirmeleri yakala** ve **Bu sitede yakala** açıkken **Bu sitenin çerezlerini aktar** anahtarını açıp gösterilen adresi onaylayın. Aynı anahtardan kapatabilirsiniz.
+3. Sitedeki bir dosyayı normal şekilde indirin. Uzantısı yakalama listesinde olmalıdır. Masaüstünde açılan **URL ekle → İstek başlıkları** bölümünde Cookie alanı maskelidir. İçeriği değiştirebilir veya temizleyebilirsiniz. Adresi değiştirmek alanı temizler. İndirmeyi başlatmak için formu onaylayın.
+
+İzin son dosya adresinin protokolü, sunucu adı ve portuyla birebir eşleşmelidir. Sayfadan farklı bir dosya sunucusuna yönlendirme olursa sayfanın izni o sunucuya geçmez. HTTP yalnızca yerel deneme adreslerinde desteklenir. Gizli indirmeler, hariç tutulan siteler, video komutları, sağ tık ve **Ekle** düğmesi tarayıcı çerezlerini okumaz.
+
 ### İzinler ve protokol v2
 
-İki manifestte de `host_permissions: ["<all_urls>"]` bulunur. Bu, geniş bir site iznidir. İçerik kodu yalnız HTTP/HTTPS sayfalarında video tespiti, dosya listesi ve Ekle düğmesi için çalışır. Eklenti **çerez okuma izni istemez ve tarayıcı oturumlarını aktarmaz**. `cookieHeader` boş gelir. Kaynak sayfa belli olduğunda Referer doldurulur. Çerez gerekiyorsa yalnız güvendiğiniz tek hedef için uygulamada elle girebilirsiniz. URL’yi düzenleyince bu alan temizlenir.
+Masaüstü eklentilerinin iki manifestinde de `cookies` ve `host_permissions: ["<all_urls>"]` izinleri vardır. Bunlar geniş izinlerdir. Eklenti onaylanan yakalamada yalnız son dosya URL’si için eşleşen çerezleri, varsa HttpOnly değerleriyle birlikte alır. Çerez yoksa veya API hata verirse `cookieHeader` boş kalır ve aktarım sürer. Eklenti günlüğüne değerler yazılmaz.
 
 - `com.idmlite.bridge` aracının dosyaları ve `app.json` içindeki uygulama yolu `%LOCALAPPDATA%\idmLite\native` altında tutulur. Kayıtlar yönetici yetkisi gerektirmeden HKCU’da Chrome, Edge ve Mozilla’nın `NativeMessagingHosts` anahtarlarına yazılır. Kurulum bağlantısı için `HKCU\Software\Classes\idmlite` kullanılır. [Chrome Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) ve [Mozilla Native Messaging](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Native_messaging).
-- Tarayıcı ile araç arasında 4 bayt little-endian uzunluk ve UTF-8 JSON, araç ile WPF arasında `\\.\pipe\idmLite` üzerinden bir satır UTF-8 JSON ve yanıt kullanılır. İleti en fazla 8192 bayt, isteğe bağlı Cookie alanı en fazla 4096 karakterdir. Windows hesabı denetlenir. Ana pipe için işletim sisteminden istemci işlem kimliği, çalıştırılabilir dosyanın yolu ve paketle aynı SHA-256 özeti doğrulanır. Bu denetim, uygulamanın iki kopyasını da değiştirebilen bir saldırgana karşı imza güvencesi sağlamaz.
+- Tarayıcı ile araç arasında 4 bayt little-endian uzunluk ve UTF-8 JSON, araç ile WPF arasında `\\.\pipe\idmLite` üzerinden bir satır UTF-8 JSON ve yanıt kullanılır. Windows hesabı, istemci işlem kimliği, çalıştırılabilir dosyanın yolu ve paketle aynı SHA-256 özeti denetlenir. Yardımcı, çerez içeren bir iletiyi aktarmadan önce karşıdaki uygulamanın kayıtlı EXE yolunu da kontrol eder.
+- Dosya için `addDownload` isteğinde `cookieHeader` en fazla 8.000 karakterdir. Başlık, URL ve diğer tüm alanlarla birlikte JSON en fazla 8.192 UTF-8 bayt olabilir. Sınır aşılırsa ömrü en kısa çiftler bütünüyle çıkarılır. `cookieTruncated: true` formda uyarı gösterir. Alanı içermeyen eski v2 iletileri geçerlidir. Video ve kontrol komutları bu alanı kabul etmez.
 - İsteklere `protocolVersion: 2` ve yanıtı eşleştirmek üzere `requestId` eklenir. Farklı sürüm, geçersiz tür, bilinmeyen eylem veya kimlik reddedilir. Liste yanıtı en fazla 256 KiB’tır. İstek sınırı 8 KiB olarak kalır.
 - Yalnız v2 yerel araç üzerinden aşağıdaki örnek iletiler gönderilir. Üçüncü taraf doğrudan Node istemcisinin reddini sınamak için uygulama açıkken `node scripts/browser-pipe-demo.mjs` çalıştırın.
 
@@ -180,6 +191,7 @@ Proje kökünde Node.js 22 veya üstüyle `node scripts/browser-fixture.mjs` ça
 | Referer zorunlu CSV | Kaynak sayfa `/start`, sonuç `idmLite-source.csv`, özet eşleşir | Yok |
 | Araç yok veya engelli | Tek uyarı, tıklayınca kurulum veya yerel yönerge, indirme kaybolmaz | Bir tam CSV |
 | Referer ve deneme çerezi | Sayfayı yenileyin, 60 saniye içinde ilgili CSV’ye tıklayın. Tarayıcı ve uygulama test sunucusundan ayrı ayrı geçici çerez alır | Yok |
+| Otomatik çerez | Yerel profilde `txt` uzantısını ekleyin. `/set-httponly` sayfasında aktarımı açın ve `/echo-cookie` bağlantısını indirin. WPF formunu onaylayın. idmLite’ın kaydettiği `fixture.txt` içinde yalnızca `oturum=ABC123` olmalı. Aktarımı kapatıp tekrar deneyince formdaki alan boş olmalı. | Yok |
 | Popup işlemleri | Hız sınırı koyup duraklatın, sürdürün, iptali onaylayın. Ana liste aynı durumu gösterir | Yok |
 | Uzantı ayarı | CSV’yi çıkarın, yeniden deneyin, ardından varsayılana dönün | Filtre kapalıyken bir tam CSV |
 
@@ -189,7 +201,7 @@ Bu tablo beklenen sonuçları gösterir. Bu paket için gerçek tarayıcı testi
 
 ZIP’teki `config.json` taşınabilir modu etkinleştirir. Ayarlar ve `state.db` programın yanında, geçici parçalar indirme klasöründeki `.idmLite` altında tutulur. EXE’nin yanında `config.json` bulunmazsa uygulama `%APPDATA%\idmLite` dizinine döner. İndirmelerinizi veya kişiselleştirilmiş klasörünüzü paylaşmak yerine özgün ZIP’i iletin.
 
-Geçmişte URL’ler, kaynak sayfalar ve yönlendirmeler bulunabilir. Veritabanını herkese açık paylaşmayın. Elle verilen çerezler bekleyen işlerde Windows DPAPI ile geçerli kullanıcıya bağlı olarak saklanır. Uygulama tarayıcıdaki oturumları otomatik almaz.
+Geçmişte URL’ler, kaynak sayfalar ve yönlendirmeler bulunabilir. Veritabanını herkese açık paylaşmayın. Tarayıcıdan aktarılan çerezler yalnızca o işin belleğinde tutulur. İlk dosya adresi dışındaki yönlendirmelerde bu başlık kullanılmaz. Uygulama yeniden başlatılırsa oturum gerektiren iş için yeni bir yakalama gerekebilir. Elle URL eklerken girilen çerezler bekleyen işlerde Windows DPAPI ile geçerli kullanıcıya bağlı olarak saklanır.
 
 ## Hata bildirimi ve günlükler
 
@@ -254,7 +266,7 @@ GitHub Pages bağlantısı, doğrulanmış ZIP’i `idmLite.zip` adıyla sunar. 
 - Her dağıtımda `native-host\IdmLite.NativeHost.exe` tek dosyadır. .NET 8 kendi çalışma zamanını içerir, kırpma kapalıdır. [Yerel kitaplıkların açılması](https://learn.microsoft.com/en-us/dotnet/core/deploying/single-file/overview) ilk çalıştırmada .NET tarafından yönetilir. `CrashWorker.dll` yalnız çökme testinde çalışır.
 - Tek dağıtım biçimi taşınabilir ZIP’tir. Bu şekilde kurucu çalıştırmak gerekmez. `scripts/check-app-control.ps1` erişilebilen Windows olaylarını `TestResults/app-control.json` dosyasına yazar.
 - Aktarım için kullanıcıya özel Windows pipe kullanılır. Tarayıcı, WPF formunun açıldığına dair yanıtı almadan kendi indirmesini iptal etmez. Böylece bağlantı hatasında dosya tarayıcıda kalır.
-- Çerezlerin otomatik aktarımı kapalıdır. Eklenti isteğe bağlı kaynak adresi ve dosya bilgilerini iletir. Adresin içindeki özel sorgu parametrelerini günlüklerde paylaşmayın.
+- Otomatik çerez aktarımı varsayılan olarak kapalıdır. [Siteye özel izin](#dosya-indirmelerinde-otomatik-çerez-aktarımı) tarayıcının yerel ayarlarında tutulur. Çerez değerlerini veya özel bağlantıları hata raporlarında paylaşmayın.
 - HTTP isteklerini `HttpClient` yürütür. C# motoru segmentleri aynı `download.part` dosyasındaki ayrı konumlara yazar. Diske yazılan konumlar SQLite’a kaydedilir. Devam sırasında eski parça dosyaları içeri alınır. SHA-256 hesaplanır ve aynı diskte yeniden adlandırma yapılır. Destekleyen dosya sistemlerinde Windows İnternet bölgesi işareti (`ZoneId=3`) eklenir. Arayüz WPF ve WPF-UI kullanır.
 - Çalışma zamanı pakete dahildir. WPF kaynaklarını korumak için kırpma kapalıdır. ReadyToRun açık olduğundan paket boyutu daha büyüktür.
 - Tek indirme kaydı hem ana listede hem geçmişte kullanılır. Başarılı yeniden deneme ana listede kalır ve geçmişten çıkar. Toplu silme onay anında gösterilen kayıtlar ve dosya yollarıyla sınırlıdır.

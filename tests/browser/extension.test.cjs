@@ -28,14 +28,15 @@ test("stable Chromium key, Gecko ID, host access and matching portable files", (
     assert.equal(m.version, manifest.version);
     assert.deepEqual(m.content_scripts[0].js, ["formats.js", "media.js", "content.js"]);
     assert.deepEqual(m.host_permissions, ["<all_urls>"]);
-    assert.deepEqual([...m.permissions].sort(), [...common].sort());
+    const permissions = [...common, "cookies"];
+    assert.deepEqual([...m.permissions].sort(), permissions.sort());
     assert.deepEqual(m.optional_permissions ?? [], []);
     assert.deepEqual(m.optional_host_permissions ?? [], []);
   }
   const files = browser => fs.readdirSync(path.join(root, browser)).sort();
   assert.deepEqual(files("chrome"), files("firefox"));
   for (const name of files("chrome")) {
-    // Both entry points must parse. Only the manifests differ.
+    // Both browser-specific entry points must parse. Shared assets must be identical.
     if (name.endsWith(".js")) {
       for (const browser of ["chrome", "firefox"]) new vm.Script(read(browser, name));
     }
@@ -57,12 +58,13 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 const base = "test-extension://id/";
 const sample = {
   id: 1, state: "in_progress", filename: "C:\\Downloads\\ödev.zip",
-  url: "https://example.org/download", finalUrl: "https://cdn.example.org/ödev.zip?variant=hidden",
+  url: "https://example.org/download", finalUrl: "https://cdn.example.org/ödev.zip?token=hidden",
   referrer: "https://example.org/source", totalBytes: 8734, mime: "application/zip"
 };
 
 // Feed real background listeners reproducible native/browser events without a browser profile.
-function start({ firefox = false, local = {}, missing = false } = {}) {
+function start({ firefox = false, local = {}, missing = false, syntheticRows = [], cookieError = false } = {}) {
+  const reads = [], logs = [];
   const requests = [], actions = [], warnings = [], tabs = [], icons = [], ports = [];
   const messages = [], cleared = [];
   const timers = new Map();
@@ -102,7 +104,14 @@ function start({ firefox = false, local = {}, missing = false } = {}) {
     contextMenus: { onClicked: event() }
   };
 
+  // In-memory fixtures only. The VM has no browser profile or native process.
+  api.cookies = { getAll: async query => {
+    reads.push(structuredClone(query));
+    if (cookieError) throw Error("test-only-private-error");
+    return [...syntheticRows];
+  } };
   const background = vm.createContext({
+    console: { log: (...args) => logs.push(args.join(" ")), warn: (...args) => logs.push(args.join(" ")) },
     [firefox ? "browser" : "chrome"]: api,
     URL, TextEncoder, navigator: { userAgent: "browser-agent" },
     setTimeout(fn, ms) { timers.set(fn, ms); return fn; },
@@ -121,7 +130,7 @@ function start({ firefox = false, local = {}, missing = false } = {}) {
     vm.runInContext(read("chrome", manifest.background.service_worker), background);
   }
   return {
-    local, actions, requests, warnings, messages, cleared, tabs, icons, ports,
+    local, actions, requests, warnings, messages, cleared, tabs, icons, ports, reads, logs,
     reply(request, ok = true, appRunning = true, extra = {}) {
       ports.at(-1).onMessage.emit({ requestId: request.requestId, protocolVersion: 2, ok, appRunning, ...extra });
     },
@@ -192,20 +201,112 @@ test("an empty cookie field is present on both browser handoffs, including after
   }
 });
 
-test("a spoofed oversized session field never enters the native message or local history", async () => {
-  const x = start();
-  x.reply(x.requests[0]);
-  x.download({ cookieHeader: "untrusted=" + "x".repeat(8193), cookieTruncated: true });
+const targetOrigin = new URL(sample.finalUrl).origin;
+const syntheticRows = [{ name: "oturum", value: "ABC123", httpOnly: true },
+  { name: "b", value: "2" }, { name: "c", value: "3" }];
+
+for (const firefox of [false, true]) {
+  const browserName = firefox ? "Firefox" : "Chromium";
+  test(browserName + " reads only the opted-in final URL and keeps HttpOnly pairs out of storage and logs", async () => {
+    const x = start({ firefox, local: { cookieOrigins: [targetOrigin] }, syntheticRows });
+    x.reply(x.requests[0]);
+    const store = firefox ? { cookieStoreId: "firefox-container-3" } : {};
+    x.download({ ...store, cookieHeader: "injected=1", cookieTruncated: true });
+    await flush();
+    assert.deepEqual(x.reads, [{ url: new URL(sample.finalUrl).href,
+      ...(firefox ? { storeId: store.cookieStoreId } : {}) }]);
+    const sent = x.requests.at(-1);
+    assert.equal(sent.cookieHeader, "oturum=ABC123; b=2; c=3");
+    assert.equal(sent.cookieTruncated, false);
+    assert.deepEqual(x.logs, ["[idmLite] cookie count: 3"]);
+    x.reply(sent);
+    await flush();
+    assert.doesNotMatch(JSON.stringify([x.local, x.messages, x.logs]), /ABC123|injected/);
+  });
+
+  test(browserName + " retains capture when cookies are empty or the API fails", async () => {
+    for (const cookieError of [false, true]) {
+      const x = start({ firefox, cookieError, local: { cookieOrigins: [targetOrigin] } });
+      x.reply(x.requests[0]);
+      x.download();
+      await flush();
+      const sent = x.requests.at(-1);
+      assert.equal(x.reads.length, 1);
+      assert.equal(sent.cookieHeader, "");
+      assert.equal(sent.cookieTruncated ?? false, false);
+      assert.doesNotMatch(JSON.stringify(x.logs), /test-only-private-error/);
+      x.reply(sent);
+      await flush();
+      assert.ok(x.actions.includes("cancel:1"));
+    }
+  });
+}
+
+test("no cookie reads without matching consent, on private/excluded downloads or for UI messages", async () => {
+  for (const [local, item] of [
+    [{}, {}], [{ cookieOrigins: ["https://example.org"] }, {}],
+    [{ cookieOrigins: [targetOrigin + ":1234"] }, {}],
+    [{ cookieOrigins: [targetOrigin] }, { incognito: true }],
+    [{ cookieOrigins: [targetOrigin], enabled: false }, {}],
+    [{ cookieOrigins: [targetOrigin], excluded: ["example.org"] }, {}],
+    [{ cookieOrigins: ["http://cdn.example.org"] }, { finalUrl: "http://cdn.example.org/file.zip" }]
+  ]) {
+    const x = start({ local, syntheticRows });
+    x.download({ ...item, cookieHeader: "injected=1" });
+    await flush();
+    assert.deepEqual(x.reads, []);
+    assert.ok(!x.requests.some(m => m.cookieHeader));
+  }
+  const x = start({ local: { cookieOrigins: [targetOrigin] }, syntheticRows });
+  const pending = x.message({ action: "download", url: sample.finalUrl, cookieHeader: "injected=1" });
+  await flush();
+  assert.deepEqual(x.reads, []);
+  const req = x.requests.at(-1);
+  assert.equal(req.cookieHeader, "");
+  x.reply(req);
+  assert.ok(await pending);
+});
+
+test("the full UTF-8 frame, not just header length, limits multibyte and escaped content", async () => {
+  const rows = [{ name: "short", value: '"'.repeat(510), expirationDate: 1 },
+    { name: "keep", value: "a".repeat(6350) }];
+  const x = start({ local: { cookieOrigins: [targetOrigin] }, syntheticRows: rows });
+  x.download({ filename: "測".repeat(400) + ".zip" });
   await flush();
   const sent = x.requests.at(-1);
   assert.equal(sent.type, "addDownload");
-  assert.equal(sent.cookieHeader, "");
-  assert.equal(sent.cookieTruncated, undefined);
+  assert.equal(sent.cookieTruncated, true);
+  assert.equal(sent.cookieHeader, "keep=" + rows[1].value);
+  assert.ok(Buffer.byteLength(JSON.stringify(sent)) <= 8192);
+  const y = start({ local: { cookieOrigins: [targetOrigin] },
+    syntheticRows: [{ name: "huge", value: "x".repeat(8000) }] });
+  y.download();
+  await flush();
+  assert.equal(y.requests.at(-1).cookieHeader, "");
+  assert.equal(y.requests.at(-1).cookieTruncated, true);
+});
+
+test("an oversized synthetic list flags truncation and omits the earliest expiry", async () => {
+  const rows = [
+    { name: "short", value: "x".repeat(1000), expirationDate: 100 },
+    { name: "long", value: "y".repeat(3700), expirationDate: 300 },
+    { name: "middle", value: "z".repeat(3700), expirationDate: 200 }
+  ];
+  const pair = row => row.name + "=" + row.value;
+  assert.ok(Buffer.byteLength(rows.map(pair).join("; ")) > 8192);
+  const x = start({ syntheticRows: rows, local: { cookieOrigins: ["http://127.0.0.1"] } });
+  x.reply(x.requests[0]);
+  x.download({ url: "http://127.0.0.1/test.zip", finalUrl: "" });
+  await flush();
+  const sent = x.requests.at(-1);
+  assert.equal(sent.type, "addDownload");
+  assert.equal(sent.cookieTruncated, true);
+  assert.ok(!sent.cookieHeader.includes("short="));
+  assert.ok(sent.cookieHeader === rows.slice(1).map(pair).join("; "));
   assert.ok(Buffer.byteLength(JSON.stringify(sent)) <= 8192);
   x.reply(sent);
   await flush();
   assert.deepEqual(x.actions, ["cancel:1", "suggest:1"]);
-  assert.ok(!JSON.stringify(x.local).includes("untrusted="));
 });
 
 test("disabled, excluded by source or target, private, completed and unsupported downloads pass through", async () => {
@@ -214,7 +315,7 @@ test("disabled, excluded by source or target, private, completed and unsupported
     [{ excluded: ["cdn.example.org"] }, {}], [{ excluded: ["source.org"] }, { referrer: "https://sub.source.org" }],
     [{}, { url: "blob:https://example.org/foo" }], [{}, { finalUrl: "data:application/octet-stream,x" }],
     [{}, { state: "complete" }], [{}, { incognito: true }], [{}, { paused: true }],
-    [{}, { url: "https://invalid@example.org/file" }]
+    [{}, { url: "https://user:pass@example.org/file" }]
   ]) {
     const x = start({ local });
     x.download(item);
@@ -502,6 +603,7 @@ test("popup renders live progress, refreshes after a command and saves or resets
     return elements.get(id);
   }
   const requests = [], local = {};
+  let consent = false;
   let state = "downloading", refresh;
   const chrome = {
     runtime: {
@@ -534,10 +636,22 @@ test("popup renders live progress, refreshes after a command and saves or resets
     }
   };
   vm.runInNewContext(formatScript + "\n" + read("chrome", "video-list.js") + "\n" + read("chrome", "popup.js"), {
-    chrome, URL, document: { getElementById: get, createElement: element },
+    chrome, URL, confirm: () => consent, document: { getElementById: get, createElement: element },
     setTimeout(fn) { refresh = fn; }, clearTimeout() {}
   });
   await flush();
+  assert.equal(get("cookies").checked, false);
+  get("cookies").checked = true;
+  await get("cookies").onchange();
+  assert.equal(get("cookies").checked, false);
+  assert.equal(local.cookieOrigins, undefined);
+  consent = true;
+  get("cookies").checked = true;
+  await get("cookies").onchange();
+  assert.deepEqual([...local.cookieOrigins], ["https://example.org"]);
+  get("cookies").checked = false;
+  await get("cookies").onchange();
+  assert.deepEqual([...local.cookieOrigins], []);
   const row = get("history").children[0];
   assert.equal(row.children[0].textContent, transfer.filename);
   assert.equal(row.children[3].value, transfer.progress);

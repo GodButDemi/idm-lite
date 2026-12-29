@@ -25,6 +25,7 @@
     "nativeMessaging",
     "storage",
     "activeTab",
+    "cookies",
     "notifications"
   ],
   "host_permissions": [

@@ -45,6 +45,8 @@
                         <ui:TextBox Name="Agent" />
                         <TextBlock Text="Cookie" Style="{StaticResource FieldLabel}" />
                         <PasswordBox Name="Cookie" AutomationProperties.Name="Cookie" />
+                        <TextBlock Name="BrowserCookieNotice" Visibility="Collapsed" FontWeight="SemiBold"
+                                   TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite" />
                         <TextBlock Name="CookieWarning" Visibility="Collapsed" FontWeight="SemiBold"
                                    TextWrapping="Wrap" Margin="0,6,0,0"
                                    AutomationProperties.LiveSetting="Polite"

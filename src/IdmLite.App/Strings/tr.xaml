@@ -104,6 +104,8 @@
     <sys:String x:Key="TxtRefererHint">Bu adres tüm bağlantılara gönderilir. Boş bırakırsanız her sitenin kendi ana adresi kullanılır.</sys:String>
     <sys:String x:Key="TxtBadReferer">Kaynak sayfa için geçerli bir HTTP veya HTTPS adresi girin.</sys:String>
     <sys:String x:Key="TxtCookieHint">Çerez yalnızca tek bir URL ile kullanılabilir.</sys:String>
+    <sys:String x:Key="TxtBrowserCookie">Tarayıcı bu adresin çerezlerini ekledi. İndirmeyi onaylamadan önce alanı değiştirebilir veya temizleyebilirsiniz.</sys:String>
+    <sys:String x:Key="TxtBrowserCookieTruncated">Bazı çerezler ileti sınırına sığmadı. İndirme giriş gerektiriyorsa çerez alanını kontrol edin.</sys:String>
     <sys:String x:Key="TxtCookieTooLong">Çerez alanı 8 KB sınırını aşıyor. Değeri kısaltabilir veya eklerken kırpmayı onaylayabilirsiniz.</sys:String>
     <sys:String x:Key="TxtCookieOmit">İlk çerez bile 8 KB sınırına sığmıyor. İndirme çerez olmadan eklensin mi?</sys:String>
     <sys:String x:Key="TxtCookieShorten">8 KB sınırını aşan çerez ve sonrasındakiler gönderilmeyecek. Yalnızca sığan çerezlerle devam edilsin mi?</sys:String>

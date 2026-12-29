@@ -70,7 +70,7 @@ public partial class MainWindow
             }
             var dialog = new AddDialog(this, _settings, new AddDialog.Suggestion(message.Url, message.FinalUrl,
                 message.SuggestedFilename, message.ContentType, message.TotalBytes, message.Referrer,
-                message.UserAgent, message.CookieHeader));
+                message.UserAgent, message.CookieHeader, message.CookieTruncated == true));
             if (_smoke)
             {
                 dialog.Opacity = 0;
@@ -97,7 +97,8 @@ public partial class MainWindow
             Type = "addDownload", RequestId = Guid.NewGuid().ToString("N"), Url = "https://example.invalid/item",
             FinalUrl = "https://cdn.example.invalid/file", SuggestedFilename = "Örnek.zip",
             ContentType = "application/zip", TotalBytes = 2097152,
-            Referrer = "https://example.invalid/page", UserAgent = "Test/1", CookieHeader = "sample=test"
+            Referrer = "https://example.invalid/page", UserAgent = "Test/1",
+            CookieHeader = "sample=" + new string('a', 4500), CookieTruncated = true
         };
         await using var server = new PipeServer(pipe, message =>
             message.RequestId == sample.RequestId ? DispatchBrowserMessage(message) :
@@ -110,13 +111,14 @@ public partial class MainWindow
         var form = OwnedWindows.OfType<AddDialog>().Single();
         if (!form.IsVisible || form.Addresses.Text != sample.FinalUrl || form.OriginalLink.Text != sample.Url ||
             form.SourcePage.Text != sample.Referrer || form.Cookie.Password != sample.CookieHeader ||
+            !form.BrowserCookieNotice.IsVisible || form.BrowserCookieNotice.Text != Presentation.Text("TxtBrowserCookieTruncated") ||
             form.Agent.Text != sample.UserAgent || form.SuggestedName.Text != sample.SuggestedFilename ||
             !form.FileInfo.Text.Contains(sample.ContentType) ||
             !form.FileInfo.Text.Contains(Presentation.Size(sample.TotalBytes.Value)) || !form.RequestHeaders.IsExpanded)
             throw new InvalidOperationException("Incorrect browser download fields.");
         string manual = "demo=1; sample=" + new string('a', 8192);
         form.Cookie.Password = manual;
-        if (!form.CookieWarning.IsVisible || form.Cookie.Password != manual)
+        if (form.BrowserCookieNotice.IsVisible || !form.CookieWarning.IsVisible || form.Cookie.Password != manual)
             throw new InvalidOperationException("Long manual input should be preserved with a warning.");
         form.Cookie.Password = "demo=1; test=2";
         if (form.CookieWarning.IsVisible || form.Cookie.Password != "demo=1; test=2")
@@ -125,7 +127,7 @@ public partial class MainWindow
         if (form.Cookie.Password.Length != 0) throw new InvalidOperationException("Header retained after edit.");
         form.Close();
         sample = sample with { Url = "https://example.invalid/clip", FinalUrl = null, Video = true,
-            SuggestedFilename = "Deneme", CookieHeader = null };
+            SuggestedFilename = "Deneme", CookieHeader = null, CookieTruncated = null };
         if (installation != null) await VerifyHostProcessAsync(installation.HostPath, sample);
         else if (!await PipeClient.SendAsync(pipe, sample)) throw new InvalidOperationException("No video dialog ACK.");
         var video = OwnedWindows.OfType<VideoDialog>().Single();
@@ -133,5 +135,7 @@ public partial class MainWindow
             throw new InvalidOperationException("Incorrect video fields.");
         video.Close();
         if (_manager.GetAll().Any()) throw new InvalidOperationException("Unexpected automatic download.");
+        if (installation != null && _smoke)
+            await CheckCookieDownloadAsync(installation.HostPath, sample.RequestId!);
     }
 }

@@ -104,6 +104,8 @@
     <sys:String x:Key="TxtRefererHint">This address is sent to all links. Leave it blank to use each site’s own base URL.</sys:String>
     <sys:String x:Key="TxtBadReferer">Enter a valid HTTP or HTTPS address for the source page.</sys:String>
     <sys:String x:Key="TxtCookieHint">Cookies can only be used with a single URL.</sys:String>
+    <sys:String x:Key="TxtBrowserCookie">The browser added cookies for this address. You can edit or clear the field before confirming the download.</sys:String>
+    <sys:String x:Key="TxtBrowserCookieTruncated">Some cookies did not fit in the message. Check the cookie field if this download requires sign-in.</sys:String>
     <sys:String x:Key="TxtCookieTooLong">The cookie field exceeds 8 KB. Shorten the value or confirm truncation when adding the download.</sys:String>
     <sys:String x:Key="TxtCookieOmit">The first cookie alone exceeds 8 KB. Add the download without cookies?</sys:String>
     <sys:String x:Key="TxtCookieShorten">The cookie exceeding the 8 KB limit and all following cookies will be omitted. Continue with only the cookies that fit?</sys:String>

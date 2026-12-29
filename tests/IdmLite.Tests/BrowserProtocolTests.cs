@@ -4,6 +4,7 @@ using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
 using IdmLite.Browser;
+using IdmLite.Core;
 using Xunit;
 
 namespace IdmLite.Tests;
@@ -45,6 +46,12 @@ public sealed class BrowserProtocolTests : IDisposable
     [InlineData("""{"type":"ping","protocolVersion":1}""")]
     [InlineData("""{"type":"ping","type":"addDownload"}""")]
     [InlineData("""{"type":"ping","command":"launch"}""")]
+    [InlineData("""{"type":"ping","cookieTruncated":false}""")]
+    [InlineData("""{"type":"list","cookieTruncated":true}""")]
+    [InlineData("""{"type":"action","action":"pause","id":"fc69941c-e73b-4713-9145-475e86616b40","cookieTruncated":false}""")]
+    [InlineData("""{"type":"addDownload","url":"https://a.test","cookieTruncated":true}""")]
+    [InlineData("""{"type":"addDownload","url":"https://a.test","cookieHeader":"","cookieTruncated":"false"}""")]
+    [InlineData("""{"type":"addDownload","url":"https://a.test","video":true,"cookieHeader":"","cookieTruncated":false}""")]
     [InlineData("""{"type":"addDownload"}""")]
     [InlineData("""{"type":"addDownload","url":"blob:https://example.test/id"}""")]
     [InlineData("""{"type":"addDownload","url":"data:text/plain,X"}""")]
@@ -171,6 +178,62 @@ public sealed class BrowserProtocolTests : IDisposable
             Assert.Equal(authorized, reply.Ok);
         }
         Assert.Equal(authorized ? 2 : 0, calls);
+    }
+
+    [Fact]
+    public void BrowserCookieBudgetIncludesEnvelopeAndPreservesLegacyV2()
+    {
+        Assert.True(BrowserProtocol.TryParse(Encoding.UTF8.GetBytes(Download), out var legacy, out _));
+        Assert.Null(legacy.CookieTruncated);
+        var tiny = """{"type":"addDownload","url":"https://a.test","cookieHeader":"#","cookieTruncated":false}""";
+        var header = "x=" + new string('x', 7998);
+        var maximum = tiny.Replace("#", header, StringComparison.Ordinal);
+        Assert.True(BrowserProtocol.TryParse(Encoding.UTF8.GetBytes(maximum), out var file, out _));
+        Assert.Equal(header, file.CookieHeader);
+        Assert.False(file.CookieTruncated);
+        Assert.False(BrowserProtocol.TryParse(Encoding.UTF8.GetBytes(tiny.Replace("#", header + "a",
+            StringComparison.Ordinal)), out _, out _));
+        Assert.False(BrowserProtocol.TryParse(Encoding.UTF8.GetBytes(Download.Replace("sample=demo", header,
+            StringComparison.Ordinal)), out _, out _));
+    }
+
+    [Theory]
+    [InlineData("oturum=ABC123", false)]
+    [InlineData("", false)]
+    [InlineData("", true)]
+    public async Task CookieHandoffThroughNativeFrameAndPipeDownloadsExpectedFile(string marker, bool truncated)
+    {
+        WriteConfig();
+        await using var http = new LocalServer(0);
+        var url = new Uri(new Uri(http.Url), "/echo-cookie").AbsoluteUri;
+        BrowserMessage? received = null;
+        await using var server = new PipeServer(_pipe, request =>
+        {
+            received = request;
+            return Task.FromResult(request.Type == "addDownload" && request.FinalUrl == url);
+        });
+        server.Start();
+        var host = new NativeBridge(_directory, _pipe, _ => Assert.Fail("Unexpected launch."));
+        var json = JsonSerializer.Serialize(new {
+            type = "addDownload", protocolVersion = 2, requestId = "capture",
+            url = "https://example.invalid/redirect", finalUrl = url,
+            cookieHeader = marker, cookieTruncated = truncated, suggestedFilename = "fixture.txt"
+        });
+        var reply = Assert.Single(await ExchangeAsync(host, Frames(json)));
+        Assert.Equal(new BrowserReply(true, true, "capture"), reply);
+        Assert.NotNull(received);
+        Assert.Equal(truncated, received.CookieTruncated);
+        Assert.Equal(marker, received.CookieHeader);
+        Assert.DoesNotContain("ABC123", received.ToString());
+        Assert.Empty(http.Requests);
+        // Simulate confirmation only after the same final URL has been accepted by both parsers.
+        var request = new DownloadRequest(received.FinalUrl!, received.CookieHeader) { BrowserCookie = true };
+        Assert.DoesNotContain("ABC123", request.ToString());
+        await using var manager = new DownloadManager(_directory, new AppSettings { DownloadDirectory = _directory });
+        var item = await DownloadTests.WaitForAsync(manager, manager.Add(request), DownloadStatus.Completed);
+        Assert.Equal(new[] { "HEAD", "GET" }, http.Requests.Select(r => r.Method));
+        Assert.All(http.Requests, r => Assert.Equal(marker, r.Cookie ?? ""));
+        Assert.Equal(marker, await File.ReadAllTextAsync(item.TargetPath));
     }
 
     [Fact]

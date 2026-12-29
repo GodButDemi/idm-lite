@@ -22,6 +22,8 @@ internal sealed record JobInfo(Guid Id, string Url, string Root, string UserAgen
     public bool HiddenFromList { get; init; }
     public bool Retried { get; init; }
     public bool IsVideo { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool BrowserCookie { get; init; }
 }
 
 internal sealed class Segment(int index, long start, long? end, long offset = 0)

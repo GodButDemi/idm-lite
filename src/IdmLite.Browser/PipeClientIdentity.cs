@@ -37,6 +37,19 @@ internal sealed class PipeClientIdentity : IDisposable
 
     private static bool Equal(string left, string right) => left.Equals(right, StringComparison.OrdinalIgnoreCase);
 
+    // A user-scoped pipe alone does not establish that the receiver is our registered desktop app.
+    internal static bool IsRegisteredServer(NamedPipeClientStream pipe, string appPath)
+    {
+        if (!OperatingSystem.IsWindows() || !GetNamedPipeServerProcessId(pipe.SafePipeHandle, out uint pid)
+            || pid == 0) return false;
+        using var process = OpenProcess(QueryLimitedInformation | Synchronize, false, pid);
+        int size = 32768;
+        var path = new StringBuilder(size);
+        return !process.IsInvalid && QueryFullProcessImageNameW(process, 0, path, ref size)
+            && Equal(LocalPath(path.ToString()), LocalPath(appPath))
+            && WaitForSingleObject(process, 0) == WaitTimeout;
+    }
+
     internal bool Accepts(NamedPipeServerStream pipe)
     {
         if (!OperatingSystem.IsWindows() || !GetNamedPipeClientProcessId(pipe.SafePipeHandle, out uint pid)
@@ -97,6 +110,9 @@ internal sealed class PipeClientIdentity : IDisposable
 
     [DllImport("kernel32.dll")]
     private static extern bool GetNamedPipeClientProcessId(SafePipeHandle pipe, out uint processId);
+
+    [DllImport("kernel32.dll")]
+    private static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint processId);
 
     [DllImport("kernel32.dll")]
     private static extern SafeProcessHandle OpenProcess(uint access, bool inherit, uint processId);

@@ -4,7 +4,11 @@ if (typeof importScripts === "function") importScripts("formats.js");
 const api = globalThis.browser ?? chrome;
 const hostName = "com.idmlite.bridge";
 const protocolVersion = 2;
-const defaults = { enabled: true, hover: true, excluded: [], extensions: formats.defaults };
+const defaults = { enabled: true, hover: true, excluded: [], extensions: formats.defaults, cookieOrigins: [] };
+const COOKIE_LIMIT = 8000;
+const MESSAGE_LIMIT = 8192;
+const encoder = new TextEncoder();
+const wireBytes = value => encoder.encode(JSON.stringify(value)).length;
 function validId(id) {
   return typeof id === "string" && id !== "00000000-0000-0000-0000-000000000000" &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
@@ -120,12 +124,21 @@ function connect() {
   }
 }
 
-function sendNative(payload) {
+async function sendNative(payload, cookieSource) {
   const current = port;
-  if (!current) return Promise.resolve(false);
+  if (!current) return false;
   const requestId = String(++sequence);
   const message = { ...payload, protocolVersion, requestId };
-  if (new TextEncoder().encode(JSON.stringify(message)).length > 8192) return Promise.resolve(false);
+  if (wireBytes(message) > MESSAGE_LIMIT) return false;
+  if (cookieSource) {
+    const result = await buildCookieHeader(message.finalUrl, message, cookieSource.storeId);
+    if (current !== port) return false;
+    if (result.header || result.truncated) {
+      message.cookieHeader = result.header;
+      message.cookieTruncated = result.truncated;
+    }
+  }
+  if (wireBytes(message) > MESSAGE_LIMIT) return false;
   return new Promise(resolve => {
     const timer = setTimeout(() => {
       // Ignore all stale responses on timeout, including a possible late success.
@@ -160,7 +173,7 @@ function remember(name, hostname) {
   }).catch(() => {});
 }
 
-function submit(item, video = false) {
+function submit(item, video = false, cookieSource) {
   const url = address(item.url);
   const target = address(item.finalUrl || item.url);
   if (!target || !url) return Promise.resolve(false);
@@ -176,19 +189,9 @@ function submit(item, video = false) {
     String(item.filename || "Video").replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, " ").trim().slice(0, 220) :
     (item.filename || "").split(/[\\/]/).pop().slice(0, 512);
   connect();
-  const task = sendNative(video ? {
+  const task = (video ? sendNative({
     type: "addDownload", video: true, url: url.href, finalUrl: target.href, suggestedFilename: filename
-  } : {
-    type: "addDownload",
-    url: url.href,
-    finalUrl: target.href,
-    referrer: address(item.referrer)?.href || "",
-    cookieHeader: "",
-    userAgent: navigator.userAgent.slice(0, 1024),
-    suggestedFilename: filename,
-    contentType: (item.mime || "").slice(0, 256),
-    totalBytes: Number.isSafeInteger(item.totalBytes) && item.totalBytes >= 0 ? item.totalBytes : -1
-  }).then(ok => {
+  }) : requestDownload(item, url, target, filename, cookieSource)).catch(() => false).then(ok => {
     if (ok) {
       remember(filename || target.pathname.split("/").pop() || "İndirme", target.hostname);
       setTimeout(forget, 2000);
@@ -201,6 +204,20 @@ function submit(item, video = false) {
   recent.set(prefix + url.href, task);
   recent.set(prefix + target.href, task);
   return task;
+}
+
+function requestDownload(item, url, target, filename, cookieSource) {
+  return sendNative({
+    type: "addDownload",
+    url: url.href,
+    finalUrl: target.href,
+    referrer: address(item.referrer)?.href || "",
+    cookieHeader: "",
+    userAgent: navigator.userAgent.slice(0, 1024),
+    suggestedFilename: filename,
+    contentType: (item.mime || "").slice(0, 256),
+    totalBytes: Number.isSafeInteger(item.totalBytes) && item.totalBytes >= 0 ? item.totalBytes : -1
+  }, cookieSource);
 }
 
 async function capture(item, firefox) {
@@ -220,7 +237,11 @@ async function capture(item, firefox) {
       catch { return; }
       paused = true;
     }
-    if (await submit(item)) {
+    // Only a regular download event can opt in. UI and content-script messages never can.
+    const origin = formats.cookieOrigin(address(item.finalUrl || item.url));
+    const cookieSource = origin && Array.isArray(settings.cookieOrigins) &&
+      settings.cookieOrigins.includes(origin) ? { storeId: item.cookieStoreId } : undefined;
+    if (await submit(item, false, cookieSource)) {
       await api.downloads.cancel(item.id);
       paused = false;
     }
@@ -313,3 +334,34 @@ api.runtime.onMessage.addListener((message, sender, respond) => {
 });
 
 connect();
+
+async function buildCookieHeader(url, message, storeId) {
+  try {
+    const list = await api.cookies.getAll(storeId ? { url, storeId } : { url });
+    console.log("[idmLite] cookie count:", list?.length ?? 0);
+    if (!list?.length) return { header: "", truncated: false };
+    // Include metadata, requestId and JSON escapes. "false" is one byte longer than "true".
+    const budget = MESSAGE_LIMIT - wireBytes({ ...message, cookieHeader: "", cookieTruncated: false });
+    const parts = list.map(c => {
+      if (/[\x00-\x1f\x7f-\x9f;]/.test(c.name + c.value)) throw Error();
+      const part = c.name + "=" + c.value;
+      return { part, bytes: wireBytes(part) - 2, expires: c.expirationDate ?? Infinity };
+    });
+    let bytes = parts.reduce((n, c) => n + c.bytes + 2, -2);
+    let length = parts.reduce((n, c) => n + c.part.length + 2, -2);
+    // Remove whole pairs by expiry but retain browser ordering for duplicate names/paths.
+    if (bytes > budget || length > COOKIE_LIMIT) {
+      for (const c of [...parts].sort((a, b) => a.expires - b.expires)) {
+        c.omit = true;
+        bytes -= c.bytes + 2;
+        length -= c.part.length + 2;
+        if (bytes <= budget + 1 && length <= COOKIE_LIMIT) break;
+      }
+    }
+    const kept = parts.filter(c => !c.omit);
+    return { header: kept.map(c => c.part).join("; "), truncated: kept.length !== list.length };
+  } catch {
+    console.warn("[idmLite] cookie read failed");
+    return { header: "", truncated: false };
+  }
+}

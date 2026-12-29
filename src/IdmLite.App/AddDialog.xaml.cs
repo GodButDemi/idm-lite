@@ -11,9 +11,14 @@ public partial class AddDialog : Window
 {
     public List<DownloadRequest> Requests { get; } = [];
     private readonly bool _fromBrowser;
+    private bool _browserCookie;
 
     internal sealed record Suggestion(string? Url, string? FinalUrl, string? SuggestedFilename,
-        string? ContentType, long? TotalBytes, string? Referrer, string? UserAgent, string? CookieHeader);
+        string? ContentType, long? TotalBytes, string? Referrer, string? UserAgent, string? CookieHeader,
+        bool CookieTruncated)
+    {
+        public override string ToString() => nameof(Suggestion);
+    }
 
     internal AddDialog(Window parent, AppSettings settings, Suggestion message)
         : this(parent, settings, string.IsNullOrEmpty(message.FinalUrl) ? message.Url : message.FinalUrl)
@@ -30,7 +35,20 @@ public partial class AddDialog : Window
         SourcePage.Text = message.Referrer ?? "";
         if (!string.IsNullOrWhiteSpace(message.UserAgent)) Agent.Text = message.UserAgent;
         Cookie.Password = message.CookieHeader ?? "";
-        Addresses.TextChanged += (_, _) => Cookie.Clear();
+        _browserCookie = Cookie.Password.Length > 0;
+        if (_browserCookie || message.CookieTruncated)
+        {
+            BrowserCookieNotice.Text = Presentation.Text(message.CookieTruncated
+                ? "TxtBrowserCookieTruncated" : "TxtBrowserCookie");
+            BrowserCookieNotice.Visibility = Visibility.Visible;
+        }
+        Cookie.PasswordChanged += (_, _) => BrowserCookieNotice.Visibility = Visibility.Collapsed;
+        Addresses.TextChanged += (_, _) =>
+        {
+            Cookie.Clear();
+            _browserCookie = false;
+            BrowserCookieNotice.Visibility = Visibility.Collapsed;
+        };
         RequestHeaders.IsExpanded = true;
     }
 
@@ -120,7 +138,8 @@ public partial class AddDialog : Window
         }
         foreach (var link in links)
             Requests.Add(new DownloadRequest(link, cookie.Length == 0 ? null : cookie,
-                agent.Length == 0 ? null : agent, limit, scheduled, Referer: referer.Length == 0 ? null : referer));
+                agent.Length == 0 ? null : agent, limit, scheduled, Referer: referer.Length == 0 ? null : referer)
+                { BrowserCookie = _browserCookie && cookie.Length > 0 });
 
         if (_fromBrowser) Close();
         else DialogResult = true;

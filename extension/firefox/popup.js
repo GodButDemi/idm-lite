@@ -2,7 +2,7 @@
 const api = globalThis.browser ?? chrome;
 const get = id => document.getElementById(id);
 const send = action => api.runtime.sendMessage({ action });
-let tabId, hostname;
+let tabId, hostname, cookieOrigin;
 let offlineHistory = [], poll, revision = 0, busy = false;
 const labels = {
   queued: "Kuyrukta", probing: "Kontrol ediliyor", scheduled: "Zamanlandı",
@@ -107,8 +107,8 @@ async function refresh() {
 }
 
 async function render() {
-  const { enabled, hover, excluded, history } = await api.storage.local.get({
-    enabled: true, hover: true, excluded: [], history: []
+  const { enabled, hover, excluded, history, cookieOrigins } = await api.storage.local.get({
+    enabled: true, hover: true, excluded: [], history: [], cookieOrigins: []
   });
   get("enabled").checked = enabled;
   get("hover").checked = hover;
@@ -116,6 +116,12 @@ async function render() {
   const inherited = hostname && excluded.find(site => hostname.endsWith("." + site));
   get("site").checked = !!hostname && !inherited && !excluded.includes(hostname);
   get("site").disabled = !enabled || !hostname || !!inherited;
+  get("cookies").checked = !!cookieOrigin && cookieOrigins.includes(cookieOrigin);
+  get("cookies").disabled = !cookieOrigin ||
+    (!get("cookies").checked && (!enabled || !get("site").checked));
+  get("cookieScope").textContent = cookieOrigin ? "Yalnızca " + cookieOrigin :
+    "Normal bir HTTPS sekmesinde kullanılabilir";
+  get("cookieScope").title = get("cookieScope").textContent;
   get("hostname").textContent = inherited ? inherited + " hariç tutuldu" : hostname || "Bu sayfa desteklenmiyor";
   get("links").disabled = !hostname;
   get("exclusions").hidden = !excluded.length;
@@ -166,7 +172,11 @@ async function scanVideos() {
 async function init() {
   const [tab] = await api.tabs.query({ active: true, currentWindow: true });
   tabId = tab?.id;
-  if (/^https?:\/\//i.test(tab?.url)) hostname = new URL(tab.url).hostname;
+  if (/^https?:\/\//i.test(tab?.url)) {
+    const url = new URL(tab.url);
+    hostname = url.hostname;
+    if (!tab.incognito) cookieOrigin = formats.cookieOrigin(url);
+  }
   if (hostname) {
     get("media").hidden = false;
     get("rescan").onclick = scanVideos;
@@ -186,6 +196,19 @@ async function init() {
   for (const key of ["enabled", "hover"]) {
     get(key).onchange = () => api.storage.local.set({ [key]: get(key).checked });
   }
+  get("cookies").onchange = async () => {
+    if (!cookieOrigin) return;
+    const checked = get("cookies").checked;
+    if (checked && !confirm(cookieOrigin + " için yakalanan dosyalarda oturum çerezleri (HttpOnly dahil) " +
+        "bu bilgisayardaki idmLite'a iletilecek. Yalnızca güvendiğiniz sitelerde açın. Devam edilsin mi?")) {
+      get("cookies").checked = false;
+      return;
+    }
+    const { cookieOrigins } = await api.storage.local.get({ cookieOrigins: [] });
+    const next = cookieOrigins.filter(origin => origin !== cookieOrigin);
+    if (checked) next.push(cookieOrigin);
+    await api.storage.local.set({ cookieOrigins: next });
+  };
   get("site").onchange = async () => {
     const { excluded } = await api.storage.local.get({ excluded: [] });
     const next = get("site").checked ?

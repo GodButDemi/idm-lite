@@ -18,6 +18,8 @@ public sealed record BrowserMessage
     public string? FinalUrl { get; init; }
     public string? Referrer { get; init; }
     public string? CookieHeader { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? CookieTruncated { get; init; }
     public string? UserAgent { get; init; }
     public string? SuggestedFilename { get; init; }
     public string? ContentType { get; init; }
@@ -43,7 +45,7 @@ public static class BrowserProtocol
     public const int Version = 2;
     public const int MaxBytes = 8192;
     public const int MaxReplyBytes = 256 * 1024;
-    public const int MaxCookieLength = 4096;
+    public const int MaxCookieLength = 8000; // Whole request still limited to MaxBytes in UTF-8.
 
     internal static readonly JsonSerializerOptions Json = new()
     {
@@ -79,6 +81,9 @@ public static class BrowserProtocol
 
             var parsed = doc.RootElement.Deserialize<BrowserMessage>(Json);
             if (parsed is null || parsed.ProtocolVersion != Version || !IsValid(parsed)) return false;
+            // Optional v2 extension. Even false or null must not appear on control or video messages.
+            if (fields.Contains("cookieTruncated") && (parsed.Type != "addDownload" || parsed.Video ||
+                parsed.CookieTruncated is null || parsed.CookieHeader is null)) return false;
             message = parsed;
             return true;
         }

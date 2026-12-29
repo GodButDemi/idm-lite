@@ -3,10 +3,16 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
 using IdmLite.Browser;
+using IdmLite.Core;
 using Microsoft.Win32;
 
 namespace IdmLite.App;
@@ -51,6 +57,40 @@ public partial class MainWindow
             }
         }
         finally { Registry.CurrentUser.DeleteSubKeyTree(testKey, false); }
+    }
+
+    // Exercise the packaged native executable, production pipe identity checks, WPF and disk.
+    // The only source is the loopback fixture and the only permitted value is its public marker.
+    private async Task CheckCookieDownloadAsync(string host, string requestId)
+    {
+        const string marker = "oturum=ABC123";
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var url = $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/echo-cookie";
+        var fixture = ServeProofAsync(listener, Encoding.ASCII.GetBytes(marker), timeout.Token, requireMarker: true);
+        await VerifyHostProcessAsync(host, new BrowserMessage
+        {
+            Type = "addDownload", RequestId = requestId, Url = url, FinalUrl = url,
+            CookieHeader = marker, CookieTruncated = false, SuggestedFilename = "fixture.txt"
+        });
+        var form = OwnedWindows.OfType<AddDialog>().Single();
+        if (form.Cookie.Password != marker || form.Addresses.Text != url ||
+            form.BrowserCookieNotice.Text != Presentation.Text("TxtBrowserCookie") || _manager.GetAll().Any())
+            throw new InvalidOperationException("Unexpected cookie preview.");
+        form.SubmitButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (!form.Requests.Single().BrowserCookie) throw new InvalidOperationException("Incorrect cookie scope.");
+        await fixture;
+        DownloadSnapshot item;
+        do
+        {
+            await Task.Delay(50, timeout.Token);
+            item = _manager.GetAll().Single();
+            if (item.Status is DownloadStatus.Paused or DownloadStatus.Failed or DownloadStatus.Cancelled)
+                throw new IOException("Browser fixture download stopped.");
+        } while (item.Status != DownloadStatus.Completed);
+        if (File.ReadAllText(item.TargetPath) != marker)
+            throw new InvalidDataException("Browser fixture file does not match.");
     }
 
     private static async Task VerifyHostProcessAsync(string executable, BrowserMessage message)

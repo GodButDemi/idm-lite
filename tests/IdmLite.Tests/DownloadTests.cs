@@ -749,6 +749,31 @@ public sealed class DownloadTests : IDisposable
     }
 
     [Fact]
+    public async Task BrowserCookieIsBoundToCapturedPathAndNotStoredForRestart()
+    {
+        await using var server = new LocalServer(4100);
+        var url = new Uri(new Uri(server.Url), "/redirect").AbsoluteUri;
+        var request = new DownloadRequest(url, "oturum=ABC123") { BrowserCookie = true };
+        await using var manager = new DownloadManager(State, Settings);
+        var result = await WaitForAsync(manager, manager.Add(request), DownloadStatus.Completed);
+        await VerifyAsync(server, result);
+        Assert.Contains(server.Requests, r => r.Path == "/redirect" && r.Cookie == "oturum=ABC123");
+        Assert.Contains(server.Requests, r => r.Path == "/file.bin");
+        Assert.All(server.Requests.Where(r => r.Path != "/redirect"), r => Assert.Null(r.Cookie));
+        manager.Add(request with { StartAt = DateTimeOffset.Now.AddHours(1) });
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+            new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+            { DataSource = Path.Combine(State, "state.db"), Pooling = false }.ToString());
+        await connection.OpenAsync();
+        using var query = connection.CreateCommand();
+        query.CommandText = "SELECT metadata FROM downloads ORDER BY rowid DESC LIMIT 1";
+        var metadata = Assert.IsType<string>(await query.ExecuteScalarAsync());
+        Assert.DoesNotContain("ABC123", metadata);
+        using var parsed = System.Text.Json.JsonDocument.Parse(metadata);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, parsed.RootElement.GetProperty("ProtectedCookie").ValueKind);
+    }
+
+    [Fact]
     public async Task CookieDoesNotCrossOriginOnRedirect()
     {
         await using var other = new LocalServer(MiB / 2);
@@ -867,7 +892,7 @@ public sealed class DownloadTests : IDisposable
         Assert.Empty(Parts);
     }
 
-    private static async Task<DownloadSnapshot> WaitForAsync(DownloadManager manager, Guid id,
+    internal static async Task<DownloadSnapshot> WaitForAsync(DownloadManager manager, Guid id,
         DownloadStatus expected, long minBytes = 0)
     {
         var watch = Stopwatch.StartNew();

@@ -97,13 +97,15 @@ public sealed partial class DownloadManager : IAsyncDisposable
                 ? _settings.UserAgent : AppSettings.HeaderValue(request.UserAgent);
             string name = FileLayout.Name(uri);
             var cookie = string.IsNullOrWhiteSpace(request.Cookie) ? null : AppSettings.HeaderValue(request.Cookie);
+            // Browser session data stays in this process. Only manual values can be sealed for restart.
+            bool memoryOnly = request.BrowserCookie || !OperatingSystem.IsWindows();
             var info = new JobInfo(Guid.NewGuid(), uri.AbsoluteUri, _settings.DownloadDirectory,
-                agent, OperatingSystem.IsWindows() ? Cookies.Seal(cookie) : null,
+                agent, memoryOnly ? null : Cookies.Seal(cookie),
                 Math.Max(0, request.LimitKBps), request.StartAt,
-                DateTimeOffset.UtcNow, name) { Category = FileLayout.Classify(name, null), Referer = referer };
+                DateTimeOffset.UtcNow, name) { Category = FileLayout.Classify(name, null), Referer = referer,
+                    BrowserCookie = request.BrowserCookie };
             var job = new Job(info, []);
-            // Outside Windows there is no DPAPI. Keep credentials in memory only.
-            if (!OperatingSystem.IsWindows()) job.SessionCookie = cookie;
+            if (memoryOnly) job.SessionCookie = cookie;
             _store.Save(job);
             _jobs.Add(info.Id, job);
             return info.Id;

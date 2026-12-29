@@ -15,11 +15,14 @@ try {
     [xml]$trx = Get-Content -LiteralPath $report -Raw
     $rows = @($trx.TestRun.Results.UnitTestResult | Where-Object { $_ })
     $ok = @($rows | Where-Object outcome -eq 'Passed').Count
-    $minimum = 218
+    $minimum = 229
     $checks = [ordered]@{
         'FeedbackTests\.OnlyAnExplicitAcceptanceIsSuccessful' = 5
         'FeedbackTests\.ThirtySecondCooldownAppliesEvenAfterFailedAttempt' = 2
         'ManualCookieInputTests\.' = 6
+        'BrowserProtocolTests\.CookieHandoffThroughNativeFrameAndPipeDownloadsExpectedFile' = 3
+        'BrowserProtocolTests\.BrowserCookieBudgetIncludesEnvelopeAndPreservesLegacyV2' = 1
+        'DownloadTests\.BrowserCookieIsBoundToCapturedPathAndNotStoredForRestart' = 1
         'DownloadTests\.DesktopSessionDownloadsOnlyTheSyntheticMarkerOrAnEmptyFile' = 2
         'LongUnicodeTargetPathSupportsPartFilesAndFinalMove' = 1
         'RemoteNamesCannotSelectDevicesOrEscapeTheirDirectory' = 8

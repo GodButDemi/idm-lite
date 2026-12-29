@@ -24,6 +24,7 @@
     "downloads",
     "nativeMessaging",
     "storage",
+    "cookies",
     "activeTab",
     "notifications"
   ],

@@ -16,7 +16,11 @@ internal static class HistoryRules
 }
 
 public sealed record DownloadRequest(string Url, string? Cookie = null, string? UserAgent = null,
-    int LimitKBps = 0, DateTimeOffset? StartAt = null, string? Referer = null);
+    int LimitKBps = 0, DateTimeOffset? StartAt = null, string? Referer = null)
+{
+    public bool BrowserCookie { get; init; }
+    public override string ToString() => nameof(DownloadRequest);
+}
 
 public sealed record DownloadSnapshot(Guid Id, string Url, string FileName, string TargetPath, Category Category,
     DownloadStatus Status, long? TotalBytes, long DownloadedBytes, double BytesPerSecond, int LimitKBps,

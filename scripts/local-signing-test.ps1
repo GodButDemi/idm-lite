@@ -28,9 +28,9 @@ function Invoke-IdmBrowserChecks([string]$Root, $Checks, [switch]$Mv3Only) {
     # Run the tests in the same disposable source snapshot as the signed Windows binaries.
     $results = Join-Path $Root 'TestResults'
     # The capture suite uses an isolated Playwright Chromium profile, not a personal browser.
-    $suites = [ordered]@{ 'extension-capture.cjs'=5 }
+    $suites = [ordered]@{ 'extension-capture.cjs'=6 }
     if (!$Mv3Only) {
-        $suites['extension.test.cjs'] = 22
+        $suites['extension.test.cjs'] = 34
         $suites['chrome-fixture.cjs'] = 3
     }
     foreach ($file in $suites.Keys) {

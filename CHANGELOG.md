@@ -11,6 +11,7 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenini ve [
 
 ### 0.12.1 · Windows
 
+- Masaüstü eklentilerine site onaylı otomatik çerez aktarımı eklendi. V2 mesajı kırpma uyarısını destekliyor. Tarayıcıdan alınan değerler yalnızca ilgili iş için bellekte kalıyor.
 - Video sağlayıcısı ayrı bir bileşene taşındı. İsteğe bağlı bileşen yüklenemediğinde manuel HTTP indirmeleri bağımsız devam edebilir. Paketlenmiş video penceresi için yerel örnekli Windows kontrolü eklendi.
 - Bağımsız tarayıcı modu Windows uygulamasının paketine eklenmiyor. [Proje durumu ve açık işler](docs/PROJE-DURUMU.md)
 
