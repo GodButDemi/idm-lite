@@ -63,9 +63,9 @@ test("Chromium MV3 hands off the playing video and lists only distinct files", {
   let bytes;
   const server = createServer((req, res) => {
     if (req.url === "/fixture") {
-      res.writeHead(200, { "Content-Type": "text/html" });
-      return res.end('<title>Test clip</title><video muted loop width="320" height="180"></video>' + nav +
-        '<a href="/book.pdf">Book</a><a href="/book.pdf#1">Copy</a><a href="/clip.webm">Clip</a>');
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      return res.end('<title>Yerel video denemesi</title><video muted loop width="320" height="180"></video>' + nav +
+        '<a href="/book.pdf">Kullanım rehberi</a><a href="/book.pdf#1">Copy</a><a href="/clip.webm">Clip</a>');
     }
     if (!bytes || req.url !== "/clip.webm") return res.writeHead(404).end();
     const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range);
@@ -108,6 +108,10 @@ test("Chromium MV3 hands off the playing video and lists only distinct files", {
   }
   await popup.waitForURL("**/popup.html");
   await popup.getByText(/Şimdi oynatılıyor/).waitFor();
+  if (process.env.IDMLITE_TEST_SCREENSHOTS === "1") {
+    await fs.mkdir("TestResults", { recursive: true });
+    await popup.locator("body").screenshot({ path: "TestResults/video-popup.png" });
+  }
   await popup.getByRole("button", { name: "En iyi kalitede indir" }).click();
   await popup.getByText("idmLite’a aktarıldı").waitFor();
   const messages = await worker.evaluate(() => globalThis.received);
@@ -117,7 +121,7 @@ test("Chromium MV3 hands off the playing video and lists only distinct files", {
   assert.equal(message.video, true);
   assert.equal(message.url, clip);
   assert.equal(message.finalUrl, clip);
-  assert.equal(message.suggestedFilename, "Test clip");
+  assert.equal(message.suggestedFilename, "Yerel video denemesi");
   assert.equal(Object.hasOwn(message, "cookieHeader"), false);
   t.diagnostic("MV3 → test receiver: video=true " + clip);
   const next = context.waitForEvent("page");
@@ -127,5 +131,9 @@ test("Chromium MV3 hands off the playing video and lists only distinct files", {
   await files.locator("#results li").first().waitFor();
   assert.deepEqual(await files.locator("#results small").allTextContents(), [base + "book.pdf"]);
   assert.equal(await files.locator("#videos li").count(), 1);
+  if (process.env.IDMLITE_TEST_SCREENSHOTS === "1") {
+    await files.setViewportSize({ width: 860, height: 440 });
+    await files.screenshot({ path: "TestResults/video-files.png" });
+  }
   t.diagnostic("620 navigation links excluded, one unique PDF and one separate video");
 });

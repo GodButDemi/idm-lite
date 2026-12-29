@@ -1,10 +1,10 @@
 # idmLite
 
-**[Windows için indir (ZIP)](https://godbutdemi.github.io/idm-lite/idmLite.zip)** · [Nasıl kullanılır?](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt)
+**[Windows için indir (0.11.0 ZIP)](https://godbutdemi.github.io/idm-lite/idmLite.zip)** · [Nasıl kullanılır?](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt)
 
 Hesap açmanız gerekmez. İndirdiğiniz ZIP’e sağ tıklayıp **Tümünü ayıkla** seçeneğine basın. Açılan klasörde **idmLite.exe** dosyasına çift tıklayın. Eklenti isteğe bağlıdır.
 
-**0.12.0 — imzasız taşınabilir ZIP.** Kişisel kullanım için yapıldı, garanti verilmez.
+**0.12.0 geliştirme sürümü** video indirmeyi içerir. Bu sürüm henüz taslaktır. Yukarıdaki bağlantı 0.11.0 sürümünü indirir. [Windows doğrulaması ve Smart App Control engeli](docs/WINDOWS-0.12.md). Her iki paket de imzasızdır. Kişisel kullanım için yapıldı, garanti verilmez.
 
 Windows 10 ve 11 x64 için çok bağlantılı HTTP/HTTPS indirme yöneticisi. Bir bağlantı yapıştırabilir, birden fazla dosyayı sıraya alabilir ve sunucu destekliyorsa kaldığınız yerden devam edebilirsiniz. Hesap, abonelik, yönetici yetkisi ve ayrıca .NET kurulumu gerekmez.
 
@@ -81,12 +81,16 @@ Ayarlar’daki otomatik azaltma varsayılan olarak açıktır. Aynı kaynakta 42
 
 ## Video indir
 
+Bu bölüm ve aşağıdaki yeni ayarlar 0.12.0 sürümü içindir.
+
 1. İndirme izniniz olan herkese açık videoyu açın ve oynatın. YouTube, Shorts, X, TikTok ve Instagram Reels bağlantıları tanınır. Akışta yanlış gönderi görünürse videonun kendi sayfasını açın.
 2. Tarayıcıda idmLite simgesine tıklayın. Öne çıkan videonun adını kontrol edin. **En iyi kalitede indir** seçeneğine basın. Eklenti olmadan da idmLite içindeki **Video indir** penceresine bağlantıyı yapıştırabilirsiniz.
 3. İlk kullanımda **Araçları al ve indir** düğmesiyle yaklaşık 187 MB indirmeyi onaylayın. [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://github.com/GyanD/codexffmpeg) ve [Deno](https://github.com/denoland/deno) GitHub üzerinden alınır. Sabit SHA-256 değerleri doğrulanır. Araçlar kullanıcıya özel `%LOCALAPPDATA%\idmLite\VideoTools\012` dizininde tutulur. Silmek için uygulamayı kapatıp bu dizini kaldırabilirsiniz.
 4. Sonraki videolarda **İndir** düğmesi yeterlidir. Video işini indirme listesinde izleyebilirsiniz. Uygulama erişilebilen en yüksek çözünürlüğü seçer, gerekiyorsa sesi ve görüntüyü FFmpeg ile birleştirir. Çıktıyı kontrol eder ve SHA-256 özetiyle Video klasörüne kaydeder.
 
-Eklenti, görünür oynatıcıları ve son oynatmayı dikkate alır. **Sayfadaki linkleri listele** seçeneği yalnızca ayarladığınız uzantılara uyan tekil dosyaları gösterir. Gezinme ve öneri bağlantıları eklenmez. Dosya uzantısı, sunucunun isteği mutlaka kabul edeceğini garanti etmez.
+Eklenti, görünür oynatıcıları ve son oynatmayı dikkate alır. **Dosyaları ve videoları göster** seçeneği yalnızca ayarladığınız uzantılara uyan tekil dosyaları gösterir. Gezinme ve öneri bağlantıları eklenmez. Dosya uzantısı, sunucunun isteği mutlaka kabul edeceğini garanti etmez.
+
+![Yerel video denemesinde oynatılan videoyu gösteren eklenti](docs/video-popup.png)
 
 ### Başlangıç ve güncellemeler
 
@@ -97,6 +101,8 @@ Eklenti, görünür oynatıcıları ve son oynatmayı dikkate alır. **Sayfadaki
 **Windows uygulama denetimi ana programı veya yerel aracı engelleyebilir.** Böyle bir durumda tarayıcının normal indirme özelliğini kullanın. Aşağıdaki adımlar uygulamanın çalışmasına izin verilen bir Windows kurulumu içindir. Güvenlik ayarlarını değiştirmeyin.
 
 ### Chrome ve Edge
+
+0.11.0 ZIP’ini kullanıyorsanız tarayıcıda ZIP’ten çıkan `extension\chrome` klasörünü seçin. Aşağıdaki sabit klasör yolu 0.12.0 ile gelir. Firefox için 0.11.0 yolunuz `extension\firefox\manifest.json` dosyasıdır.
 
 1. Uygulamada **Araçlar → Tarayıcı eklentisini kur** seçeneğini kullanın. İsterseniz **Araçlar → Eklenti kurulumu** ile rehbere dönün.
 2. Açılan klasörü not edin. Chrome’da adres çubuğuna `chrome://extensions`, Edge’de `edge://extensions` yazın. Rehberde Chrome adresini kopyalama ve klasörü yeniden açma düğmeleri vardır.
@@ -113,7 +119,7 @@ Firefox 140 ve üzerinde önce uygulamada **Eklenti kur** adımını uygulayın.
 
 ### İndirme ve bağlantı uyarısı
 
-- Bağlantıya sağ tıklayıp **idm-lite ile indir** seçin veya uygun bir dosya bağlantısının üstüne gelince **+ Ekle** düğmesini kullanın. Boş alandaki **Sayfadaki linkleri listele** yalnız açık belgedeki ilk 500 farklı HTTP/HTTPS bağlantısını tarar. Başka sayfaları indirmez.
+- Bağlantıya sağ tıklayıp **idm-lite ile indir** seçin veya uygun bir dosya bağlantısının üstüne gelince **+ Ekle** düğmesini kullanın. Boş alandaki **Sayfadaki dosyaları ve videoları göster** yalnız açık belgedeki ilk 500 farklı dosyayı ve ayrı bir bölümde videoları gösterir. Başka sayfaları indirmez.
 - Otomatik yakalama standart indirmelerde etkindir. Gizli pencereler, duraklatılmış ve bitmiş işler, `blob:` ve `data:` kaynakları atlanır. Sağ tık ve listeden elle ekleme açık kullanıcı işlemleridir. Ad, boyut ve MIME türü önizlemedir. Varsa son URL kullanılır. Sunucunun döndürdüğü ad geçerlidir.
 - Masaüstü uygulaması kapalıysa aktarım uygulamayı başlatmayı dener. **URL ekle** penceresi görününce tarayıcının indirmesi iptal edilir. Dosyayı almak için pencerede **URL ekle** düğmesine basın. Bu aşamada vazgeçerseniz tarayıcı indirmesi otomatik olarak yeniden başlamaz.
 - Yardımcı başlatılamazsa tarayıcı indirmeyi sürdürür. Eklenti bildirim verir ve simge menüsünde kırmızı bir satırla **Araçlar → Eklenti kurulumu** yolunu gösterir. Kurulum penceresi Windows ilke engelini, başladıktan hemen sonra kapanmayı ve diğer hataları ayrı gösterir. Erken kapanma tek başına bir engel kanıtı değildir. Uyarıya tıklamak kurulum isteğini uygulamaya iletir. Araç yanıt vermezse yerel yardım sayfası açılır ve yalnız `idmlite://setup` adresi denenir. Tarayıcı ikinci bir tıklama veya Windows uygulamasını açma onayı isteyebilir. Kayıt henüz hiç yapılmadıysa **idmLite.exe → Araçlar → Eklenti kurulumu** yolunu kullanın.
