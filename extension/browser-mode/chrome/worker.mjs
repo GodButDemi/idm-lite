@@ -1,9 +1,13 @@
 import "./badge.js";
 import {publicVideo,videoId} from "./sources.mjs";
+import {installDesktop} from "./desktop.mjs";
+
+const videoNames = new Map();
+installDesktop(chrome,videoNames);
 
 const jobs=new Map();
 const host="com.idmlite.video.portable";
-const help="Chrome yardımcıya bağlanamadı. ZIP’i ayıklayın, VIDEO-KUR.cmd dosyasını çalıştırın ve kurulumun gösterdiği chrome klasörünü yükleyin.";
+const help="Chrome yardımcıya bağlanamadı. ZIP’i ayıklayın, KUR.cmd dosyasını çalıştırın ve gösterilen chrome klasörünü yükleyin.";
 const validId=id=>typeof id==="string" && /^[\w-]{11}$/.test(id);
 const page=path=>chrome.runtime.getURL(path);
 
@@ -16,6 +20,8 @@ async function options(tab) {
 
 function failure(job,message) {
   if(job.finished) return;
+  videoNames.delete(job.deliveryUrl);
+  delete job.deliveryUrl;
   job.finished=true;
   job.status={...job.status,state:"error",message};
   job.port?.disconnect();
@@ -42,12 +48,12 @@ async function receive(job,msg) {
   Object.assign(job.status,{height,width,channels,audio,video,sha256,seconds,transferSeconds,
     bytes,duration,formats,message:"Doğrulandı. Chrome’a kaydediliyor…"});
   const title=String(msg.title||job.id).replace(/[<>:"/\\|?*\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,"_").slice(0,100).trim();
+  const url="http://127.0.0.1:"+msg.port+"/"+msg.token;
+  const filename="idmLite - "+title+"."+msg.ext;
+  videoNames.set(url,filename);
+  job.deliveryUrl=url;
   try {
-    // The native port transfers metadata only. Chrome owns the actual download.
-    const downloadId=await chrome.downloads.download({
-      url:"http://127.0.0.1:"+msg.port+"/"+msg.token,
-      filename:"idmLite - "+title+"."+msg.ext,conflictAction:"uniquify",saveAs:false
-    });
+    const downloadId=await chrome.downloads.download({url,filename,conflictAction:"uniquify",saveAs:false});
     job.status.downloadId=downloadId;
     job.status.state="saving";
     await updateDownload(job);
@@ -61,6 +67,8 @@ async function updateDownload(job) {
     return failure(job,"Chrome indirmeyi tamamlayamadı. Ctrl+J ile kontrol edin.");
   if(item.state!=="complete") return;
   if(item.fileSize!==job.status.bytes) return failure(job,"Kaydedilen dosyanın boyutu doğrulanamadı.");
+  videoNames.delete(job.deliveryUrl);
+  delete job.deliveryUrl;
   job.finished=true;
   job.status.state="complete";
   job.status.message="Sesli video kaydedildi";

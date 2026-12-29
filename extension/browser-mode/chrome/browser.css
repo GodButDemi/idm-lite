@@ -1,5 +1,29 @@
 .toolbar {justify-content:space-between; margin:4px 0 12px}
 .toolbar h2 {margin:0;font-size:14px}
+header .status {font-weight:500}
+#desktop {padding-bottom:11px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+#desktop .controls {background:#15222f;border-color:#30475b;padding-inline:12px}
+#desktop label {gap:12px;min-height:35px}
+#desktop .master {font-size:14px}
+#desktop input[role=switch]:checked {background:#60ddc6}
+#desktop #scope span {display:flex;align-items:baseline;gap:9px;min-width:0;color:#c8d7e8}
+#desktop details {margin:5px 0 0}
+#desktop summary {font-size:13px;color:#c1d4e6;padding:4px 0;user-select:none}
+#desktop summary:hover,#desktop details[open] summary {color:#7ee4ce}
+#desktopNotice,#desktopError {font-size:12px;margin:8px 0 0}
+#desktopError,#desktopNotice.offline {color:#ffb2b5}
+#formats textarea {font-family:inherit}
+#formats #excluded {overflow-wrap:anywhere}
+#formats h3 {font-size:13px;color:#acc3d4;margin:8px 0 0}
+#formatResult {white-space:normal}
+#recent #history {max-height:179px;overflow-y:auto}
+#recent .transfer {padding-right:5px}
+#recent .transfer small {font-size:12px}
+#recent .transfer bdi {min-width:0}
+#recent .transfer progress::-webkit-progress-value {background:#60ddc6}
+#noJobs {padding:4px 0}
+#helper summary {padding:3px 0}
+#helper #manual {font-size:12px;padding:4px 0}
 #video {border:1px solid #30475b;border-radius:12px;padding:12px;background:#142230}
 #source {color:#93d4ed}
 h3 {font-size:17px; line-height:1.35; font-weight:600; margin:6px 0;overflow-wrap:anywhere}
@@ -16,7 +40,7 @@ footer {font-size:12px}
 
 
 body.popup {width:392px}
-#lookup {display:flex;gap:8px;margin:2px 0 16px}
+#lookup {display:flex;gap:8px;margin:2px 0 7px}
 #lookup input {background:#0d121a;border:1px solid #354557;min-width:0;flex:1;color:#edf6fa;border-radius:9px;padding:9px 11px;font:inherit;font-size:13px}
 #lookup input::placeholder{color:#96a8ba}
 #quality {font-size:13px}
@@ -32,7 +56,7 @@ footer {display:flex;justify-content:space-between;padding:12px 17px}
 #download {justify-content:center;min-height:38px}
 #lookup #find {flex:0 0 auto;justify-content:center;min-width:54px;padding:0 12px;font-size:13px}
 #download {font-size:14px} #transfer small{max-width:100%}
-#sessionChoice {margin:-9px 0 9px;border-bottom:1px solid #2a3544;padding-bottom:7px}
+#sessionChoice {margin:0 0 9px}
 #sessionChoice .plain {font-size:13px;padding:2px 0}
 #sessionChoice small {margin-top:4px;white-space:normal;color:#abbdd0;line-height:1.4}
 #helper {padding-bottom:10px}

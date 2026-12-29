@@ -1,4 +1,4 @@
-"""Build the Windows bundle and optional standalone Chrome helper from pinned inputs."""
+"""Build the Windows bundle with a single Chrome extension from pinned inputs."""
 import argparse
 import hashlib
 import json
@@ -67,10 +67,10 @@ def video(cache):
     with zipfile.ZipFile(wheel) as archive:
         license_path = next(n for n in archive.namelist() if n.endswith("/licenses/LICENSE"))
         files["runtime/yt-dlp-LICENSE.txt"] = archive.read(license_path)
-    result = {"Video/"+k:v for k,v in files.items()}
+    result = {("extension/" if k.startswith("chrome/") else "Video/")+k:v for k,v in files.items()}
     result["Video/files.json"] = json.dumps({k:sha(v) for k,v in files.items()},sort_keys=True,indent=2).encode()
-    for name in ("VIDEO-KUR.cmd","VIDEO-KALDIR.cmd"):
-        result[name] = text(name)
+    for name in ("KUR.cmd","KALDIR.cmd"):
+        result[name] = text("VIDEO-"+name)
     result["Beni Oku.txt"] = b"\xef\xbb\xbf"+text("BENI-OKU.txt")
     result["LICENSE"] = (ROOT.parents[1]/"LICENSE").read_bytes().replace(b"\r\n",b"\n")
     return result
@@ -82,15 +82,18 @@ def windows(path, additions):
     with zipfile.ZipFile(path) as z:
         base = {i.filename:z.read(i) for i in z.infolist() if not i.is_dir()}
     del base["SHA256SUMS.txt"]
-    # Keep the 0.11.0 native protocol and binaries intact. Avoid recapturing local deliveries.
+    # Ship one Chrome extension. Keep the verified binaries and the separate Firefox platform intact.
+    base = {k:v for k,v in base.items() if not k.startswith("extension/chrome/")}
     original = b"async function capture(item, firefox) {\r\n"
     guard = b'  if (item.byExtensionId && address(item.url)?.hostname === "127.0.0.1") return;\r\n'
-    for browser in ("chrome","firefox"):
+    for browser in ("firefox",):
         key = "extension/"+browser+"/background.js"
         if base[key].count(original) != 1:
             raise ValueError(key)
         base[key] = base[key].replace(original,original+guard)
     base.update({k:v for k,v in additions.items() if k!="LICENSE"})
+    if [key for key in base if key.endswith("/chrome/manifest.json")] != ["extension/chrome/manifest.json"]:
+        raise ValueError("Expected a single Chrome extension")
     base["Beni Oku.txt"] = b"\xef\xbb\xbf"+text("PAKET.txt")+b"\r\n\r\n"+text("BENI-OKU.txt")
     base["ARKADASLAR-ICIN.txt"] = base["Beni Oku.txt"]
     return base
@@ -117,7 +120,7 @@ def build(desktop, cache, output):
     output.mkdir(parents=True,exist_ok=True)
     files = video(cache)
     combined = windows(desktop,files)
-    checksums = save(output,"idmLite.zip",combined) + save(output,"idmLite-Video.zip",files)
+    checksums = save(output,"idmLite.zip",combined)
     (output/"SHA256SUMS.txt").write_bytes(checksums.encode())
     print(checksums,end="")
 

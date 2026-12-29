@@ -15,7 +15,7 @@ runtime.connectNative=name=>{
 globalThis.chrome={runtime,
   action:{onClicked:event(),setBadgeText:async()=>{},setBadgeBackgroundColor:async()=>{},
     setPopup:async x=>menus.push(x.popup),openPopup:async()=>menus.push("opened")},
-  downloads:{onChanged:event(),download:async m=>{downloads.push(m);return 21;},
+  downloads:{onChanged:event(),onDeterminingFilename:event(),download:async m=>{downloads.push(m);return 21;},
     search:async()=>[{state:"complete",fileSize:111,byExtensionId:runtime.id}]},
   tabs:{onRemoved:event(),create:async({url})=>{tabs.push(url);return {id:tabs.length};},update:async()=>{}}
 };
@@ -54,12 +54,22 @@ test("single toolbar click selects highest resolution, deduplicates, saves verif
   assert.deepEqual(sent,[{id,height:1080}]);
   assert.equal(tabs.length,1);
   assert.equal(status().state,"running");
+  let suggested;
+  chrome.downloads.download=async m=>{
+    downloads.push(m);
+    chrome.downloads.onDeterminingFilename.fire({url:m.url,filename:"a".repeat(64)},s=>suggested=s);
+    return 21;
+  };
   const reply={state:"ready",port:34058,token:"a".repeat(64),sha256:"f".repeat(64),title:"File",
     ext:"mp4",height:1080,width:1920,audio:"aac",channels:2,bytes:111};
   ports[0].onMessage.fire(reply);
   ports[0].onMessage.fire(reply);
   await tick();
   assert.equal(downloads.length,1);
+  assert.deepEqual(suggested,{filename:"idmLite - File.mp4",conflictAction:"uniquify"});
+  chrome.downloads.onDeterminingFilename.fire({url:downloads[0].url,byExtensionId:runtime.id},s=>suggested=s);
+  await tick();
+  assert.equal(suggested,undefined);
   assert.deepEqual(downloads[0],{url:"http://127.0.0.1:34058/"+reply.token,filename:"idmLite - File.mp4",conflictAction:"uniquify",saveAs:false});
   assert.equal(status().state,"complete");
   assert.equal(status().token,undefined);
@@ -67,7 +77,7 @@ test("single toolbar click selects highest resolution, deduplicates, saves verif
 test("failed native startup has visible recovery, rejects wrong resolution, does not start a Chrome download",async()=>{
   chrome.action.onClicked.fire(current);await tick();
   ports.at(-1).onDisconnect.fire();
-  assert.match(status().message,/VIDEO-KUR\.cmd/);
+  assert.match(status().message,/KUR\.cmd/);
   chrome.action.onClicked.fire(current);await tick();
   ports.at(-1).onMessage.fire({state:"ready",port:30000,token:"a".repeat(64),sha256:"f".repeat(64),
       ext:"mp4",height:720,channels:2,audio:"aac",bytes:111});

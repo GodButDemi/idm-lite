@@ -1,29 +1,31 @@
-idmLite • Chrome video yardımcısı 0.12.10 • Windows 10/11, 64 bit
+Chrome için tek eklenti • idmLite 0.12.12
 
-1. ZIP’e sağ tıkla ve Tümünü ayıkla’yı seç.
-2. VIDEO-KUR.cmd dosyasına çift tıkla. Windows uzantıları gizliyorsa
-   VIDEO-KUR yazabilir. İlk kurulumda yaklaşık 109 MB indirilir.
-3. Hazır yazınca Chrome’da chrome://extensions sayfasını aç.
-   Geliştirici modu’nu aç ve Paketlenmemiş öğe yükle’ye bas.
-   Klasör seçicinin adres çubuğuna aşağıdaki satırı yapıştır.
+1. Eski bir idmLite açıksa indirmelerini bitir. Saatin yanındaki
+   simgesine sağ tıkla ve Çıkış’ı seç.
+   Tam ZIP’i kalıcı bir klasöre ayıkla. idmLite.exe ve yanındaki
+   dosyalar aynı yerde kalmalı. KUR.cmd dosyasına çift tıkla.
+   Windows uzantıları gizliyorsa adı KUR olarak görünür.
+   İlk kurulumda video araçları için yaklaşık 109 MB internet gerekir.
+2. Chrome’da chrome://extensions sayfasını aç. Geliştirici modu’nu aç.
+   Paketlenmemiş öğe yükle’ye bas. Kurulumun gösterdiği klasörü seç.
 
    %LOCALAPPDATA%\idmLiteVideo\chrome
 
-   Enter’a bas ve Klasör seç’e tıkla. ZIP’teki klasörü seçme.
-   Chrome’un yapboz simgesinden idmLite · Tarayıcı modu’nu sabitle.
+3. Chrome’da yalnızca bu idmLite simgesini sabitle. Bu klasörden önceki
+   sürümü yüklediysen karttaki Yenile’ye tıkla. Başka bir klasörden eski
+   dosya veya video eklentisi yüklediysen o kartı kapat.
 
-Artık YouTube’da kaydetme hakkın olan bir videonun sayfasını açıp
-araç çubuğundaki idmLite simgesine bir kez tıkla. Yardımcı otomatik
-başlar ve kapanır. Dosyayı Ctrl+J ile bulabilirsin.
+Dosya indirmek için bir ZIP, PDF veya desteklenen başka bir dosya
+bağlantısına tıkla. idmLite’ın URL ekle penceresinden onayla.
+Bağlantı kurulamazsa Chrome indirmeyi sürdürür. Diğer sayfalarda
+eklenti simgesinden yakalamayı açıp kapatabilir, dosya türlerini ve
+hariç tutacağın siteleri seçebilirsin.
 
-Önceden başka bir klasörden video eklentisini yüklediysen karışmaması
-için eski video eklentisini kapat. Güncellemede VIDEO-KUR’u yeniden
-çalıştır ve kurduğun eklentinin kartında Yenile’ye bas.
+İndirme hakkın olan herkese açık YouTube videosunda aynı simgeye
+bir kez tıkla. En yüksek çözünürlükte görüntü ve ses birlikte alınır.
+Sonucu Chrome’da Ctrl+J ile bul. Canlı, özel ve korumalı içerikler
+desteklenmez. Sunucu erişimi reddedebilir.
 
-Bu özellik herkese açık videolar içindir. Canlı, özel ve korumalı
-içerikler desteklenmez. Sunucu aktarımı reddedebilir. Windows engellerse
-güvenliği kapatma. Hata metnini ve sürümü bildir. Çerez veya özel URL gönderme.
-
-Kaldırmak için önce Chrome’dan bu video eklentisini kaldır.
-VIDEO-KALDIR.cmd dosyasına çift tıkla. Gösterilen yardımcı klasörünü
-silebilirsin. İndirilenler korunur.
+Windows engellerse güvenliği kapatma. Hata metnini ve sürümünü bildir.
+Çerez veya özel bağlantı paylaşma. Kaldırmak için uzantıyı Chrome’dan
+kaldırıp KALDIR.cmd dosyasını çalıştır. İndirmelerin korunur.

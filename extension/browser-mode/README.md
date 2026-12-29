@@ -1,37 +1,59 @@
-# idmLite • Chrome video yardımcısı 0.12.10
+# idmLite • Chrome için dosyalar ve video 0.12.12
 
-[Video ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite-Video.zip) · [Tam Windows paketi](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.12.10) · [Temiz kurulum testi](TEST-0.12.10.md) · [Önceki Chrome testi](TEST-0.12.9.md)
+**[Windows ZIP’ini indir (117,3 MiB)](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.12.12)** · [Kullanım](https://godbutdemi.github.io/idm-lite/) · [Chrome test notları](TEST-0.12.12.md)
+
+**Tek eklenti, tek simge.** Chrome’daki normal dosya indirmelerini idmLite 0.11.0’a aktarabilir, YouTube sekmelerinde videoyu sesli kaydedebilirsiniz. Her ikisi de aynı ZIP’te bulunur.
 
 ## İlk kurulum
 
-1. Windows 10/11 x64 üzerinde ZIP’e sağ tıklayıp **Tümünü ayıkla** seçin. Dosyaları arşivin içinden çalıştırmayın.
-2. **VIDEO-KUR.cmd** dosyasına çift tıklayın. Windows uzantıları gizliyorsa adı **VIDEO-KUR** olarak görünür. İlk kurulum yaklaşık 109 MB indirir. Yardımcı için yönetici yetkisi veya ayrı Python, FFmpeg ve yt-dlp kurulumu gerekmez.
-3. Chrome’da `chrome://extensions` sayfasını açın. **Geliştirici modu → Paketlenmemiş öğe yükle** yolunu kullanın. Seçiciye `%LOCALAPPDATA%\idmLiteVideo\chrome` yazıp Enter’a basın. Bu, kurulumun açtığı klasörün içindeki **chrome** klasörüdür. Chrome’un [elle uzantı yükleme adımları](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) kullanıcıya aittir.
-4. **idmLite · Tarayıcı modu** simgesini sabitleyin. Kaydetme hakkınız olan herkese açık bir YouTube videosunun veya Shorts bağlantısının sekmesinde simgeye bir kez tıklayın. Sonucu **Ctrl+J** ile bulun.
+1. Önceki idmLite çalışıyorsa indirmelerin bitmesini bekleyin. Windows’ta saatin yanındaki simgesine sağ tıklayıp **Çıkış**’ı seçin.
+2. Windows 10/11 x64 üzerinde ZIP’e sağ tıklayıp **Tümünü ayıkla** seçin. Kalıcı bir klasör kullanın. **idmLite.exe** ve yanındaki dosyaları bir arada tutun.
+3. **KUR.cmd** dosyasına çift tıklayın. Windows uzantıları gizliyorsa adı **KUR** olarak görünür. İlk kurulum video araçları için yaklaşık 109 MB indirir. Python, yt-dlp ve FFmpeg’i ayrıca kurmanız veya yönetici olmanız gerekmez.
+4. Chrome’da `chrome://extensions` sayfasını açın. **Geliştirici modu → Paketlenmemiş öğe yükle** yolunu izleyin. Kurulumun gösterdiği **`%LOCALAPPDATA%\idmLiteVideo\chrome`** klasörünü seçin. Geliştirici modu uyarısı normaldir. Bu klasörü taşımayın. [Chrome’un yükleme adımları](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked)
+5. Uzantılar menüsünden **idmLite** simgesini sabitleyin. Önceki bir sürüm aynı klasörden yüklüyse kartındaki **Yenile** düğmesine basın. Başka bir klasörden yüklenen eski dosya veya video eklentisini kapatın. Masaüstü uygulamasının kurulum menüsünü kullanmanıza gerek yoktur.
 
-Kurulum videoları kaydetmez. Yalnızca simgeye tıkladığınızda aktarım başlar. Gizli sekmelerde otomatik indirme yapılmaz. Normal dosyaları uygulamaya aktarmak için masaüstü eklentisine ihtiyaç vardır. Bu eklenti tam ZIP’in `extension\chrome` klasöründedir.
+## Dosyaları masaüstüne aktarma
+
+Chrome’da bir dosyanın indirme bağlantısına tıklayın. ZIP ve PDF dahil 33 dosya türü varsayılan olarak açıktır. Eklenti gerekirse uygulamayı başlatır. **İndirme ekle** penceresinde dosya adını ve adresi kontrol edip **URL ekle** ile onaylayın.
+
+Chrome, pencerenin açıldığına dair yanıtı aldıktan sonra kendi indirmesini iptal eder. Uygulama yanıt vermezse dosyayı Chrome indirir. Formda vazgeçerseniz Chrome indirmeyi kendiliğinden yeniden başlatmaz. Gizli pencereler, `blob:` ve `data:` bağlantıları ile eklentilerin başlattığı indirmeler bu aktarıma dahil edilmez.
+
+YouTube video sekmesi dışındaki bir sayfada simgeye tıklayın.
+
+- **Dosyaları idmLite ile indir** tüm otomatik dosya aktarımlarını açıp kapatır. **Bu sitede yakala** açık siteyi ve alt alanlarını yönetir.
+- **Dosya türleri** bölümünde uzantıları virgülle ayırıp **Kaydet**’i seçin. **Varsayılana dön** ilk listeyi geri getirir. Ayarlar bu Chrome profilinde tutulur.
+- **Masaüstü hazır** yerel aracın yanıt verdiği anlamına gelir. **Masaüstü bağlı** görünüyorsa **Son masaüstü indirmeleri** altında en yeni beş işi izleyebilir, duraklatabilir, sürdürebilir veya iptal edebilirsiniz.
+- **Masaüstü bağlı değil** görünüyorsa diğer idmLite sürümlerinden çıkın. Doğru Chrome klasörünün yüklü olduğunu kontrol edin. Gerekirse **KUR.cmd** dosyasını tekrar çalıştırın. Windows güvenliğini kapatmayın.
+
+Eklenti, dosya adresini, varsa yönlendirilen son adresi, kaynak sayfayı, tarayıcı bilgisini ve dosya bilgilerini yerel uygulamaya gönderir. Tarayıcı çerezlerini aktarmaz. Kaynak sayfa ve indirme adresleri özel bilgiler içerebilir.
+
+## YouTube videosunu sesli kaydetme
+
+Kaydetme hakkınız olan herkese açık bir YouTube videosunun veya Shorts bağlantısının sekmesinde aynı simgeye **bir kez** tıklayın. Oynatmanız gerekmez. Yardımcı, erişilebilen en yüksek çözünürlükteki görüntüyü sesle birlikte alır. Sonuç sekmesinde çözünürlük ve süreyi görebilirsiniz. Kaydedilen dosyayı **Klasörde göster** veya **Ctrl+J** ile bulun.
+
+Bu indirmeyi Chrome kaydeder. Aynı video masaüstü kuyruğuna eklenmez. Dosyaların otomatik yakalanmasını kapatsanız bile video komutunu kullanabilirsiniz.
 
 ## Güncelleme ve kaldırma
 
-**VIDEO-KUR.cmd** yeniden çalıştırıldığında mevcut FFmpeg ve FFprobe özetleri uyuşuyorsa bu araçlar tekrar indirilmez. Güncelleme sonrası Chrome’daki kartta **Yenile** seçin. Daha önce farklı bir dizinden yüklediğiniz bağımsız video eklentisini karışıklığı önlemek için kapatın. Eski 0.12.9 bağlantısı üzerine yazılmaz.
+Yeni ZIP’i ayrı bir klasöre ayıklayın. **KUR.cmd** dosyasını çalıştırıp Chrome’da eklentiyi yenileyin. Mevcut FFmpeg ve FFprobe özetleri uyuşuyorsa araçlar tekrar indirilmez. Kurulum, daha önce kayıtlı ve doğrulanmış bir 0.11.0 uygulaması bulursa aynı uygulamayı kullanır. O klasörü silmeyin. Önceki uygulama taşınmışsa veya sürümü farklıysa kurulum bu kaydı korur. Masaüstü bağlantısı kurulamazsa dosyalar Chrome’da kalır, video özelliği ayrı çalışabilir.
 
-Chrome’dan video eklentisini kaldırın ve ZIP’ten çıkan **VIDEO-KALDIR.cmd** dosyasına çift tıklayın. Bu komut yalnız bu paketin Chrome bağlantısını kaldırır. Sonrasında `%LOCALAPPDATA%\idmLiteVideo` klasörünü silebilirsiniz. Kayıtlı videolarınız ve masaüstü uygulamasının dosyaları korunur.
+Kaldırmak için Chrome’dan idmLite’ı kaldırın ve ZIP’ten çıkan **KALDIR.cmd** dosyasına çift tıklayın. Komut bu paketin iki Chrome bağlantısını kaldırır. Yardımcıyı da silmek isterseniz sonrasında `%LOCALAPPDATA%\idmLiteVideo` klasörünü kaldırabilirsiniz. Masaüstü uygulaması, ortak yerel araç ve indirilen dosyalar korunur.
 
 ## Nasıl çalışır?
 
 Kurulum, [Python 3.14.11 taşınabilir dağıtımını](https://www.python.org/downloads/release/python-31411/) ve [yt-dlp 2026.12.12 paketini](https://pypi.org/project/yt-dlp/2026.12.12/) kendi klasörüne koyar. [FFmpeg 8.1.1 Essentials](https://github.com/GyanD/codexffmpeg/releases/tag/8.1.1) arşivini üreticiden alır. SHA-256 değerlerini ve sürümleri denetlemeden kaydı oluşturmaz. Sistem PATH’i değişmez. Lisanslar kurulumun `runtime` ve `tools` klasörlerindedir.
 
-[Chrome Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) kullanıcı hesabında yalnızca kurulu eklenti kimliğine açılır. `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.idmlite.video.portable` girdisi yerel manifesti gösterir. Chrome, yardımcıyı her iş için başlatır. Windows başlangıcına görev veya hizmet eklenmez. Eklenti yalnızca video kimliğini ve istenen çözünürlüğü iletir. Chrome oturumu ve çerezler paylaşılmaz.
+[Chrome Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) bağlantıları `HKCU\Software\Google\Chrome\NativeMessagingHosts` altında aynı eklenti kimliğiyle sınırlıdır. `com.idmlite.files.portable` masaüstü uygulamasına dosya ve durum iletir. `com.idmlite.video.portable` her video işi için yalnızca video kimliğini ve istenen çözünürlüğü alır. Windows başlangıcına görev veya hizmet eklenmez. Kurulum yalnızca Chrome’a kayıt yapar.
 
-Doğrulanan dosya, yalnızca bu bilgisayarda rastgele bir bağlantı noktasından tek kullanımlık bir adresle Chrome'a aktarılır. İşlem bitince yardımcı kapanır. Teslim isteği gelmezse iki dakika sonra bağlantı kapanır. Edge için otomatik kayıt yoktur.
+Doğrulanan dosya, yalnızca bu bilgisayarda rastgele bir bağlantı noktasından tek kullanımlık bir adresle Chrome'a aktarılır. İşlem bitince yardımcı kapanır. Teslim isteği gelmezse iki dakika sonra bağlantı kapanır.
 
-yt-dlp yeniden YouTube'a başvurur. Kaynak seçimi, doğrudan medya dosyalarını ve HLS akışlarını kapsar. Çözünürlük panelde belirtilen alt sınırdan düşükse, bir parça eksikse veya ses ve görüntü doğrulanamazsa işlem durur. Yardımcı geçici dizin kullanır. Dosya Chrome'a iletildikten sonra geçici kopyayı siler. Diskte geçici parçalar, birleştirilmiş dosya ve Chrome'un kaydı için yeterli boş alan bulunmalıdır. Tekrar başlatmak için eklentiyi açın. Eki kaydetme sayfasını yenilemek yeni iş başlatmaz.
+yt-dlp yeniden YouTube'a başvurur. Kaynak seçimi, doğrudan medya dosyalarını ve HLS akışlarını kapsar. Çözünürlük panelde belirtilen alt sınırdan düşükse, bir parça eksikse veya ses ve görüntü doğrulanamazsa işlem durur. Yardımcı geçici dizin kullanır. Dosya Chrome'a iletildikten sonra geçici kopyayı siler. Diskte geçici parçalar, birleştirilmiş dosya ve Chrome'un kaydı için yeterli boş alan bulunmalıdır. Tekrar başlatmak için eklentiyi açın. Sonuç sayfasını yenilemek yeni iş başlatmaz.
 
-Deneme sırasında harici JavaScript, tarayıcı çerezleri, yt-dlp eklentileri ve kişisel yapılandırma kullanılmadı. Bazı videoların biçimleri bu koşullarda sunulmayabilir. Windows güvenlik ayarlarını değiştirmeyin.
+Tek tıkla çalışan yardımcı, Chrome oturumunu ve çerezleri kullanmaz. Bazı videoların biçimleri bu koşullarda sunulmayabilir. Windows güvenlik ayarlarını değiştirmeyin.
 
 ## Chrome oturumuyla arama
 
-1. Eklentiyi açıp bir YouTube video bağlantısı yapıştırın. **Bul** izleme sayfasını oturumsuz sorgular. **YouTube oturumuyla bul** önce videonun herkese açık olduğunu doğrular, ardından aynı sayfayı Chrome oturumuyla sorgular. Bu seçenek gizli pencerelerde kapalıdır.
+1. Başka bir sayfada simgeye tıklayıp bir YouTube video bağlantısı yapıştırın. **Bul** izleme sayfasını oturumsuz sorgular. **YouTube oturumuyla bul** önce videonun herkese açık olduğunu doğrular, ardından aynı sayfayı Chrome oturumuyla sorgular. Bu seçenek gizli pencerelerde kapalıdır.
 2. **Dosya** sesli tek dosyayı, **İki dosya** ayrı ses ve görüntü adreslerini, **Akış** ise sunucunun parça parça ilettiği SABR kaynağını gösterir. En yüksek uyumlu kalite başta gelir. Kalite değişikliği kullanıcıya aittir.
 3. İçeriği kaydetme hakkınız varsa kutuyu işaretleyip **Tarayıcıyla indir** düğmesine basın. İlerleme sekmesinde oturum seçimini ve sunucu yanıtını görebilirsiniz. İstek reddedilirse otomatik olarak başka kalite denenmez.
 
@@ -55,7 +77,7 @@ Oturum tercihi kaydedilmez. İlerleme sekmesine geçiş için yalnız bir kez ku
 
 ## Yerel geliştirme
 
-`python package.py --desktop DOSYA --cache paketler --output cikti` komutunda DOSYA, ilk Windows paketinin yoludur. Betik sabitlenmiş girdi özetlerini denetler. GitHub Pages aynı betiği çalıştırır ve iki ZIP’in içindeki dosya listelerini Windows testindeki özetlerle karşılaştırır. Bu yayın bir GitHub Release veya etiket oluşturmaz.
+`python package.py --desktop DOSYA --cache paketler --output cikti` komutunda DOSYA, ilk Windows paketinin yoludur. Betik sabitlenmiş girdi özetlerini denetler. GitHub Pages aynı betiği çalıştırır ve tek ZIP’in içindeki dosya özetlerini Windows’ta hazırlanan listeyle karşılaştırır. Bu yayın bir GitHub Release veya etiket oluşturmaz.
 
 Kaynaktan geliştirmede `python -m venv .venv`, `.\.venv\Scripts\python.exe -m pip install yt-dlp==2026.12.12` ve `python .\yerel\kaydet.py` kullanılabilir. FFmpeg ve FFprobe PATH üzerinde bulunmalıdır. Elle test için `python .\yerel\indir.py` önceki yerel sayfayı açmaya hazırlar. Aynı anda kaynak kurulumunu ve dağıtım kurulumunu kaydetmeyin. Başka bir paketin anahtarı varsa kayıt aracı durur.
 

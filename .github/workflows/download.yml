@@ -31,10 +31,9 @@ jobs:
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/releases/assets/964863752" \
             -H 'Accept: application/octet-stream' > desktop.zip
-      - name: Build both downloads and verify the Windows-tested payloads
+      - name: Build the unified download and verify the Windows-tested files
         env:
-          WINDOWS_MANIFEST: '058174515f14411f517ed470e5a92de3a1a0e0804487270b97829a8039a8eece'
-          VIDEO_MANIFEST: 'ca2fb30adc14a6d3be671ee193e3c994e6d63fdc97d155c7661885264a21faf8'
+          WINDOWS_MANIFEST: 'f82fcc01b5348fffb7f92c371995e4a3f5773edffd27f3fbb167ee88df580801'
         run: |
           set -euo pipefail
           python3 -B extension/browser-mode/package.py --desktop desktop.zip --cache tools --output public
@@ -43,15 +42,16 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           # Compression varies by platform. Verify the SHA-256 list of every extracted file, too.
           test "$(unzip -p idmLite.zip SHA256SUMS.txt | sha256sum | cut -d' ' -f1)" = "$WINDOWS_MANIFEST"
-          test "$(unzip -p idmLite-Video.zip SHA256SUMS.txt | sha256sum | cut -d' ' -f1)" = "$VIDEO_MANIFEST"
-          unzip -tq idmLite-Video.zip
           unzip -tq idmLite.zip
+          # Keep older shared links useful, with the exact same unified ZIP.
+          cp idmLite.zip idmLite-Video.zip
+          sha256sum idmLite-Video.zip >> SHA256SUMS.txt
           EXPECTED_SHA256=$(sha256sum idmLite.zip | cut -d' ' -f1)
           # The stable channel describes the verified public ZIP, never a newer
           # draft or the current source tree. Serve no remote executable URL.
-          version=$(unzip -p idmLite.zip extension/chrome/manifest.json | jq -er '.version')
-          firefox=$(unzip -p idmLite.zip extension/firefox/manifest.json | jq -er '.version')
-          [[ "$version" == "$firefox" && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version=$(unzip -p idmLite.zip extension/firefox/manifest.json | jq -er '.version')
+          [[ "$version" == '0.11.0' ]]
+          unzip -p idmLite.zip extension/chrome/manifest.json | jq -e '.version=="0.12.12" and .background.service_worker=="worker.mjs"'
           jq -n --arg v "$version" --arg sha "$EXPECTED_SHA256" '{version:$v,sha256:$sha}' > version.json
           unzip -p idmLite.zip 'Beni Oku.txt' > kullanim.txt
           test -s kullanim.txt

@@ -10,6 +10,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parent
 NAME = "com.idmlite.video.portable"
 KEY = rf"Software\Google\Chrome\NativeMessagingHosts\{NAME}"
+FILES = "com.idmlite.files.portable"
+FILES_KEY = rf"Software\Google\Chrome\NativeMessagingHosts\{FILES}"
 
 
 def unpacked_id(folder):
@@ -28,7 +30,7 @@ def host_manifest(root, override=None):
         raise ValueError("Paketi özel kabuk karakterleri içermeyen yerel bir klasöre taşıyın.")
     extension = json.loads((chrome / "manifest.json").read_text(encoding="utf-8-sig"))
     if (not isinstance(extension, dict) or extension.get("manifest_version") != 3
-            or extension.get("name") != "idmLite · Tarayıcı modu"
+            or extension.get("name") not in ("idmLite","idmLite · Tarayıcı modu")
             or not isinstance(extension.get("permissions"), list)
             or "nativeMessaging" not in extension["permissions"]):
         raise ValueError("chrome klasöründe uyumlu idmLite eklentisi bulunamadı.")
@@ -43,12 +45,12 @@ def host_manifest(root, override=None):
             "path": str(launcher), "allowed_origins": [f"chrome-extension://{extension_id}/"]}
 
 
-def registered_views(reg, path):
+def registered_views(reg, path, key=KEY):
     # Chrome looks in the 32-bit view first. HKCU\Software may share both views.
     views = []
     for view in (reg.KEY_WOW64_32KEY, reg.KEY_WOW64_64KEY):
         try:
-            handle = reg.OpenKey(reg.HKEY_CURRENT_USER, KEY, 0, reg.KEY_READ | view)
+            handle = reg.OpenKey(reg.HKEY_CURRENT_USER, key, 0, reg.KEY_READ | view)
         except FileNotFoundError:
             continue
         with handle:
@@ -65,27 +67,34 @@ def registered_views(reg, path):
     return views
 
 
-def configure(reg, root, *, override=None, remove=False, dry_run=False):
-    path = root / (NAME + ".json")
-    views = registered_views(reg, path)
+def configure(reg, root, *, override=None, remove=False, dry_run=False, desktop=False):
+    name,key = (FILES,FILES_KEY) if desktop else (NAME,KEY)
+    launcher = (root.parents[1] / "idmLite" / "native" / "IdmLite.NativeHost.exe"
+                if desktop else root / "baslat.cmd")
+    path = root / (name + ".json")
+    views = registered_views(reg, path, key)
     if path.is_symlink():
         raise ValueError("Simgesel bağlantı olan kayıt dosyasına dokunulmadı.")
     if path.exists():
         old = json.loads(path.read_text(encoding="utf-8-sig"))
-        if (not isinstance(old, dict) or old.get("name") != NAME or old.get("type") != "stdio"
-                or old.get("path") != str(root / "baslat.cmd")):
+        if (not isinstance(old, dict) or old.get("name") != name or old.get("type") != "stdio"
+                or old.get("path") != str(launcher)):
             raise ValueError("Kayıt dosyası bu pakete ait görünmüyor.")
     if remove:
         if not dry_run:
             for view in views:
                 try:
-                    reg.DeleteKeyEx(reg.HKEY_CURRENT_USER, KEY, view, 0)
+                    reg.DeleteKeyEx(reg.HKEY_CURRENT_USER, key, view, 0)
                 except FileNotFoundError:
                     pass  # Removing a shared HKCU key already removed the second view.
             path.unlink(missing_ok=True)
-        return f"HKCU\\{KEY} ve {path} " + ("kaldırılacak." if dry_run else "kaldırıldı.")
+        return f"HKCU\\{key} ve {path} " + ("kaldırılacak." if dry_run else "kaldırıldı.")
 
     manifest = host_manifest(root, override)
+    if desktop:
+        if not launcher.is_file() or launcher.is_symlink():
+            raise ValueError("Masaüstü bağlantısı bulunamadı.")
+        manifest.update(name=name, path=str(launcher), description="idmLite desktop")
     if not dry_run:
         with tempfile.NamedTemporaryFile(dir=root, delete=False, mode="w", encoding="utf-8") as f:
             tmp = Path(f.name)
@@ -95,10 +104,10 @@ def configure(reg, root, *, override=None, remove=False, dry_run=False):
         finally:
             tmp.unlink(missing_ok=True)
         if not views:
-            with reg.CreateKeyEx(reg.HKEY_CURRENT_USER, KEY, 0, reg.KEY_SET_VALUE | reg.KEY_WOW64_32KEY) as handle:
+            with reg.CreateKeyEx(reg.HKEY_CURRENT_USER, key, 0, reg.KEY_SET_VALUE | reg.KEY_WOW64_32KEY) as handle:
                 reg.SetValueEx(handle, "", 0, reg.REG_SZ, str(path))
     note = "Önizleme" if dry_run else "Chrome bağlantısı hazır"
-    return f"{note}\nHKCU\\{KEY}\n{path}\n{manifest['allowed_origins'][0]}"
+    return f"{note}\nHKCU\\{key}\n{path}\n{manifest['allowed_origins'][0]}"
 
 
 if __name__ == "__main__":

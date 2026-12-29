@@ -35,7 +35,10 @@ jobs:
           dotnet-version: '8.0.x'
       - run: dotnet restore IdmLite.sln
       - run: dotnet build IdmLite.sln -c Release --no-restore
-      - run: node --test tests/browser/extension.test.cjs
+      - name: Check the browser extensions and the combined Chrome download handler
+        run: node --test tests/browser/extension.test.cjs extension/browser-mode/test/*.test.mjs
+      - name: Check video helper and unified desktop setup with simulated registration
+        run: python -B -X utf8 -m unittest discover -s extension/browser-mode/test -p "test_*.py"
       - run: node scripts/browser-fixture.mjs --check
       - run: ./scripts/test-windows.ps1 -Configuration Release
       - name: Build unsigned portable ZIP only

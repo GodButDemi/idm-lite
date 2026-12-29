@@ -1,21 +1,44 @@
 <!doctype html>
 <html lang="tr">
-<head><meta charset="utf-8"><title>idmLite · Doğrudan indir</title>
+<head><meta charset="utf-8"><title>idmLite · Dosyalar ve video</title>
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="browser.css">
 <script src="publisher.js" defer></script><script type="module" src="popup.js"></script>
+<script type="module" src="desktop-panel.mjs"></script>
 </head>
 <body class="popup">
-<header><img src="icon48.png" width="30" height="30" alt=""><h1>idmLite</h1><span class="status online">Doğrudan indirme</span></header>
+<header><img src="icon48.png" width="28" height="28" alt=""><h1>idmLite</h1><span id="desktopStatus" class="status" role="status">Masaüstü aranıyor…</span></header>
 <main>
+<section id="desktop" aria-label="Masaüstü indirmeleri">
+ <div class="controls">
+  <label class="master"><span>Dosyaları idmLite ile indir</span><input id="enabled" type="checkbox" role="switch" disabled></label>
+  <label id="scope" hidden><span>Bu sitede yakala <small id="hostname"></small></span><input id="site" type="checkbox" role="switch" disabled></label>
+ </div>
+ <p id="desktopNotice" hidden></p>
+ <p id="desktopError" hidden role="alert"></p>
+ <details id="formats">
+  <summary>Dosya türleri ve hariç tutulan siteler</summary>
+  <label for="extensions">Uzantıları virgülle ayırın</label>
+  <textarea id="extensions" rows="3" maxlength="4096" spellcheck="false" autocomplete="off"></textarea>
+  <div class="toolbar"><button id="resetFormats" type="button" class="plain">Varsayılana dön</button><button id="saveFormats" class="primary" type="button">Kaydet</button></div>
+  <small id="formatResult" role="status"></small>
+  <div id="exclusions" hidden><h3>Hariç tutulan siteler</h3><ul id="excluded"></ul></div>
+ </details>
+ <details id="recent" hidden>
+  <summary>Son masaüstü indirmeleri</summary>
+  <p id="actionError" role="alert" hidden></p>
+  <ul id="history"></ul>
+  <small id="noJobs">Henüz indirme yok.</small>
+ </details>
+</section>
+<div class="toolbar"><h2 id="heading">Bu sekmedeki video</h2><button class="plain" id="refresh">Yenile</button></div>
 <form id="lookup">
  <input id="url" type="url" aria-label="YouTube bağlantısı" autocomplete="off" placeholder="YouTube bağlantısını yapıştır">
  <button class="secondary" id="find" type="submit">Bul</button>
 </form>
 <div id="sessionChoice">
  <button class="plain" id="sessionFind" type="button">YouTube oturumuyla bul</button>
- <small>Bu video için Chrome, YouTube ve izinli medya sunucularına kendi çerezlerini gönderir.</small>
+ <small>Bu seçimde Chrome, YouTube’a ve izinli medya sunucularına kendi çerezlerini gönderir.</small>
 </div>
-<div class="toolbar"><h2 id="heading">Bu sekmedeki video</h2><button class="plain" id="refresh">Yenile</button></div>
 <section id="video" hidden>
  <small id="source"></small><h3 dir="auto" id="title"></h3>
  <p id="origin"></p>
@@ -24,7 +47,9 @@
  <div id="helper" hidden>
    <button id="localBest" type="button" disabled>En yüksek kalitede indir</button>
    <small>Yardımcı otomatik açılır. Chrome oturumu paylaşılmaz.</small>
-   <button id="manual" type="button" class="plain" disabled>Elle başlatılan yardımcıyı kullan</button>
+   <details><summary>Diğer aktarım seçeneği</summary>
+    <button id="manual" type="button" class="plain" disabled>Elle başlatılan yardımcıyı kullan</button>
+   </details>
  </div>
  <button class="primary" id="download" disabled>İndir</button>
 </section>

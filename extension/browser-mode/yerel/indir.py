@@ -301,7 +301,7 @@ if __name__=="__main__":
         app=Service(once=args.once)
     except OSError:
         sys.exit("Yerel port kullanılamıyor. Başka bir yardımcı açıksa onu kontrol edin.")
-    print("idmLite 0.12.10",app.origin,"ready",flush=True)
+    print("idmLite 0.12.12",app.origin,"ready",flush=True)
     try:
         with app:
             app.serve_forever()

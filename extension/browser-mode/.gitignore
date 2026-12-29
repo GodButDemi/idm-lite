@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 yerel/com.idmlite.video.json
 yerel/com.idmlite.video.portable.json
+yerel/com.idmlite.files.portable.json

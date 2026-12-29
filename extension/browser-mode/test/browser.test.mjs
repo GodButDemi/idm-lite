@@ -50,7 +50,7 @@ test("blocked, hidden, non-file, stream and credential-bearing sources do not ap
 });
 test("no playback hooks and only scoped optional media permissions",()=>{
  const manifest=JSON.parse(read("manifest.json"));
- assert.deepEqual(manifest.permissions,["activeTab","scripting","downloads","nativeMessaging"]);
+ assert.deepEqual(manifest.permissions,["activeTab","scripting","downloads","nativeMessaging","storage"]);
  assert.equal(manifest.action.default_popup,undefined);
  assert.equal(manifest.background.service_worker,"worker.mjs");
  assert.deepEqual(manifest.host_permissions,["https://www.youtube.com/*"]);

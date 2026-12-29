@@ -56,12 +56,12 @@ async function detect(link, withSession=false) {
       result.withSession=withSession;
     } else if (link || withSession) throw Error("Geçerli bir YouTube video bağlantısı girin.");
     else {
-      if(!/^https:/.test(tab?.url || "")) return notice("Video sayfasında eklentiyi açın veya yukarıya bağlantıyı yapıştırın.");
+      if(!/^https:/.test(tab?.url || "")) return notice("YouTube’da en yüksek kalitede sesli indirmek için video sekmesinde idmLite simgesine tıklayın.");
       const [snap]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:["media.js"]});
       const r=snap.result;
       if (r.restricted) throw Error(r.restricted);
       const files=(r.files||[]).map(x=>({...x,url:publisher.direct(x.url,r.page)})).filter(x=>x.url);
-      if (!files.length) return notice("Bu sekmede doğrudan video dosyası bulunamadı. Yukarıya bir YouTube bağlantısı yapıştırabilirsiniz.");
+      if (!files.length) return notice("Bu sekmede doğrudan video dosyası bulunamadı.");
       result={title:r.title||"Video",sources:files.map(f=>({...f,source:new URL(f.url).hostname,type:new URL(f.url).pathname.split(".").pop()}))};
     }
     if (signal.aborted) return;
@@ -177,10 +177,10 @@ void detect();
 async function showVersion() {
   const running = chrome.runtime.getManifest().version;
   const label = document.querySelector("footer span");
-  label.textContent = "idmLite " + running + " · Tarayıcı modu";
+  label.textContent = "idmLite " + running;
   try {
     const disk = await fetch(chrome.runtime.getURL("manifest.json"), {cache:"no-store"}).then(r=>r.json());
-    if (!disk.version || running === disk.version || disk.name !== chrome.runtime.getManifest().name) return;
+    if (!disk.version || running === disk.version) return;
     const apply = document.createElement("button");
     apply.className = "plain";
     apply.textContent = disk.version + " sürümünü uygula";

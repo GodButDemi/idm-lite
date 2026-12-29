@@ -1,4 +1,5 @@
-"""One-time Chrome video helper setup. Never uses pip, machine PATH or an elevated installer."""
+"""One Chrome extension and two single-purpose native hosts."""
+import argparse
 import hashlib
 import json
 import os
@@ -14,6 +15,7 @@ import zipfile
 SRC = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SRC / "yerel"))
 import kaydet
+import masaustu
 
 PRODUCT = "idmLiteVideo"
 ARCHIVE = "ffmpeg-8.1.1-essentials_build"
@@ -96,7 +98,7 @@ def check_tools(stage):
         print("  " + test.stdout.decode("utf-8", "replace").splitlines()[0][:65], flush=True)
 
 
-def install(reg, dst):
+def install(reg, dst, existing_chrome=None):
     marker = dst / ".idmlite-video"
     if dst.is_symlink() or (hasattr(dst,"is_junction") and dst.is_junction()):
         raise ValueError("Kurulum yolu bir bağlantı. İşlem iptal edildi.")
@@ -113,8 +115,13 @@ def install(reg, dst):
             rel = safe_rel(key)
             target = stage / rel
             target.parent.mkdir(exist_ok=True)
-            shutil.copyfile(SRC / rel, target)
+            source = (SRC.parent / "extension" / rel) if rel.parts[0]=="chrome" else SRC / rel
+            shutil.copyfile(source, target)
             verified(target, sha)
+            if existing_chrome is not None and rel.parts[0]=="chrome":
+                # In-place upgrade for an unpacked developer copy. Never authorize
+                # another extension just because its directory has a familiar name.
+                verified(existing_chrome / rel.name, sha)
         kaydet.host_manifest(stage / "yerel")
         print("2/3   Video araçları hazırlanıyor…", flush=True)
         fetch_tools(stage, dst)
@@ -134,28 +141,47 @@ def install(reg, dst):
                 target.parent.mkdir(exist_ok=True)
                 if not target.is_file() or digest(path) != digest(target):
                     path.replace(target)
-        kaydet.configure(reg, dst / "yerel")
-    return dst / "chrome"
+        chrome = existing_chrome or dst / "chrome"
+        extension_id = kaydet.unpacked_id(chrome)
+        kaydet.configure(reg, dst / "yerel", override=extension_id)
+        try:
+            app = masaustu.prepare(SRC.parent, dst.parent)
+            if app:
+                kaydet.configure(reg,dst/"yerel",override=extension_id,desktop=True)
+                print("Masaüstü bağlantısı hazır.", flush=True)
+            else:
+                print("Dosya aktarımı için tam Windows paketindeki KUR.cmd dosyasını açın.")
+        except (OSError,ValueError) as exc:
+            print("Masaüstü bağlantısı kurulamadı.", str(exc)[:240])
+            print("Normal indirmeler Chrome’da devam eder. Video özelliği kullanılabilir.")
+    return chrome
 
 
 def main():
     import winreg
     dst = Path(os.environ["LOCALAPPDATA"]) / PRODUCT
-    if "--remove" in sys.argv:
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--remove",action="store_true")
+    parser.add_argument("--no-open",action="store_true")
+    parser.add_argument("--existing-chrome",type=Path)
+    args=parser.parse_args()
+    if args.remove:
+        kaydet.configure(winreg, dst / "yerel", remove=True, desktop=True)
         kaydet.configure(winreg, dst / "yerel", remove=True)
         print("Chrome bağlantısı kaldırıldı. Eklentiyi Chrome’dan kaldırın.")
         print("Videolarınız korunur. Aşağıdaki yardımcı klasörünü silebilirsiniz.")
         print(dst)
         return
-    chrome = install(winreg, dst)
+    chrome = install(winreg, dst, args.existing_chrome.resolve(strict=True) if args.existing_chrome else None)
     print("\nHazır! Chrome’da bir kez yapmanız gerekenler\n")
     print("1. Adres çubuğuna chrome://extensions yazın.")
     print("2. Geliştirici modu ve Paketlenmemiş öğe yükle seçeneklerini kullanın.")
     print("3. Aşağıdaki chrome klasörünü seçin. Önceden yüklediyseniz Yenile’ye basın.")
     print(str(chrome), flush=True)
-    print("\nVideo sayfasında araç çubuğundaki idmLite simgesine bir kez tıklayın.")
-    if "--no-open" not in sys.argv:
-        os.startfile(str(dst))
+    print("\nDosya yakalama ve YouTube indirme aynı simgeden çalışır.")
+    print("Paketin idmLite.exe dosyasını ve yanındaki dosyaları taşımayın.")
+    if not args.no_open:
+        os.startfile(str(chrome.parent))
 
 
 if __name__ == "__main__":
