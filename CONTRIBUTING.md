@@ -9,7 +9,7 @@ Hata bildirimi veya öneri için deponun **Issues** bölümündeki uygun şablon
 3. Bir sorunu çözen küçük bir değişiklik hazırlayın. Yeni kullanıcı metinlerini hem `src/IdmLite.App/Strings/tr.xaml` hem `en.xaml` içine ekleyin.
 4. Davranış değişikliklerini xUnit ile sınayın. HTTP testlerinde `LocalServer`, geri bildirim testlerinde `IFeedbackSender` kullanın. Testler gerçek bir siteye veya e-posta adresine veri göndermemelidir.
 5. `dotnet build -c Release` ve `dotnet test -c Release --no-build` çalıştırın. Çıktıda testlerin gerçekten keşfedildiğini, başarısız ya da atlanmış test bulunmadığını kontrol edin.
-6. Görsel değişikliklerde örnek verili ekran görüntüsü ekleyin. Paketleme değişikliklerinde kurulum ve kaldırmayı [kontrol listesiyle](README.md#kurulum-ve-kaldırma-kontrolü) doğrulayın.
+6. Görsel değişikliklerde örnek verili ekran görüntüsü ekleyin. Paketleme değişikliklerinde [taşınabilir ZIP testini](README.md#windows-testleri-ve-paket-üretimi) çalıştırın. Özetlerin eşleştiğini ve yeni bir klasörde pencerenin açıldığını kontrol edin.
 7. Çekme isteğinde sorunu, çözümü, testleri ve varsa kalan sınırlamaları özetleyin. Kullanıcıyı etkileyen değişiklikleri `CHANGELOG.md` dosyasının `Unreleased` bölümüne yazın.
 
 ## Gizlilik ve lisans

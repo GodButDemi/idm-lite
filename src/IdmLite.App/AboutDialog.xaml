@@ -9,6 +9,7 @@
             <StackPanel VerticalAlignment="Center">
                 <TextBlock FontSize="24" FontWeight="SemiBold" Text="idmLite" />
                 <TextBlock Name="VersionLabel" Style="{StaticResource Hint}" Margin="0,2,0,0" />
+                <TextBlock Name="CommitLabel" Style="{StaticResource Hint}" Margin="0,3,0,0" />
             </StackPanel>
         </DockPanel>
         <TextBlock Text="{DynamicResource TxtAboutDescription}" TextWrapping="Wrap" Margin="0,18,0,10" />

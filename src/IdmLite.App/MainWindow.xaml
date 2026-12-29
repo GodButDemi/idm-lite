@@ -66,6 +66,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
@@ -74,7 +75,28 @@
                 <ui:ImageIcon Source="/Assets/idm.ico" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
-        <Border Grid.Row="1" Padding="14,10" Background="{DynamicResource Rail}"
+        <Border Grid.Row="1" Name="SmartAppControlBanner" Visibility="Collapsed" Padding="16,4,10,4"
+                Background="#FFF1B8" BorderBrush="#E2BF59" BorderThickness="0,0,0,1">
+            <Border.Resources>
+                <SolidColorBrush x:Key="Hover" Color="#F6DE8D" />
+            </Border.Resources>
+            <DockPanel>
+                <ui:SymbolIcon Symbol="Warning20" FontSize="19" Foreground="#684300" Margin="0,0,10,0"
+                               VerticalAlignment="Center" />
+                <Button DockPanel.Dock="Right" Name="CloseSmartAppControlBanner" Style="{StaticResource Action}"
+                        Padding="6,0" Foreground="#493100" Click="OnCloseSmartAppControlBanner"
+                        ToolTip="{DynamicResource TxtClose}" AutomationProperties.Name="{DynamicResource TxtClose}">
+                    <ui:SymbolIcon Symbol="Dismiss20" FontSize="16" Foreground="#493100" />
+                </Button>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Action}" Margin="10,0,4,0"
+                        Foreground="#493100" FontWeight="SemiBold" Click="OnHideSmartAppControlBanner"
+                        Content="{DynamicResource TxtSetupHide}" />
+                <TextBlock Name="SmartAppControlBannerMessage" Text="{DynamicResource TxtSmartAppControlBanner}"
+                           AutomationProperties.LiveSetting="Polite" Foreground="#493100" FontSize="13"
+                           VerticalAlignment="Center" TextWrapping="Wrap" />
+            </DockPanel>
+        </Border>
+        <Border Grid.Row="2" Padding="14,10" Background="{DynamicResource Rail}"
                 BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
             <DockPanel LastChildFill="False">
                 <Button Style="{StaticResource Primary}" Click="OnAdd" ToolTip="Ctrl+N">
@@ -150,7 +172,7 @@
             </DockPanel>
         </Border>
 
-        <Grid Grid.Row="2">
+        <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="202" />
                 <ColumnDefinition Width="*" />
@@ -328,7 +350,7 @@
                 </Border>
             </Grid>
         </Grid>
-        <Border Grid.Row="3" Padding="19,9" Background="{DynamicResource Rail}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}">
+        <Border Grid.Row="4" Padding="19,9" Background="{DynamicResource Rail}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}">
             <DockPanel LastChildFill="False">
                 <ui:SymbolIcon Symbol="ArrowDown20" FontSize="16" Foreground="{DynamicResource Accent}" Margin="0,0,6,0" />
                 <TextBlock Name="SpeedText" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" Style="{StaticResource CellText}" />

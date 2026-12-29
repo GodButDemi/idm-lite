@@ -1,20 +1,19 @@
-# idmLite 0.11.0
+# idmLite 0.11.0 — imzasız taşınabilir ZIP
 
-**0.11.0 — imza bekleniyor, kararlı sürüm değil**
+Windows 10/11 x64 için kişisel kullanım sürümü. Garanti verilmez. Kurucu yoktur. .NET çalışma zamanı pakettedir.
 
-Bu taslak Windows 10 ve 11 x64 için hazırlanmıştır. Paketler imzasız deneme çıktılarıdır. Kurucu ve ZIP genel kullanıma açılmadı.
+## Nasıl kullanılır?
 
-## Bu sürümde
+1. `idmLite-0.11.0-win-x64-portable.zip` dosyasının SHA-256 özetini yanındaki `SHA256SUMS.txt` ile karşılaştırın. [PowerShell komutları](https://github.com/GodButDemi/idm-lite#sha-256-doğrulaması)
+2. Tümünü yazılabilir boş bir klasöre ayıklayın. `ARKADASLAR-ICIN.txt` kısa rehberi içerir. ZIP’in içindeki `SHA256SUMS.txt` ayıklanan dosyaları doğrular.
+3. `idmLite.exe` dosyasını açın. **URL ekle** ile bir veya birden fazla HTTP/HTTPS bağlantısı girin. Eklenti isteğe bağlıdır.
 
-- HTTP ve HTTPS indirmelerini sıraya alın. Sunucu destekliyorsa parçalar halinde indirin ve kaldığınız yerden devam edin.
-- Bağlantı başına hızı ve ilerlemeyi görmek için indirme satırına çift tıklayın. Hız sınırı, zamanlama ve uyarlanabilir bağlantı ayarlarını kullanın.
-- Geçmişteki kayıtları çoklu seçimle kaldırın. Varsayılan işlem diskteki tamamlanmış dosyaları korur.
-- İsteğe bağlı Chrome, Edge ve Firefox eklentileriyle bağlantıları yerel uygulamaya aktarın. Protokol v2, son indirmeleri görüntülemeyi, duraklatmayı, sürdürmeyi ve iptali destekler. Bu dağıtımda eklentiler oturum çerezlerini okumaz.
+## Çalışan işlevler ve sınırlar
 
-## Windows doğrulaması
+- Kuyruk, çok bağlantılı indirme, duraklatma, sunucu destekliyorsa sürdürme, hız sınırı, geçmiş ve SHA-256 denetimi kullanılabilir. Bağlantı ayrıntıları için bir kayda çift tıklayın.
+- Chrome, Edge ve Firefox bağlantısı yerel yardımcıya bağlıdır. Başlatılamazsa eklenti uyarır ve otomatik indirme tarayıcıda kalır. Ana uygulama açıkken manuel URL ekleyebilirsiniz. Oturum gerektiren sitelerde çerez gerekirse elle girilir.
+- **Smart App Control** imzasız uygulamayı veya yardımcısını engelleyebilir. Ana uygulama engellenirse pencere açılmaz. Yalnızca yardımcı engellenirse eklenti çalışmaz. Güvenlik ayarlarını kapatmayın.
+- SAC açık yerel Windows makinesinde imzasız bileşenler nedeniyle xUnit testlerinin tamamı çalıştırılamadı. Yerel denemede `0x800711C7` hatası görüldü. Başka bir Windows ortamındaki başarı bu engeli ortadan kaldırmaz.
+- Gerçek tarayıcılarda bütün yakalama senaryoları bu pakette doğrulanmadı. Firefox eklentisi geçici yüklenir.
 
-**Yerel Windows xUnit kontrolü engelli — gerçek sertifika bekleniyor.** Smart App Control açıkken geçici imza yeterli olmadı. 173 testin 122’si geçti. 51 test, yerel tarayıcı aracı ve taşınabilir uygulama engellendi. Kurulum, kaldırma ve uçtan uca indirme henüz güvenilir imzalı paketlerle doğrulanmadı. Güvenlik ayarlarınızı değiştirmeyin. [Windows kontrol raporu](https://github.com/GodButDemi/idm-lite/blob/main/docs/RELEASE-CHECK.md)
-
-Taslak dosyaları `idmLite-0.11.0-win-x64-setup.exe`, `idmLite-0.11.0-win-x64-portable.zip` ve `SHA256SUMS.txt` adlarını taşır. İmza sonrasında paketler ve özetler birlikte yenilenmelidir.
-
-[Kurulum ve bilinen sınırlar](https://github.com/GodButDemi/idm-lite#kurulum) · [Code signing policy](https://github.com/GodButDemi/idm-lite#code-signing-policy) · [Güvenlik](https://github.com/GodButDemi/idm-lite/security)
+Hata bildirirken **Yardım → Hakkında** bölümündeki sürüm ve commit bilgisini, Windows sürümünü ve hata metnini ekleyin. Günlükler `%APPDATA%\idmLite\logs` klasöründedir. Özel URL veya çerez göndermeyin.

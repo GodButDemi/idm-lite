@@ -7,6 +7,12 @@ param(
     [string]$LocalTestThumbprint
 )
 $ErrorActionPreference = 'Stop'
+# The default package is always the portable ZIP. Keep the old explicit
+# signing toolchain isolated from the personal distribution.
+if (!$PrepareSigning -and !$SignedPayload -and !$LocalTestThumbprint) {
+    & "$PSScriptRoot\package-portable.ps1" -UsePublished:$UsePublished
+    return
+}
 . "$PSScriptRoot\signature-check.ps1"
 Push-Location (Split-Path -Parent $PSScriptRoot)
 try {

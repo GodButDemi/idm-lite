@@ -17,6 +17,7 @@
     <Title>idmLite Download Manager</Title>
     <Description>Open-source HTTP and HTTPS download manager for Windows</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <IdmLiteCommit Condition="'$(IdmLiteCommit)' == ''">$(GITHUB_SHA)</IdmLiteCommit>
     <RepositoryUrl Condition="'$(RepositoryUrl)' == '' and '$(GITHUB_REPOSITORY)' != ''">https://github.com/$(GITHUB_REPOSITORY)</RepositoryUrl>
     <RepositoryUrl Condition="'$(RepositoryUrl)' == ''">https://github.com/GodButDemi/idm-lite</RepositoryUrl>
     <SelfContained>true</SelfContained>
@@ -27,6 +28,14 @@
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
   </PropertyGroup>
+  <Target Name="IdmLiteBuildIdentity" BeforeTargets="GetAssemblyAttributes">
+    <PropertyGroup>
+      <IdmLiteCommit Condition="'$(IdmLiteCommit)' == ''">$(SourceRevisionId)</IdmLiteCommit>
+    </PropertyGroup>
+    <ItemGroup>
+      <AssemblyMetadata Include="Commit" Value="$(IdmLiteCommit)" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
     <Resource Include="Assets\idm.ico" />
     <AssemblyMetadata Include="RepositoryUrl" Value="$(RepositoryUrl)" />

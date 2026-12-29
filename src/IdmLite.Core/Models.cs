@@ -44,6 +44,8 @@ public sealed record AppSettings
     public string? OnboardingPingVersion { get; init; }
     [System.Text.Json.Serialization.JsonPropertyName("hideOnboarding")]
     public bool HideOnboarding { get; init; }
+    [System.Text.Json.Serialization.JsonPropertyName("hideSmartAppControlBanner")]
+    public bool HideSmartAppControlBanner { get; init; }
     public string Language { get; init; } = "tr";
     public const string DefaultUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
         "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";

@@ -78,8 +78,13 @@ public sealed class CoreRulesTests
             Assert.Equal(app, portable.StateDirectory);
             Assert.Equal(32, portable.Load().Connections);
             Assert.Equal("en", portable.Load().Language);
-            portable.Save(portable.Load() with { Connections = 0 });
+            Assert.False(portable.Load().HideSmartAppControlBanner);
+            portable.Save(portable.Load() with { Connections = 0, HideSmartAppControlBanner = true });
             Assert.Equal(1, portable.Load().Connections);
+            var reopened = new ConfigStore(app, user).Load();
+            Assert.True(reopened.HideSmartAppControlBanner);
+            Assert.False(reopened.HideOnboarding);
+            Assert.False(standard.Load().HideSmartAppControlBanner);
             Assert.Equal(12, standard.Load().Connections);
             Assert.True(standard.Load().MonitorClipboard);
         }

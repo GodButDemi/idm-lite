@@ -156,6 +156,8 @@ public partial class MainWindow
         ShowInTaskbar = false;
         ShowActivated = false;
         Show();
+        if (SmartAppControlBanner.IsVisible != App.SmartAppControlEnabled)
+            throw new InvalidOperationException("Unexpected Smart App Control startup notice.");
         var example = new DownloadSnapshot(Guid.NewGuid(), "https://example.invalid/demo.zip", "demo.zip",
             Path.Combine(_settings.DownloadDirectory, "demo.zip"), Category.Program, DownloadStatus.Downloading,
             1024 * 1024 * 12, 1024 * 1024 * 4, 1024 * 128, 0, null, null, null, 8, "application/zip",
@@ -170,6 +172,7 @@ public partial class MainWindow
                 Presentation.Apply(_settings);
                 Localize();
             }
+            ShowSmartAppControlBanner(true);
             row.Update(example);
             ApplyFilter();
             Transfers.SelectedItem = row;
@@ -177,6 +180,20 @@ public partial class MainWindow
             if (Transfers.Items.Count != 1 || !PauseButton.IsEnabled ||
                 Heading.Text != (light ? "All downloads" : "Tüm indirmeler"))
                 throw new InvalidOperationException("Window smoke check failed.");
+            if (!SmartAppControlBanner.IsVisible || SmartAppControlBannerMessage.Text != Text("TxtSmartAppControlBanner"))
+                throw new InvalidOperationException("Missing localized Smart App Control notice.");
+            CloseSmartAppControlBanner.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            if (SmartAppControlBanner.IsVisible || _settings.HideSmartAppControlBanner)
+                throw new InvalidOperationException("Closing the notice should only hide it for this session.");
+            var previousSettings = _settings;
+            _settings = _settings with { HideSmartAppControlBanner = true };
+            ShowSmartAppControlBanner(true);
+            _settings = previousSettings;
+            if (SmartAppControlBanner.IsVisible)
+                throw new InvalidOperationException("Smart App Control notice preference ignored.");
+            ShowSmartAppControlBanner(false);
+            if (SmartAppControlBanner.IsVisible)
+                throw new InvalidOperationException("Smart App Control notice shown while off.");
             var completed = example with { Status = DownloadStatus.Completed,
                 DownloadedBytes = example.TotalBytes!.Value, BytesPerSecond = 0, Sha256 = new string('A', 64) };
             row.Update(completed);
@@ -217,7 +234,10 @@ public partial class MainWindow
                 }
                 if (dialog is AboutDialog about &&
                     (!about.ProjectLink.IsEnabled || !about.VersionLabel.Text.Contains(AboutDialog.AppVersion) ||
-                     !about.VersionLabel.Text.Contains("MIT")))
+                     !about.VersionLabel.Text.Contains("MIT") ||
+                     !about.CommitLabel.Text.Contains(AboutDialog.ShortCommit ?? Text("TxtLocalBuild")) ||
+                     (Environment.GetEnvironmentVariable("GITHUB_SHA") is { Length: 40 } sha &&
+                      !about.CommitLabel.Text.Contains(sha[..8], StringComparison.OrdinalIgnoreCase))))
                     throw new InvalidOperationException("About dialog failed.");
                 if (dialog is FeedbackDialog feedback) await CheckFeedbackAsync(feedback, light);
                 dialog.Close();

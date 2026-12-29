@@ -49,6 +49,7 @@ public partial class MainWindow : FluentWindow
         _log = new FeedbackLog(smoke ? Path.Combine(settings.DownloadDirectory, "logs") : null);
         _log.Write(FeedbackEvent.Started);
         InitializeComponent();
+        ShowSmartAppControlBanner(App.SmartAppControlEnabled);
         Width = Math.Min(Width, SystemParameters.WorkArea.Width * .96);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height * .95);
         _visible = CollectionViewSource.GetDefaultView(_items);
@@ -62,6 +63,21 @@ public partial class MainWindow : FluentWindow
         _timer.Tick += (_, _) => { Refresh(); CheckClipboard(); };
         _timer.Start();
     }
+
+    private void ShowSmartAppControlBanner(bool enabled) =>
+        SmartAppControlBanner.Visibility = enabled && !_settings.HideSmartAppControlBanner
+            ? Visibility.Visible : Visibility.Collapsed;
+
+    private void OnCloseSmartAppControlBanner(object sender, RoutedEventArgs e) =>
+        SmartAppControlBanner.Visibility = Visibility.Collapsed;
+
+    private void OnHideSmartAppControlBanner(object sender, RoutedEventArgs e) => Run(() =>
+    {
+        var next = _settings with { HideSmartAppControlBanner = true };
+        _config.Save(next);
+        _settings = next;
+        SmartAppControlBanner.Visibility = Visibility.Collapsed;
+    });
 
     private static bool Active(DownloadSnapshot s) => s.Status is
         DownloadStatus.Probing or DownloadStatus.Downloading or DownloadStatus.Merging;

@@ -12,12 +12,23 @@ public partial class AboutDialog : Window
 {
     private static readonly Assembly AppAssembly = typeof(App).Assembly;
     internal static string AppVersion => AppAssembly.GetName().Version!.ToString(3);
+    internal static string? ShortCommit
+    {
+        get
+        {
+            var revision = AppAssembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(a => a.Key == "Commit")?.Value;
+            return revision is { Length: >= 8 and <= 64 } && revision.All(Uri.IsHexDigit)
+                ? revision[..8].ToLowerInvariant() : null;
+        }
+    }
 
     public AboutDialog(Window owner)
     {
         Owner = owner;
         InitializeComponent();
         VersionLabel.Text = string.Format(Text("TxtVersionLicense"), AppVersion);
+        CommitLabel.Text = string.Format(Text("TxtBuildCommit"), ShortCommit ?? Text("TxtLocalBuild"));
         string? repository = AppAssembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .FirstOrDefault(a => a.Key == "RepositoryUrl")?.Value;
         if (Uri.TryCreate(repository, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps &&

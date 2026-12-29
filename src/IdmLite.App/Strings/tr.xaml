@@ -96,6 +96,7 @@
     <sys:String x:Key="TxtCookieShorten">8 KB sınırını aşan çerez ve sonrasındakiler gönderilmeyecek. Yalnızca sığan çerezlerle devam edilsin mi?</sys:String>
     <sys:String x:Key="TxtSave">Kaydet</sys:String>
     <sys:String x:Key="TxtClose">Kapat</sys:String>
+    <sys:String x:Key="TxtSmartAppControlBanner">Smart App Control açık. İmzasız olduğumuz için engellenebiliriz. Engellenirsen uygulama açılmaz.</sys:String>
     <sys:String x:Key="TxtRequiredUrl">En az bir geçerli HTTP veya HTTPS adresi girin.</sys:String>
     <sys:String x:Key="TxtBadUrl">{0}. satırdaki adres geçersiz.</sys:String>
     <sys:String x:Key="TxtBadTime">Gelecekte bir tarih ve 24 saat biçiminde bir saat girin.</sys:String>
@@ -127,6 +128,8 @@
     <sys:String x:Key="TxtHelp">Yardım</sys:String>
     <sys:String x:Key="TxtAbout">Hakkında</sys:String>
     <sys:String x:Key="TxtVersionLicense">Sürüm {0}   ·   MIT Lisansı</sys:String>
+    <sys:String x:Key="TxtBuildCommit">Commit {0}</sys:String>
+    <sys:String x:Key="TxtLocalBuild">bilinmiyor (yerel derleme)</sys:String>
     <sys:String x:Key="TxtAboutDescription">Windows için açık kaynaklı, çok bağlantılı indirme yöneticisi.</sys:String>
     <sys:String x:Key="TxtProject">GitHub’da projeyi aç</sys:String>
     <sys:String x:Key="TxtFeedback">Geri bildirim</sys:String>
@@ -170,6 +173,12 @@
     <sys:String x:Key="TxtSetupLink">Bağlantı</sys:String>
     <sys:String x:Key="TxtHostReady">Kayıtlı</sys:String>
     <sys:String x:Key="TxtHostMissing">Kayıtlı değil</sys:String>
+    <sys:String x:Key="TxtSetupManualHint">Yerel araç (host) engellense de manuel indirme çalışmaya devam eder. Ana pencerede “URL ekle”ye tıklayıp bağlantıyı yapıştırın.</sys:String>
+    <sys:String x:Key="TxtHostChecking">Yerel aracın açılışı denetleniyor…</sys:String>
+    <sys:String x:Key="TxtHostResponded">Yerel araç çalışıyor. Tarayıcı eklentisinden bağlantı bekleniyor.</sys:String>
+    <sys:String x:Key="TxtHostPolicyBlocked">Windows güvenlik ilkesi yerel aracın çalışmasını engelledi.</sys:String>
+    <sys:String x:Key="TxtHostEarlyExit">Yerel araç açıldıktan hemen sonra kapandı. Windows tarafından engellenmiş olabilir.</sys:String>
+    <sys:String x:Key="TxtHostFailed">Yerel araç doğrulanamadı. ZIP’i eksiksiz ayıkladığınızı kontrol edip eklentiyi yeniden kurun.</sys:String>
     <sys:String x:Key="TxtPingReady">Ping alındı</sys:String>
     <sys:String x:Key="TxtPingMissing">Ping bekleniyor</sys:String>
     <sys:String x:Key="TxtLinkReady">Bağlandı</sys:String>
@@ -203,5 +212,5 @@
     <sys:String x:Key="StatusConnecting">Bağlanıyor</sys:String>
     <sys:String x:Key="StatusRetrying">Yeniden deneniyor</sys:String>
     <sys:String x:Key="TxtSmartAppControlOn">Windows Akıllı Uygulama Denetimi açık</sys:String>
-    <sys:String x:Key="TxtSmartAppControlNotice">İmzalı sürüm gelene kadar eklenti çalışmayabilir</sys:String>
+    <sys:String x:Key="TxtSmartAppControlNotice">Windows imzasız yerel aracı engellerse tarayıcı eklentisi bağlanamaz.</sys:String>
 </ResourceDictionary>

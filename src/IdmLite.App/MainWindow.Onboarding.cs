@@ -19,6 +19,7 @@ public partial class MainWindow
     private BrowserSetupDialog? _setup;
     private Task _registrationTask = Task.CompletedTask;
     private bool _changingRegistration, _registered, _openFolderPending;
+    private bool _probeNeeded;
     private DateTimeOffset _nextRegistrationCheck;
 
     private void OnTools(object sender, RoutedEventArgs e)
@@ -90,10 +91,19 @@ public partial class MainWindow
         var now = DateTimeOffset.UtcNow;
         if (force || now >= _nextRegistrationCheck)
         {
-            _registered = BrowserRegistration.IsRegistered();
+            try { _registered = BrowserRegistration.IsRegistered(); }
+            catch (TypeInitializationException) { _registered = false; }
             _nextRegistrationCheck = now.AddSeconds(2);
         }
-        _setup.UpdateStatus(Onboarding.Status(_registered, now));
+        var status = Onboarding.Status(_registered, now);
+        _setup.UpdateStatus(status);
+        // Try once per disconnected period or setup/reinstallation, not once per timer tick.
+        if (force || !status.Registered || status.Connected) _probeNeeded = true;
+        if (_probeNeeded && !_changingRegistration && status.Registered && !status.Connected)
+        {
+            _probeNeeded = false;
+            _setup.DiagnoseHost(_browserServer != null);
+        }
     }
 
     private void SaveOnboarding()
@@ -130,6 +140,7 @@ public partial class MainWindow
     {
         if (_changingRegistration || _stopping) return;
         _changingRegistration = true;
+        _setup?.CancelProbe();
         InstallExtension.IsEnabled = UninstallExtension.IsEnabled = false;
         if (_setup != null) _setup.InstallButton.IsEnabled = false;
         try
@@ -183,12 +194,19 @@ public partial class MainWindow
             guide.ShowSmartAppControlNotice(false);
             if (guide.SmartAppControlNotice.IsVisible)
                 throw new InvalidOperationException("Unexpected Smart App Control warning.");
+            guide.ShowDiagnostic(HostHealth.EarlyExit);
+            if (guide.HostDiagnostic.Text != Text("TxtHostEarlyExit") || !guide.ManualHint.IsVisible)
+                throw new InvalidOperationException("Missing early exit warning or manual fallback.");
+            guide.ShowDiagnostic(HostHealth.Error);
+            if (guide.HostDiagnostic.Text != Text("TxtHostFailed"))
+                throw new InvalidOperationException("Host error was misclassified.");
             var state = new OnboardingState(AboutDialog.AppVersion);
             var now = DateTimeOffset.UtcNow;
             state.Ping(now);
             guide.UpdateStatus(state.Status(true, now));
             if (guide.HostStatus.Text != Text("TxtHostReady") || guide.PingStatus.Text != Text("TxtPingReady")
-                || guide.LinkStatus.Text != Text("TxtLinkReady") || guide.LinkStatus.Foreground != Brush("Accent"))
+                || guide.LinkStatus.Text != Text("TxtLinkReady") || guide.LinkStatus.Foreground != Brush("Accent")
+                || guide.HostDiagnostic.IsVisible)
                 throw new InvalidOperationException("Extension setup heartbeat failed.");
         }
         finally { guide.Close(); }

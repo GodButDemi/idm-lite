@@ -15,9 +15,6 @@ public partial class MainWindow
 
     internal void StartBrowserServers()
     {
-        _browserTransfers = new BrowserTransfers(_manager);
-        _browserServer = new PipeServer(BrowserProtocol.PipeName, DispatchBrowserMessage,
-            BrowserRegistration.InstalledHostPath, BrowserInstall.ShippedHostPath);
         _windowServer = new PipeServer(WindowPipe, message => Dispatcher.InvokeAsync(() =>
         {
             if (_stopping || message.Type != "ping") return false;
@@ -26,7 +23,22 @@ public partial class MainWindow
             return true;
         }).Task);
         _windowServer.Start();
-        _browserServer.Start();
+        // The optional bridge must not close the main window if its configuration
+        // cannot be loaded. The independent single-instance pipe remains available.
+        try
+        {
+            _browserTransfers = new BrowserTransfers(_manager);
+            var bridge = new PipeServer(BrowserProtocol.PipeName, DispatchBrowserMessage,
+                BrowserRegistration.InstalledHostPath, BrowserInstall.ShippedHostPath);
+            bridge.Start();
+            _browserServer = bridge;
+        }
+        catch (Exception ex) when (ex is ArgumentException or System.IO.IOException or
+            NotSupportedException or UnauthorizedAccessException or TypeInitializationException
+            or System.Security.SecurityException)
+        {
+            _browserServer = null;
+        }
     }
 
     private async Task<BrowserReply> DispatchBrowserMessage(BrowserMessage message)

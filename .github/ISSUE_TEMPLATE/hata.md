@@ -7,9 +7,9 @@ labels: bug
 
 ## Ortam
 
-- idmLite sürümü (Yardım → Hakkında)
+- idmLite sürümü ve kısa commit kimliği (Yardım → Hakkında)
 - Windows sürümü ve mimari
-- Kurulu sürüm veya taşınabilir ZIP
+- ZIP adı, varsa engellenen dosyanın adı ve Windows uyarısının tam metni
 
 ## Tekrarlama adımları
 

@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,6 +15,8 @@ namespace IdmLite.App;
 
 public partial class BrowserSetupDialog : Window
 {
+    private CancellationTokenSource? _probe;
+
     internal BrowserSetupDialog(Window owner, bool hidden)
     {
         Owner = owner;
@@ -22,6 +25,7 @@ public partial class BrowserSetupDialog : Window
         DoNotShow.IsChecked = hidden;
         ShowSmartAppControlNotice(App.SmartAppControlEnabled);
         UpdateStatus(default);
+        Closed += (_, _) => CancelProbe();
     }
 
     internal void ShowSmartAppControlNotice(bool enabled) =>
@@ -32,6 +36,56 @@ public partial class BrowserSetupDialog : Window
         SetStatus(HostStatus, status.Registered, "TxtHostReady", "TxtHostMissing");
         SetStatus(PingStatus, status.PingReceived, "TxtPingReady", "TxtPingMissing");
         SetStatus(LinkStatus, status.Connected, "TxtLinkReady", "TxtLinkMissing");
+        if (!status.Registered || status.Connected) CancelProbe();
+    }
+
+    internal void CancelProbe()
+    {
+        _probe?.Cancel();
+        _probe = null;
+        HostDiagnostic.Visibility = Visibility.Collapsed;
+    }
+
+    internal async void DiagnoseHost(bool serverAvailable)
+    {
+        CancelProbe();
+        if (!serverAvailable)
+        {
+            ShowDiagnostic(HostHealth.Error);
+            return;
+        }
+        using var stop = new CancellationTokenSource();
+        _probe = stop;
+        ShowDiagnostic(null);
+        HostHealth health;
+        try
+        {
+            health = await Task.Run(() => HostHealthProbe.CheckAsync(BrowserRegistration.InstalledHostPath,
+                BrowserInstall.ShippedHostPath, stop.Token));
+        }
+        catch (Exception)
+        {
+            // Browser setup is optional. A missing file, denied read or timeout
+            // should not stop URL entry or be presented as a confirmed policy block.
+            health = HostHealth.Error;
+        }
+        if (_probe != stop) return;
+        _probe = null;
+        ShowDiagnostic(health);
+    }
+
+    internal void ShowDiagnostic(HostHealth? health)
+    {
+        HostDiagnostic.Text = Text(health switch
+        {
+            null => "TxtHostChecking",
+            HostHealth.Ready => "TxtHostResponded",
+            HostHealth.PolicyBlocked => "TxtHostPolicyBlocked",
+            HostHealth.EarlyExit => "TxtHostEarlyExit",
+            _ => "TxtHostFailed"
+        });
+        HostDiagnostic.Foreground = Brush(health is null or HostHealth.Ready ? "Ink" : "Problem");
+        HostDiagnostic.Visibility = Visibility.Visible;
     }
 
     private static void SetStatus(TextBlock label, bool ready, string yes, string no)

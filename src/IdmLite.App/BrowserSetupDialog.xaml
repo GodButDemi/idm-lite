@@ -73,6 +73,10 @@
                         </StackPanel>
                     </UniformGrid>
                 </Border>
+                <TextBlock Name="HostDiagnostic" Visibility="Collapsed" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" FontSize="13" Margin="0,0,0,6" />
+                <TextBlock Name="ManualHint" Text="{DynamicResource TxtSetupManualHint}"
+                           Style="{StaticResource StepText}" Margin="0,0,0,12" />
                 <DockPanel>
                     <Label Content="1" Style="{StaticResource StepIndex}" />
                     <Button DockPanel.Dock="Right" Name="InstallButton" Style="{StaticResource Primary}" Margin="8,0,0,0"

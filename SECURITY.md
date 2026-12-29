@@ -12,4 +12,4 @@ Bakımcı bildirimi inceler, ek bilgi gerekirse özel kanaldan iletişime geçer
 
 ## Paket doğrulaması
 
-Geçici imzalı test paketlerine güven vermeyin. Windows güvenlik ayarlarını açık tutun. Genel dağıtımdan önce [imza ve SHA-256 kontrollerini](docs/SIGNING-STEPS.md#windows-signatures) uygulayın. SHA-256 yalnızca dosyanın karşılaştırılan özetle eşleştiğini gösterir.
+Taşınabilir ZIP imzasızdır. Windows güvenlik ayarlarını açık tutun. [SHA-256 doğrulamasını](README.md#sha-256-doğrulaması) uygulayın ve beklenen özeti gönderenle ayrı bir kanaldan teyit edin. SHA-256 yalnızca dosyanın karşılaştırılan özetle eşleştiğini gösterir.

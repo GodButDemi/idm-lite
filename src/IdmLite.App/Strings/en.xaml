@@ -96,6 +96,7 @@
     <sys:String x:Key="TxtCookieShorten">The cookie exceeding the 8 KB limit and all following cookies will be omitted. Continue with only the cookies that fit?</sys:String>
     <sys:String x:Key="TxtSave">Save</sys:String>
     <sys:String x:Key="TxtClose">Close</sys:String>
+    <sys:String x:Key="TxtSmartAppControlBanner">Smart App Control is on. Windows may block this unsigned app. If blocked, the app won’t open.</sys:String>
     <sys:String x:Key="TxtRequiredUrl">Enter at least one valid HTTP or HTTPS URL.</sys:String>
     <sys:String x:Key="TxtBadUrl">The address on line {0} is invalid.</sys:String>
     <sys:String x:Key="TxtBadTime">Enter a future date and time in 24-hour format.</sys:String>
@@ -127,6 +128,8 @@
     <sys:String x:Key="TxtHelp">Help</sys:String>
     <sys:String x:Key="TxtAbout">About</sys:String>
     <sys:String x:Key="TxtVersionLicense">Version {0}   ·   MIT License</sys:String>
+    <sys:String x:Key="TxtBuildCommit">Commit {0}</sys:String>
+    <sys:String x:Key="TxtLocalBuild">unknown (local build)</sys:String>
     <sys:String x:Key="TxtAboutDescription">An open source, multi-connection download manager for Windows.</sys:String>
     <sys:String x:Key="TxtProject">Open project on GitHub</sys:String>
     <sys:String x:Key="TxtFeedback">Feedback</sys:String>
@@ -170,6 +173,12 @@
     <sys:String x:Key="TxtSetupLink">Connection</sys:String>
     <sys:String x:Key="TxtHostReady">Registered</sys:String>
     <sys:String x:Key="TxtHostMissing">Not registered</sys:String>
+    <sys:String x:Key="TxtSetupManualHint">Manual downloads still work if the native host is blocked. Choose “Add URL” in the main window and paste the link.</sys:String>
+    <sys:String x:Key="TxtHostChecking">Checking whether the native host can start…</sys:String>
+    <sys:String x:Key="TxtHostResponded">The native host works. Waiting for the browser extension to connect.</sys:String>
+    <sys:String x:Key="TxtHostPolicyBlocked">Windows security policy blocked the native host from running.</sys:String>
+    <sys:String x:Key="TxtHostEarlyExit">The native host closed immediately after starting. Windows may have blocked it.</sys:String>
+    <sys:String x:Key="TxtHostFailed">Could not verify the native host. Check that you extracted the entire ZIP and reinstall the extension.</sys:String>
     <sys:String x:Key="TxtPingReady">Ping received</sys:String>
     <sys:String x:Key="TxtPingMissing">Waiting for ping</sys:String>
     <sys:String x:Key="TxtLinkReady">Connected</sys:String>
@@ -203,5 +212,5 @@
     <sys:String x:Key="StatusConnecting">Connecting</sys:String>
     <sys:String x:Key="StatusRetrying">Retrying</sys:String>
     <sys:String x:Key="TxtSmartAppControlOn">Windows Smart App Control is on</sys:String>
-    <sys:String x:Key="TxtSmartAppControlNotice">The extension may not work until a signed version is available</sys:String>
+    <sys:String x:Key="TxtSmartAppControlNotice">If Windows blocks the unsigned native host, the browser extension cannot connect.</sys:String>
 </ResourceDictionary>

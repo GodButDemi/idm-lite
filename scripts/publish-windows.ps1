@@ -4,6 +4,11 @@ param([ValidateSet('single','folder','both')][string]$Variant = 'both')
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
+    $revision = $env:GITHUB_SHA
+    if (!$revision -and (Test-Path -LiteralPath '.git') -and (Get-Command git -ErrorAction SilentlyContinue)) {
+        $revision = git rev-parse --verify HEAD 2>$null
+    }
+    if ($revision -and $revision -notmatch '^[a-fA-F0-9]{40,64}$') { throw 'Invalid commit ID.' }
     $variants = if ($Variant -eq 'both') { 'single','folder' } else { $Variant }
     foreach ($kind in $variants) {
         $output = "publish\$kind\win-x64"
@@ -11,7 +16,7 @@ try {
             throw "Existing output at $output. Use a clean checkout or archive the previous folder before publishing."
         }
         $single = ($kind -eq 'single').ToString().ToLowerInvariant()
-        dotnet publish src/IdmLite.App/IdmLite.App.csproj -c Release -r win-x64 --self-contained true "-p:PublishSingleFile=$single" -p:PublishTrimmed=false -p:PublishReadyToRun=true -p:DebugType=None -p:DebugSymbols=false -o $output
+        dotnet publish src/IdmLite.App/IdmLite.App.csproj -c Release -r win-x64 --self-contained true "-p:IdmLiteCommit=$revision" "-p:PublishSingleFile=$single" -p:PublishTrimmed=false -p:PublishReadyToRun=true -p:DebugType=None -p:DebugSymbols=false -o $output
         if ($LASTEXITCODE) { throw "Publish failed for $kind." }
         $exe = Get-Item -LiteralPath "$output\idmLite.exe"
         $info = $exe.VersionInfo

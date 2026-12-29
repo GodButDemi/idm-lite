@@ -6,6 +6,9 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenini ve [
 
 ### Added
 
+- Smart App Control açıkken kapatılabilir uyarı şeridi, eklenti yardımcısı için ayrı hata durumları ve Hakkında penceresinde kısa commit kimliği.
+- Taşınabilir ZIP içinde ilk kullanım rehberi ve dosya başına SHA-256 özetleri.
+
 - 0.11.0 adayında protokol v2 ile son 50 kayıt, duraklatma, sürdürme, iptal ve listeden kaldırma. Windows pipe sunucusu bağlı işlemin yolunu ve dağıtılan EXE ile aynı dosya özetini denetler.
 - Eklentide son beş kaydın canlı durumu, işlem düğmeleri ve dosya uzantısı ayarları.
 - Satıra çift tıklayarak açılan bağlantı tablosu, segment çubuğu, son 60 saniyenin hız grafiği ve isteğe bağlı otomatik kapanış.
@@ -20,8 +23,7 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenini ve [
 
 - Yerel araç tek dosyalı, .NET çalışma zamanını içeren win-x64 EXE olarak dağıtılır. V1 eklentileri ve kayıtları yeni sürümle birlikte güncellenmelidir.
 - Windows dağıtımında çalışma zamanı dosyaları EXE yanında taşınır. Tek dosyalı çıktı karşılaştırma amacıyla üretilebilir.
-- Yerel Windows testleri artık TRX sonuçlarını ve beklenen test sayılarını denetler. ZIP, kurucu ve kısayol kontrolleri yayın öncesi ayrı adımlardır.
-- Sürüm etiketlerinde isteğe bağlı SignPath imzalaması ve elle doğrulanmış paketler için ayrı yayın adımı eklendi.
+- Dağıtım yalnız imzasız taşınabilir ZIP olarak hazırlanır. Windows iş akışı test sonuçlarını, temiz klasöre açılan paketi ve pencere görüntüsünü denetler. Otomatik yayın yoktur.
 
 ## [0.9.0] - 2026-12-28
 
