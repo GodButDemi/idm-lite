@@ -4,12 +4,24 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenini ve [
 
 ## [Unreleased]
 
-### Added
+### 0.12.6 · Bağımsız tarayıcı modu
+
+- Chrome ve Edge için masaüstü uygulaması gerektirmeyen deneysel eklenti, kaynak seçimi, geçici disk alanı, ses ve görüntü birleştirme ve 28 yerel test eklendi.
+- YouTube için arşive geçiş ve kategori filtresi kaldırıldı. Son canlı denemede seçenekler bulundu, HTTP 403 nedeniyle medya alınamadı. [Denemenin kapsamı](docs/TARAYICI-0.12.6.md)
+
+### 0.12.1 · Windows
+
+- Video sağlayıcısı ayrı bir bileşene taşındı. İsteğe bağlı bileşen yüklenemediğinde manuel HTTP indirmeleri bağımsız devam edebilir. Paketlenmiş video penceresi için yerel örnekli Windows kontrolü eklendi.
+- Bağımsız tarayıcı modu Windows uygulamasının paketine eklenmiyor. [Proje durumu ve açık işler](docs/PROJE-DURUMU.md)
+
+### 0.12.0 · Windows
+
+#### Added
 
 - 0.12.0 için oynatılan videoyu seçme, en iyi kaliteyle indirme, isteğe bağlı video araçları ve indirme öncesi kullanıcı onayı.
 - Windows oturumunda başlatma tercihi, sürüm denetimi ve İnternet bölgesi işareti.
 
-### Changed
+#### Changed
 
 - Tek HTTP geçici dosyası, eski parçaların aktarımı, daha sıkı ZIP sıkıştırması ve Türkçe/İngilizce kaynakları.
 - Sabit tarayıcı eklentisi klasörü, sade ilk açılış ve dosya türüyle süzülen bağlantı listesi.

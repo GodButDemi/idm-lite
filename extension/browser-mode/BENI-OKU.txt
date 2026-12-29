@@ -1,0 +1,24 @@
+idmLite • Tarayıcı modu 0.12.6
+Chrome ve Edge için bağımsız eklenti
+
+1. ZIP’i kalıcı bir klasöre ayıkla. chrome klasörünü taşıma.
+2. chrome://extensions veya edge://extensions sayfasında Geliştirici modu’nu aç.
+3. Paketlenmemiş öğe yükle ile manifest.json içeren chrome klasörünü seç.
+   Aynı klasörü güncellediysen karttaki yenile düğmesini kullan.
+4. Panelde 0.12.6 yazdığını kontrol et. Eklentiye bir YouTube video bağlantısı
+   yapıştır ve Bul’a bas. Video sayfasında ↓ İndir düğmesini de kullanabilirsin.
+5. Kaliteyi seç ve indirme hakkını kontrol et. İndir düğmesine bas.
+   Ayrı akışlarda Chrome yalnız o video sunucusu için izin isteyebilir.
+   Birleştirme bitene kadar ilerleme sekmesini açık tut.
+6. Başarılı indirmeyi Ctrl+J ile bul.
+
+YouTube bağlantıları için dosya yalnız YouTube medya sunucularından alınır.
+Kategori filtresi yok. Korumalı, gizli ve canlı içerikler desteklenmez.
+Oynatma başlatılmaz. Herkese açık bir videoda bile sunucu HTTP 403 verebilir.
+Bu durumda dosya indirilmez. Başka arşivlere otomatik geçiş yoktur.
+
+YouTube Premium’un kendi İndir seçeneği video dosyasını YouTube içinde
+çevrimdışı saklar. Bağımsız MP4 dosyası oluşturmaz.
+
+Smart App Control’ü kapatma. Masaüstü uygulaması veya harici araç gerekmez.
+Kaldırmak için uzantılar sayfasında idmLite kartındaki Kaldır’a bas.

@@ -44,7 +44,8 @@
     <ProjectReference Include="..\IdmLite.Core\IdmLite.Core.csproj" />
     <ProjectReference Include="..\IdmLite.Video\IdmLite.Video.csproj" />
     <ProjectReference Include="..\IdmLite.Browser\IdmLite.Browser.csproj" />
-    <Content Include="..\..\extension\**\*" Link="extension\%(RecursiveDir)%(Filename)%(Extension)"
+    <Content Include="..\..\extension\**\*" Exclude="..\..\extension\browser-mode\**\*"
+             Link="extension\%(RecursiveDir)%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 </Project>

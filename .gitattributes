@@ -7,3 +7,5 @@
 *.yml text eol=lf
 "Beni Oku.txt" text eol=crlf
 licenses/* -text
+extension/browser-mode/chrome/mediabunny.min.mjs -text
+extension/browser-mode/chrome/googlevideo.mjs -text

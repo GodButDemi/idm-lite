@@ -4,11 +4,13 @@
 
 Hesap açmanız gerekmez. İndirdiğiniz ZIP’e sağ tıklayıp **Tümünü ayıkla** seçeneğine basın. Açılan klasörde **idmLite.exe** dosyasına çift tıklayın. Eklenti isteğe bağlıdır.
 
-**0.12.0 geliştirme sürümü** video indirmeyi içerir. Bu sürüm henüz taslaktır. Yukarıdaki bağlantı 0.11.0 sürümünü indirir. [Windows doğrulaması ve Smart App Control engeli](docs/WINDOWS-0.12.md). Her iki paket de imzasızdır. Kişisel kullanım için yapıldı, garanti verilmez.
-
 Windows 10 ve 11 x64 için çok bağlantılı HTTP/HTTPS indirme yöneticisi. Bir bağlantı yapıştırabilir, birden fazla dosyayı sıraya alabilir ve sunucu destekliyorsa kaldığınız yerden devam edebilirsiniz. Hesap, abonelik, yönetici yetkisi ve ayrıca .NET kurulumu gerekmez.
 
-[Sürüm notları](docs/RELEASE-NOTES-0.12.0.md) · [Bilinen sınırlar](#bilinen-sınırlar) · [Hata bildirimi](#hata-bildirimi-ve-günlükler)
+**Kişisel kullanım için yapıldı, garanti verilmez.** İmzasız Windows ZIP’i 0.11.0 sürümündedir. Depodaki Windows kaynak kodu 0.12.1’e ulaştı. 0.12.0 ile eklenen video araçları yukarıdaki ZIP’te yoktur. [Windows doğrulaması ve Smart App Control engeli](docs/WINDOWS-0.12.md)
+
+**[Bağımsız Chrome ve Edge eklentisi 0.12.6](extension/browser-mode/README.md)** ayrı yüklenen deneysel bir sürümdür. Son Chrome denemesinde kalite ve ses seçenekleri bulundu. YouTube medya sunucusu HTTP 403 yanıtı verdiği için dosya kaydedilemedi. [Deneme raporu](docs/TARAYICI-0.12.6.md)
+
+**[Neler yaptık, neler kaldı?](docs/PROJE-DURUMU.md)** · **[Tam proje ağacı](docs/PROJE-AGACI.md)** · [Sürüm geçmişi](CHANGELOG.md) · [Bilinen sınırlar](#bilinen-sınırlar) · [Hata bildirimi](#hata-bildirimi-ve-günlükler)
 
 ![idmLite koyu temada indirme listesi ve kategori filtreleri](docs/idmLite.png)
 
@@ -81,7 +83,7 @@ Ayarlar’daki otomatik azaltma varsayılan olarak açıktır. Aynı kaynakta 42
 
 ## Video indir
 
-Bu bölüm ve aşağıdaki yeni ayarlar 0.12.0 sürümü içindir.
+Bu bölüm Windows uygulamasının 0.12.0 ve sonraki geliştirme sürümlerini anlatır. Masaüstü uygulaması kullanmadan denemek için [bağımsız tarayıcı modu rehberine](extension/browser-mode/README.md) bakın.
 
 1. İndirme izniniz olan herkese açık videoyu açın ve oynatın. YouTube, Shorts, X, TikTok ve Instagram Reels bağlantıları tanınır. Akışta yanlış gönderi görünürse videonun kendi sayfasını açın.
 2. Tarayıcıda idmLite simgesine tıklayın. Öne çıkan videonun adını kontrol edin. **En iyi kalitede indir** seçeneğine basın. Eklenti olmadan da idmLite içindeki **Video indir** penceresine bağlantıyı yapıştırabilirsiniz.
@@ -215,7 +217,7 @@ Windows x64 üzerinde [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/
 dotnet restore IdmLite.sln
 dotnet build IdmLite.sln -c Release --no-restore
 dotnet test IdmLite.sln -c Release --no-build
-node --test tests/browser/extension.test.cjs
+node --test tests/browser/extension.test.cjs extension/browser-mode/test/*.test.mjs
 node scripts/browser-fixture.mjs --check
 # İsteğe bağlı. playwright-core, Playwright Chromium ve PATH üzerinde ffmpeg gerekir.
 node --test tests/browser/extension-capture.cjs tests/browser/video-capture.cjs

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><title>idmLite · Doğrudan indir</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="browser.css">
+<script src="publisher.js" defer></script><script type="module" src="popup.js"></script>
+</head>
+<body class="popup">
+<header><img src="icon48.png" width="30" height="30" alt=""><h1>idmLite</h1><span class="status online">Doğrudan indirme</span></header>
+<main>
+<form id="lookup">
+ <input id="url" type="url" aria-label="YouTube bağlantısı" autocomplete="off" placeholder="YouTube bağlantısını yapıştır">
+ <button class="secondary" id="find" type="submit">Bul</button>
+</form>
+<div class="toolbar"><h2 id="heading">Bu sekmedeki video</h2><button class="plain" id="refresh">Yenile</button></div>
+<section id="video" hidden>
+ <small id="source"></small><h3 dir="auto" id="title"></h3>
+ <p id="origin"></p>
+ <select id="quality" aria-label="Kalite ve kaynak"></select>
+ <label id="consent"><input type="checkbox" id="rights">Bu içeriği indirme hakkım var.</label>
+ <button class="primary" id="download" disabled>İndir</button>
+</section>
+<p id="notice" role="status" aria-live="polite">Video aranıyor…</p>
+<section id="transfer" hidden><small id="lastJob"></small><small id="item"></small>
+ <progress id="progress" max="100"></progress>
+ <b id="state"></b><p id="rate"></p>
+ <div class="toolbar"><button id="open" hidden>Klasörde göster</button>
+ <button id="pause" hidden>Duraklat</button><button id="stop" hidden>İptal et</button></div>
+</section>
+</main>
+<footer><span></span></footer>
+</body></html>

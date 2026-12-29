@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><title>Video indirme · idmLite</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="save.css">
+<script src="publisher.js" defer></script><script type="module" src="save.mjs"></script></head>
+<body data-state="running">
+<main>
+<header><img src="icon48.png" alt="" width="32" height="32"><h1>idmLite</h1><span class="status online">Doğrudan indirme</span></header>
+<section>
+<small id="service">YouTube</small>
+<h2 id="name">Video hazırlanıyor</h2>
+<div id="result"><span id="resolution">En yüksek kalite</span><span id="time"></span><span id="format"></span></div>
+<progress id="bar" max="100"></progress>
+<p id="state" role="status" aria-live="polite">Doğrudan akışlar hazırlanıyor…</p>
+<p id="note">Ses ve görüntü aynı anda indiriliyor. Bu ilerleme sekmesini açık tutun.</p>
+<div class="toolbar"><button class="primary" id="allow" hidden>İzin ver ve indir</button><button class="primary" id="show" hidden>Klasörde göster</button>
+<button class="secondary" id="stop">İptal et</button><a target="_blank" rel="noopener noreferrer" id="link">Kaynak videoyu aç ↗</a></div>
+</section>
+</main></body></html>

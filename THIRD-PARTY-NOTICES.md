@@ -61,3 +61,9 @@ Windows kurulum programı [Inno Setup](https://jrsoftware.org/isinfo.php) ile ol
 ## Listeyi güncelleme
 
 Sürüm hazırlarken `dotnet restore` ve `dotnet list IdmLite.sln package --include-transitive` ile paket listesini denetleyin. Uygulama projesinin `obj/project.assets.json` dosyasındaki çalışma zamanı paketlerini ve NuGet paketlerinin lisans bildirimlerini de kontrol edin. Sürüm değiştiğinde ilgili metinleri `licenses/` içinde yenileyin.
+
+## Bağımsız tarayıcı modu
+
+[Mediabunny 1.66.8](https://www.npmjs.com/package/mediabunny/v/1.66.8) · MPL-2.0 · © Vanilagy ve katkıda bulunanlar. [Kaynak ve paket bilgileri](extension/browser-mode/chrome/NOTICE.txt) · [Lisans metni](extension/browser-mode/chrome/Mediabunny-LICENSE.txt).
+
+[GoogleVideo 5.2.0](https://www.npmjs.com/package/googlevideo/v/5.2.0) · [MIT](extension/browser-mode/chrome/GoogleVideo-LICENSE.txt). [@bufbuild/protobuf 2.17.0](https://www.npmjs.com/package/@bufbuild/protobuf/v/2.17.0) · [Apache 2.0](extension/browser-mode/chrome/Apache-2.0.txt) ve [BSD-3-Clause](extension/browser-mode/chrome/Protobuf-BSD.txt). Derleme bilgileri [NOTICE.txt](extension/browser-mode/chrome/NOTICE.txt) dosyasındadır.

@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "idmLite · Tarayıcı modu",
+  "version": "0.12.6",
+  "description": "Doğrudan sesli video dosyalarını algılar. Oynatma başlatmadan indirir.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "downloads"
+  ],
+  "host_permissions": [
+    "https://www.youtube.com/*"
+  ],
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "idmLite · Tarayıcı modu"
+  },
+  "background": {
+    "service_worker": "badge.js"
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "watch.js"
+      ],
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "optional_host_permissions": [
+    "https://*.googlevideo.com/*"
+  ]
+}
