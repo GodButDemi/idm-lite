@@ -1,0 +1,560 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.resolve(__dirname, "../../extension");
+const read = (browser, file) => fs.readFileSync(path.join(root, browser, file), "utf8");
+const formatScript = read("chrome", "formats.js");
+const manifest = JSON.parse(read("chrome", "manifest.json"));
+const firefoxManifest = JSON.parse(read("firefox", "manifest.json"));
+
+test("stable Chromium key, Gecko ID, host access and matching portable files", () => {
+  const key = Buffer.from(manifest.key, "base64");
+  assert.equal(crypto.createPublicKey({ key, format: "der", type: "spki" }).asymmetricKeyType, "rsa");
+  const id = crypto.createHash("sha256").update(key).digest("hex").slice(0, 32)
+    .replace(/./g, digit => "abcdefghijklmnop"[parseInt(digit, 16)]);
+  assert.equal(id, "dedgkbcnjbhkjanolgffmdmjlamefpnc");
+  assert.equal(firefoxManifest.browser_specific_settings.gecko.id, "idmlite@idmlite.local");
+  assert.equal(manifest.background.service_worker, "background.js");
+  assert.deepEqual(firefoxManifest.background.scripts, ["formats.js", "background.js"]);
+  assert.equal(manifest.version, "0.11.0");
+  const common = ["contextMenus", "downloads", "nativeMessaging", "storage", "activeTab", "notifications"];
+  for (const m of [manifest, firefoxManifest]) {
+    assert.equal(m.manifest_version, 3);
+    assert.equal(m.version, manifest.version);
+    assert.deepEqual(m.content_scripts[0].js, ["formats.js", "content.js"]);
+    assert.deepEqual(m.host_permissions, ["<all_urls>"]);
+    assert.deepEqual([...m.permissions].sort(), [...common].sort());
+    assert.deepEqual(m.optional_permissions ?? [], []);
+    assert.deepEqual(m.optional_host_permissions ?? [], []);
+  }
+  const files = browser => fs.readdirSync(path.join(root, browser)).sort();
+  assert.deepEqual(files("chrome"), files("firefox"));
+  for (const name of files("chrome")) {
+    // Both entry points must parse. Only the manifests differ.
+    if (name.endsWith(".js")) {
+      for (const browser of ["chrome", "firefox"]) new vm.Script(read(browser, name));
+    }
+    if (name !== "manifest.json") {
+      assert.deepEqual(...["chrome", "firefox"].map(b => fs.readFileSync(path.join(root, b, name))), name);
+    }
+  }
+});
+
+function event() {
+  const listeners = [];
+  return {
+    addListener: fn => listeners.push(fn),
+    emit(...args) { return listeners.map(fn => fn(...args))[0]; }
+  };
+}
+
+const flush = () => new Promise(resolve => setImmediate(resolve));
+const base = "test-extension://id/";
+const sample = {
+  id: 1, state: "in_progress", filename: "C:\\Downloads\\ödev.zip",
+  url: "https://example.org/download", finalUrl: "https://cdn.example.org/ödev.zip?variant=hidden",
+  referrer: "https://example.org/source", totalBytes: 8734, mime: "application/zip"
+};
+
+// Feed real background listeners reproducible native/browser events without a browser profile.
+function start({ firefox = false, local = {}, missing = false } = {}) {
+  const requests = [], actions = [], warnings = [], tabs = [], icons = [], ports = [];
+  const messages = [], cleared = [];
+  const timers = new Map();
+  const downloads = {
+    [firefox ? "onCreated" : "onDeterminingFilename"]: event(),
+    pause: async id => actions.push("pause:" + id),
+    resume: async id => actions.push("resume:" + id),
+    cancel: async id => actions.push("cancel:" + id)
+  };
+  const api = {
+    runtime: {
+      id: "id", getURL: name => base + name, getManifest: () => manifest,
+      onMessage: event(), onInstalled: event(),
+      connectNative(host) {
+        assert.equal(host, "com.idmlite.bridge");
+        if (missing) throw Error("host unavailable");
+        const port = {
+          onMessage: event(), onDisconnect: event(),
+          postMessage: message => requests.push(message),
+          disconnect() { port.onDisconnect.emit(); }
+        };
+        ports.push(port);
+        return port;
+      }
+    },
+    notifications: {
+      onClicked: event(),
+      create: async (id, details) => { warnings.push(id); messages.push(details.message); },
+      clear: async id => cleared.push(id)
+    },
+    action: { setTitle() {}, setIcon: icon => icons.push(icon) },
+    storage: { local: {
+      get: async defaults => ({ ...defaults, ...local }),
+      set: async values => Object.assign(local, values)
+    } },
+    downloads, tabs: { create: async ({ url }) => tabs.push(url) },
+    contextMenus: { onClicked: event() }
+  };
+
+  const background = vm.createContext({
+    [firefox ? "browser" : "chrome"]: api,
+    URL, TextEncoder, navigator: { userAgent: "browser-agent" },
+    setTimeout(fn, ms) { timers.set(fn, ms); return fn; },
+    clearTimeout: key => timers.delete(key),
+    OffscreenCanvas: class {
+      getContext() {
+        return { beginPath() {}, arc() {}, fill() {}, fillRect() {}, getImageData: () => "red" };
+      }
+    }
+  });
+
+  if (firefox) {
+    for (const script of firefoxManifest.background.scripts) vm.runInContext(read("firefox", script), background);
+  } else {
+    background.importScripts = script => vm.runInContext(read("chrome", script), background);
+    vm.runInContext(read("chrome", manifest.background.service_worker), background);
+  }
+  return {
+    local, actions, requests, warnings, messages, cleared, tabs, icons, ports,
+    reply(request, ok = true, appRunning = true, extra = {}) {
+      ports.at(-1).onMessage.emit({ requestId: request.requestId, protocolVersion: 2, ok, appRunning, ...extra });
+    },
+    download(extra = {}) {
+      const item = { ...sample, ...extra };
+      if (firefox) downloads.onCreated.emit(item);
+      else assert.equal(downloads.onDeterminingFilename.emit(item, () => actions.push("suggest:" + item.id)), true);
+    },
+    clickWarning() { api.notifications.onClicked.emit(warnings[0]); },
+    contextClick(linkUrl) {
+      api.contextMenus.onClicked.emit({ menuItemId: "download", pageUrl: sample.referrer, linkUrl });
+    },
+    async tick(ms) {
+      const timer = [...timers].find(([, delay]) => delay === ms)?.[0];
+      assert.ok(timer, "expected timer " + ms);
+      timers.delete(timer);
+      timer();
+      await flush();
+    },
+    message(data, url = base + "popup.html") {
+      return new Promise(resolve => api.runtime.onMessage.emit(data, { id: "id", url }, resolve));
+    }
+  };
+}
+
+test("passive startup ping, 5s heartbeat and acknowledgement before Chromium cancel", async () => {
+  const x = start();
+  assert.equal(x.requests[0].type, "ping");
+  assert.equal(x.requests[0].protocolVersion, 2);
+  x.reply(x.requests[0], true, false);
+  await flush();
+  assert.equal((await x.message({ action: "status" })).appRunning, false);
+  await x.tick(5000);
+  x.reply(x.requests[1], true, false);
+  x.download();
+  await flush();
+  const message = x.requests.at(-1);
+  assert.equal(message.type, "addDownload");
+  assert.equal(message.url, sample.url);
+  assert.equal(message.finalUrl, new URL(sample.finalUrl).href);
+  assert.equal(message.suggestedFilename, "ödev.zip");
+  assert.equal(message.referrer, sample.referrer);
+  assert.equal(message.cookieHeader, "");
+  assert.equal(message.userAgent, "browser-agent");
+  assert.equal(message.contentType, "application/zip");
+  assert.equal(message.totalBytes, sample.totalBytes);
+  assert.deepEqual(x.actions, []);
+  x.reply(message);
+  await flush();
+  assert.deepEqual(x.actions, ["cancel:1", "suggest:1"]);
+  assert.equal(x.local.history[0].name, "ödev.zip");
+  assert.ok(!JSON.stringify(x.local).includes("hidden"));
+});
+
+test("an empty cookie field is present on both browser handoffs, including after redirects", async () => {
+  for (const firefox of [false, true]) {
+    const x = start({ firefox });
+    x.reply(x.requests[0]);
+    x.download();
+    await flush();
+    const sent = x.requests.filter(request => request.type === "addDownload");
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].cookieHeader, "");
+    assert.equal(sent[0].finalUrl, new URL(sample.finalUrl).href);
+    x.reply(sent[0]);
+    await flush();
+    assert.ok(x.actions.includes("cancel:1"));
+  }
+});
+
+test("a spoofed oversized session field never enters the native message or local history", async () => {
+  const x = start();
+  x.reply(x.requests[0]);
+  x.download({ cookieHeader: "untrusted=" + "x".repeat(8193), cookieTruncated: true });
+  await flush();
+  const sent = x.requests.at(-1);
+  assert.equal(sent.type, "addDownload");
+  assert.equal(sent.cookieHeader, "");
+  assert.equal(sent.cookieTruncated, undefined);
+  assert.ok(Buffer.byteLength(JSON.stringify(sent)) <= 8192);
+  x.reply(sent);
+  await flush();
+  assert.deepEqual(x.actions, ["cancel:1", "suggest:1"]);
+  assert.ok(!JSON.stringify(x.local).includes("untrusted="));
+});
+
+test("disabled, excluded by source or target, private, completed and unsupported downloads pass through", async () => {
+  for (const [local, item] of [
+    [{ enabled: false }, {}], [{ excluded: ["example.org"] }, {}],
+    [{ excluded: ["cdn.example.org"] }, {}], [{ excluded: ["source.org"] }, { referrer: "https://sub.source.org" }],
+    [{}, { url: "blob:https://example.org/foo" }], [{}, { finalUrl: "data:application/octet-stream,x" }],
+    [{}, { state: "complete" }], [{}, { incognito: true }], [{}, { paused: true }],
+    [{}, { url: "https://invalid@example.org/file" }]
+  ]) {
+    const x = start({ local });
+    x.download(item);
+    await flush();
+    assert.equal(x.requests.length, 1);
+    assert.deepEqual(x.actions, ["suggest:1"]);
+  }
+});
+
+test("two simultaneous downloads share one result for two seconds", async () => {
+  const x = start();
+  x.download();
+  x.download({ id: 2, finalUrl: sample.finalUrl + "-rotated" });
+  await flush();
+  assert.equal(x.requests.length, 2);
+  x.reply(x.requests[1]);
+  await flush();
+  x.download({ id: 3 });
+  await flush();
+  assert.equal(x.requests.length, 2);
+  assert.deepEqual(x.actions.filter(a => a.startsWith("cancel")), ["cancel:1", "cancel:2", "cancel:3"]);
+  await x.tick(2000);
+  x.download({ id: 4 });
+  await flush();
+  assert.equal(x.requests.length, 3);
+});
+
+test("rejected duplicate requests leave both downloads intact and allow immediate retry", async () => {
+  const x = start();
+  x.reply(x.requests[0]);
+  x.download();
+  x.download({ id: 2 });
+  await flush();
+  assert.equal(x.requests.length, 2);
+  x.reply(x.requests[1], false);
+  await flush();
+  assert.deepEqual(x.actions.sort(), ["suggest:1", "suggest:2"]);
+  x.download({ id: 3 });
+  await flush();
+  assert.equal(x.requests.length, 3);
+  x.reply(x.requests[2]);
+  await flush();
+  assert.deepEqual(x.actions.slice(2), ["cancel:3", "suggest:3"]);
+});
+
+test("Firefox pauses until the handoff, resumes on failure and cancels on success", async () => {
+  for (const accepted of [true, false]) {
+    const x = start({ firefox: true });
+    x.download();
+    await flush();
+    assert.deepEqual(x.actions, ["pause:1"]);
+    x.reply(x.requests[1], accepted);
+    await flush();
+    assert.deepEqual(x.actions, ["pause:1", accepted ? "cancel:1" : "resume:1"]);
+    assert.equal(x.warnings.length, accepted ? 0 : 1);
+  }
+});
+
+test("timeout leaves Chromium download intact, reconnects and warning opens native setup", async () => {
+  const x = start();
+  x.reply(x.requests[0]);
+  x.download();
+  await flush();
+  await x.tick(8000);
+  assert.deepEqual(x.actions, ["suggest:1"]);
+  assert.equal(x.warnings.length, 1);
+  await x.tick(3000);
+  x.ports.at(-1).disconnect();
+  await x.tick(3000);
+  x.ports.at(-1).disconnect();
+  assert.equal(x.icons[0].imageData, "red");
+  assert.equal(x.warnings.length, 1);
+  x.clickWarning();
+  const setup = x.requests.at(-1);
+  assert.equal(setup.type, "ping");
+  assert.equal(setup.openSetup, true);
+  x.reply(setup);
+  await flush();
+  assert.equal(x.icons.at(-1).path, manifest.icons);
+  assert.equal(x.tabs.length, 0);
+});
+
+test("host launch failures warn once across retries and clear on recovery even with the app closed", async () => {
+  for (const firefox of [false, true]) {
+    const x = start({ firefox });
+    // Native Messaging may return a port first, then fail before the first ping response.
+    for (let i = 0; i < 3; i++) {
+      x.ports.at(-1).disconnect();
+      assert.equal((await x.message({ action: "status" })).connected, false);
+      assert.equal(await x.message({ action: "list" }), false);
+      await x.tick(3000);
+    }
+    assert.equal(x.warnings.length, 1);
+    assert.match(x.messages[0], /başlatılamadı.*Eklenti kurulumu/);
+    x.reply(x.requests.at(-1), true, false);
+    assert.equal((await x.message({ action: "status" })).connected, true);
+    assert.deepEqual(x.cleared, [x.warnings[0]]);
+    x.ports.at(-1).disconnect();
+    assert.equal(x.warnings.length, 2);
+  }
+});
+
+test("missing host routes a warning click to local instructions and a setup link", async () => {
+  const x = start({ missing: true });
+  x.download();
+  await flush();
+  x.clickWarning();
+  await flush();
+  assert.equal(x.warnings.length, 1);
+  assert.deepEqual(x.actions, ["suggest:1"]);
+  assert.deepEqual(x.tabs, [base + "setup.html?open=1"]);
+  assert.match(x.messages[0], /başlatılamadı.*Eklenti kurulumu/);
+  assert.match(read("chrome", "setup.html"), /Akıllı Uygulama Denetimi/);
+  assert.match(read("chrome", "setup.html"), /href="idmlite:\/\/setup"/);
+  for (const search of ["", "?open=1", "?open=some-other-url"]) {
+    let clicks = 0;
+    vm.runInNewContext(read("chrome", "setup.js"), {
+      location: { search },
+      document: {
+        getElementById(id) {
+          assert.equal(id, "setup");
+          return { click() { clicks++; } };
+        }
+      }
+    });
+    assert.equal(clicks, search === "?open=1" ? 1 : 0);
+  }
+});
+
+test("large native messages are not sent and do not interrupt the download", async () => {
+  const x = start();
+  x.download({ url: "https://example.org/" + "a".repeat(8200) });
+  await flush();
+  assert.equal(x.requests.length, 1);
+  assert.deepEqual(x.actions, ["suggest:1"]);
+});
+
+test("content scripts cannot request setup or bypass hover settings", async () => {
+  const x = start({ local: { hover: false } });
+  assert.equal(await x.message({ action: "setup" }, sample.referrer), false);
+  assert.equal(await x.message({ action: "hover", url: sample.url }, sample.referrer), false);
+  assert.equal(x.requests.length, 1);
+});
+
+test("popup history keeps the five latest accepted transfers", async () => {
+  const x = start();
+  for (let i = 0; i < 6; i++) {
+    x.download({ id: i, url: sample.url + i, finalUrl: sample.finalUrl + i, filename: i + ".zip" });
+    await flush();
+    x.reply(x.requests.at(-1));
+    await flush();
+  }
+  assert.equal(x.local.history.length, 5);
+  assert.equal(x.local.history[0].name, "5.zip");
+  assert.equal(x.local.history[4].name, "1.zip");
+});
+
+test("hover uses the sender as referrer and ignores page fragments and spoofed fields", async () => {
+  const x = start();
+  const result = x.message({
+    action: "hover", url: sample.url + ".zip#skip", referrer: "https://spoof.example/",
+    userAgent: "spoof", filename: "spoof"
+  }, sample.referrer + "#private");
+  await flush();
+  const transfer = x.requests.at(-1);
+  assert.equal(transfer.url, sample.url + ".zip");
+  assert.equal(transfer.referrer, sample.referrer);
+  assert.equal(transfer.userAgent, "browser-agent");
+  assert.equal(transfer.suggestedFilename, "");
+  x.reply(transfer);
+  assert.equal(await result, true);
+});
+
+test("interleaved replies match only the requested download, including a rejected handoff", async () => {
+  const x = start();
+  x.download();
+  x.download({ id: 2, url: sample.url + "2", finalUrl: sample.finalUrl + "2" });
+  await flush();
+  x.reply(x.requests[2], false, false);
+  x.reply(x.requests[1]);
+  await flush();
+  assert.deepEqual(x.actions.filter(a => a.startsWith("cancel")), ["cancel:1"]);
+  assert.equal(x.actions.filter(a => a.startsWith("suggest")).length, 2);
+});
+
+const fileId = "12345678-1234-4234-9234-123456789000";
+const transfer = {
+  id: fileId, filename: "örnek.zip", state: "downloading", progress: 42,
+  speed: 2097152, totalBytes: 3145728
+};
+
+test("list returns at most five public fields-only entries and does not save them to storage", async () => {
+  const x = start();
+  const result = x.message({ action: "list" });
+  const request = x.requests.at(-1);
+  assert.equal(request.type, "list");
+  assert.equal(request.protocolVersion, 2);
+  const downloads = Array.from({ length: 7 }, (_, index) => ({
+    ...transfer, id: fileId.slice(0, -1) + index, filename: "C:\\Downloads\\" + transfer.filename,
+    url: "https://example.org/private", referrer: sample.referrer, privateField: "private"
+  }));
+  x.reply(request, true, true, { downloads });
+  const reply = await result;
+  assert.equal(reply.downloads.length, 5);
+  assert.deepEqual({ ...reply.downloads[0] }, transfer);
+  assert.deepEqual(x.local, {});
+});
+
+test("only our popup can list and issue the three supported desktop commands", async () => {
+  const x = start();
+  const list = { action: "list" };
+  const cmd = { action: "action", id: fileId, command: "pause" };
+  for (const sender of [sample.referrer, base + "links.html", base + "setup.html", base + "popup.html-other"]) {
+    assert.equal(await x.message(list, sender), false);
+    assert.equal(await x.message(cmd, sender), false);
+  }
+  assert.equal(await x.message({ ...cmd, id: "../file" }), false);
+  assert.equal(await x.message({ ...cmd, id: "00000000-0000-0000-0000-000000000000" }), false);
+  assert.equal(await x.message({ ...cmd, command: "remove" }), false);
+  assert.equal(x.requests.length, 1);
+  for (const command of ["pause", "resume", "cancel"]) {
+    const result = x.message({ ...cmd, command, extra: "ignored" });
+    const req = x.requests.at(-1);
+    assert.equal(req.type, "action");
+    assert.equal(req.action, command);
+    assert.equal(req.id, fileId);
+    assert.equal(req.protocolVersion, 2);
+    assert.equal(req.extra, undefined);
+    x.reply(req);
+    assert.equal(await result, true);
+  }
+});
+
+test("v1 replies fail closed and stale list results are not exposed", async () => {
+  const x = start();
+  const result = x.message({ action: "list" });
+  x.reply(x.requests.at(-1), true, true, { protocolVersion: 1, downloads: [transfer] });
+  assert.equal(await result, false);
+});
+
+test("custom extensions apply to automatic interception and hover, not manual requests", async () => {
+  const x = start({ local: { extensions: ["pdf"] } });
+  x.download();
+  await flush();
+  assert.deepEqual(x.actions, ["suggest:1"]);
+  assert.equal(await x.message({ action: "hover", url: sample.finalUrl }, sample.referrer), false);
+  assert.equal(x.requests.length, 1);
+  x.contextClick(sample.finalUrl);
+  await flush();
+  assert.equal(x.requests.at(-1).type, "addDownload");
+  assert.deepEqual(x.actions, ["suggest:1"]);
+  x.reply(x.requests.at(-1));
+  x.download({ id: 2, filename: "REPORT.PDF", finalUrl: "https://cdn.example.org/2" });
+  await flush();
+  assert.equal(x.requests.at(-1).suggestedFilename, "REPORT.PDF");
+  x.reply(x.requests.at(-1));
+  await flush();
+  assert.ok(x.actions.includes("cancel:2"));
+  const hover = x.message({ action: "hover", url: "https://example.org/report.PDF?x=1" }, sample.referrer);
+  await flush();
+  x.reply(x.requests.at(-1));
+  assert.equal(await hover, true);
+});
+
+test("format settings normalize, deduplicate and reject invalid suffixes", () => {
+  const formats = vm.runInNewContext(formatScript + "\nformats");
+  assert.deepEqual([...formats.parse(" .ZIP; *.pdf,zip tar.GZ ")], ["zip", "pdf", "tar.gz"]);
+  for (const bad of ["", "???", "zip,.*", "../pdf", "mp4.exe/", "zip,p*"]) assert.equal(formats.parse(bad), null);
+  assert.equal(formats.matches(["tar.gz"], new URL("https://a.test/report%2Etar.gz?q=1")), true);
+  assert.equal(formats.matches(["zip"], new URL("https://a.test/file.zip"), "file.zip.html"), false);
+});
+
+test("popup renders live progress, refreshes after a command and saves or resets formats", async () => {
+  const elements = new Map();
+  function element(tag) {
+    return {
+      tag, children: [], append(...nodes) { this.children.push(...nodes); },
+      replaceChildren(...nodes) { this.children = nodes; },
+      querySelectorAll(selector) { return this.children.flatMap(c => c.tag === selector ? [c] : c.querySelectorAll(selector)); },
+      setAttribute(key, value) { this[key] = value; }
+    };
+  }
+  function get(id) {
+    if (!elements.has(id)) elements.set(id, element("div"));
+    return elements.get(id);
+  }
+  const requests = [], local = {};
+  let state = "downloading", refresh;
+  const chrome = {
+    runtime: {
+      getManifest: () => manifest,
+      sendMessage: async msg => {
+        requests.push(msg);
+        if (msg.action === "list") {
+          if (state === "unavailable") return false;
+          if (state === "closed") return { connected: true, appRunning: false, downloads: [] };
+          return { connected: true, appRunning: true, downloads: [{ ...transfer, state }] };
+        }
+        state = "paused";
+        return true;
+      }
+    },
+    tabs: { query: async () => [{ id: 1, url: sample.referrer }] },
+    storage: {
+      onChanged: event(),
+      local: {
+        get: async defaults => ({ ...defaults, ...local }),
+        set: async changes => Object.assign(local, changes)
+      }
+    }
+  };
+  vm.runInNewContext(formatScript + "\n" + read("chrome", "popup.js"), {
+    chrome, URL, document: { getElementById: get, createElement: element },
+    setTimeout(fn) { refresh = fn; }, clearTimeout() {}
+  });
+  await flush();
+  const row = get("history").children[0];
+  assert.equal(row.children[0].textContent, transfer.filename);
+  assert.equal(row.children[3].value, transfer.progress);
+  assert.match(row.children[2].textContent, /2 MB\/sn/);
+  await row.querySelectorAll("button")[0].onclick();
+  assert.deepEqual(requests.map(req => req.action), ["list", "action", "list"]);
+  assert.equal(requests[1].command, "pause");
+  assert.equal(get("history").querySelectorAll("button")[0].textContent, "Sürdür");
+  get("extensions").value = "pdf; zip; csv";
+  get("formats").onsubmit({ preventDefault() {} });
+  await flush();
+  assert.deepEqual([...local.extensions], ["pdf", "zip", "csv"]);
+  await get("reset").onclick();
+  assert.ok(local.extensions.includes("mp4"));
+  assert.match(read("chrome", "popup.html"), /id="hostWarning"[^>]*hidden/);
+  assert.equal(get("hostWarning").hidden, true);
+  state = "unavailable";
+  await refresh();
+  assert.equal(get("hostWarning").hidden, false);
+  assert.equal(get("status").className, "status offline");
+  await get("hostSetup").onclick();
+  assert.equal(requests.at(-1).action, "setup");
+  state = "closed";
+  await refresh();
+  assert.equal(get("hostWarning").hidden, true);
+  assert.equal(get("status").textContent, "Uygulama kapalı");
+});

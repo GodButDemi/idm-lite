@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "idmLite",
+  "version": "0.11.0",
+  "description": "İndirmeleri idmLite’a aktarın ve sayfadaki dosya bağlantılarını listeleyin.",
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    },
+    "default_title": "idmLite",
+    "default_popup": "popup.html"
+  },
+  "permissions": [
+    "contextMenus",
+    "downloads",
+    "nativeMessaging",
+    "storage",
+    "activeTab",
+    "notifications"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "formats.js",
+        "content.js"
+      ]
+    }
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApbU8wmzjKu1WQ7Um4nyEM3yMDXj6UBSXK/EpE5Qy2lQexvpRHjvn8Xm20HAuaEfAq01I24BidiwnkN8STsWbiaOVRKUYlYB3AoJ2BwdGwr0M/o3I7dmar94kVqI18GgVx96YI0VsqUiKf9MAVrkp4NDiCYDsZXDW3G0Jpa955zq2tWobL3RPHlJO09vzLkymUYvithGp2onhp3LApldSVh15kukwFwA/DwCQCd6G9dGdo18aVgQJHtgSvvtS5JgEUgk7qYMoiCnaNzCtVsUKcjHl55kDNMgQ5Tdad6kRzx2Xbu0qynMuXC59YTHYynNlBLp+F+Br+SjZOTuAOaK1awIDAQAB",
+  "background": {
+    "service_worker": "background.js"
+  }
+}

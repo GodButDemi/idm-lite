@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Company>idmLite contributors</Company>
+    <Product>idmLite</Product>
+    <Copyright>Copyright © 2026 idmLite contributors</Copyright>
+    <Version>0.11.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Description>idmLite — $(MSBuildProjectName)</Description>
+  </PropertyGroup>
+</Project>

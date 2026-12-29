@@ -1,0 +1,141 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace IdmLite.Browser;
+
+public sealed record BrowserMessage
+{
+    public required string Type { get; init; }
+    public int ProtocolVersion { get; init; } = BrowserProtocol.Version;
+    public string? RequestId { get; init; }
+    public bool OpenSetup { get; init; }
+    public Guid? Id { get; init; }
+    public string? Action { get; init; }
+    public string? Url { get; init; }
+    public string? FinalUrl { get; init; }
+    public string? Referrer { get; init; }
+    public string? CookieHeader { get; init; }
+    public string? UserAgent { get; init; }
+    public string? SuggestedFilename { get; init; }
+    public string? ContentType { get; init; }
+    public long? TotalBytes { get; init; }
+
+    // Never include URLs, headers or file names in diagnostics.
+    public override string ToString() => $"BrowserMessage ({Type}, v{ProtocolVersion})";
+}
+
+// An explicit allowlist keeps paths, URLs and credentials out of list responses.
+public sealed record BrowserDownload(Guid Id, string Filename, string State, double Progress,
+    long Speed, long? TotalBytes);
+
+public sealed record BrowserReply(bool Ok, bool AppRunning, string? RequestId,
+    IReadOnlyList<BrowserDownload>? Downloads = null)
+{
+    public int ProtocolVersion { get; init; } = BrowserProtocol.Version;
+}
+
+public static class BrowserProtocol
+{
+    public const string PipeName = "idmLite";
+    public const int Version = 2;
+    public const int MaxBytes = 8192;
+    public const int MaxReplyBytes = 256 * 1024;
+    public const int MaxCookieLength = 4096;
+
+    internal static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        // Reply object -> downloads array -> row -> fields. Requests remain capped at depth 3 below.
+        MaxDepth = 5
+    };
+
+    // Parse at both trust boundaries. A local pipe client can bypass the native host.
+    public static bool TryParse(ReadOnlyMemory<byte> payload,
+        [NotNullWhen(true)] out BrowserMessage? message, out string? requestId)
+    {
+        message = null;
+        requestId = null;
+        if (payload.Length is 0 or > MaxBytes) return false;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(payload, new JsonDocumentOptions { MaxDepth = 3 });
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return false;
+            HashSet<string> fields = new(StringComparer.Ordinal);
+            foreach (var field in doc.RootElement.EnumerateObject())
+                if (!fields.Add(field.Name)) return false;
+
+            if (doc.RootElement.TryGetProperty("requestId", out var id) && id.ValueKind == JsonValueKind.String)
+            {
+                var value = id.GetString();
+                if (!ValidText(value, 128)) return false;
+                requestId = value;
+            }
+
+            var parsed = doc.RootElement.Deserialize<BrowserMessage>(Json);
+            if (parsed is null || parsed.ProtocolVersion != Version || !IsValid(parsed)) return false;
+            message = parsed;
+            return true;
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    private static bool NoDownloadFields(BrowserMessage m) =>
+        m.Url is null && m.FinalUrl is null && m.Referrer is null && m.CookieHeader is null
+        && m.UserAgent is null && m.SuggestedFilename is null && m.ContentType is null && m.TotalBytes is null;
+
+    private static bool IsValid(BrowserMessage m) => m.Type switch
+    {
+        "ping" => m.Id is null && m.Action is null && NoDownloadFields(m),
+        "list" => !m.OpenSetup && m.Id is null && m.Action is null && NoDownloadFields(m),
+        "action" => !m.OpenSetup && m.Id is { } id && id != Guid.Empty
+                    && m.Action is "pause" or "resume" or "cancel" or "remove" && NoDownloadFields(m),
+        "addDownload" => !m.OpenSetup && m.Id is null && m.Action is null && HttpUrl(m.Url)
+                         && (string.IsNullOrEmpty(m.FinalUrl) || HttpUrl(m.FinalUrl))
+                         && (string.IsNullOrEmpty(m.Referrer) || HttpUrl(m.Referrer))
+                         && ValidText(m.CookieHeader, MaxCookieLength)
+                         && ValidText(m.UserAgent, 1024) && ValidText(m.ContentType, 256)
+                         && ValidText(m.SuggestedFilename, 512) && (m.TotalBytes is null or >= -1),
+        _ => false
+    };
+
+    internal static byte[] SerializeReply(BrowserReply reply)
+    {
+        if (reply.Downloads == null) return JsonSerializer.SerializeToUtf8Bytes(reply, Json);
+
+        // Budget each row in UTF-8, including escaping, to return only whole records.
+        var envelope = JsonSerializer.SerializeToUtf8Bytes(reply with { Downloads = [] }, Json);
+        int remaining = MaxReplyBytes - envelope.Length;
+        List<BrowserDownload> rows = [];
+        foreach (var row in reply.Downloads)
+        {
+            if (row == null || row.Id == Guid.Empty || string.IsNullOrWhiteSpace(row.Filename)
+                || row.Filename.IndexOfAny(['/', '\\', ':']) >= 0 || !ValidText(row.Filename, 512)
+                || string.IsNullOrEmpty(row.State) || !ValidText(row.State, 64)
+                || !double.IsFinite(row.Progress)) continue;
+            var safe = row with
+            {
+                State = row.State.ToLowerInvariant(), Progress = Math.Clamp(row.Progress, 0, 100),
+                Speed = Math.Max(0, row.Speed), TotalBytes = row.TotalBytes is < 0 ? null : row.TotalBytes
+            };
+            remaining -= JsonSerializer.SerializeToUtf8Bytes(safe, Json).Length + (rows.Count == 0 ? 0 : 1);
+            if (remaining < 0) break;
+            rows.Add(safe);
+        }
+        return JsonSerializer.SerializeToUtf8Bytes(reply with { Downloads = rows }, Json);
+    }
+
+    private static bool ValidText(string? value, int limit) =>
+        value is null || (value.Length <= limit && !value.Any(char.IsControl));
+
+    private static bool HttpUrl(string? value) =>
+        value is { Length: > 0 } && !value.Any(char.IsControl)
+        && Uri.TryCreate(value, UriKind.Absolute, out var uri)
+        && uri.Scheme is "http" or "https" && uri.Host.Length > 0 && uri.UserInfo.Length == 0;
+}

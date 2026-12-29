@@ -1,0 +1,45 @@
+<Window x:Class="IdmLite.App.RemoveDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    WindowStartupLocation="CenterOwner" Style="{StaticResource Dialog}"
+    FocusManager.FocusedElement="{Binding ElementName=BackButton}">
+    <DockPanel>
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="22,16,22,20">
+            <Button Name="BackButton" Content="{DynamicResource TxtBack}" IsCancel="True" IsDefault="True"
+                    Style="{StaticResource Secondary}" Margin="0,0,8,0" />
+            <Button Content="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
+                    Style="{StaticResource Primary}" Click="OnConfirm" />
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="22,18,22,4">
+                <TextBlock Name="Prompt" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Name="RecordName" TextWrapping="Wrap" Margin="0,8,0,0" />
+                <TextBlock Name="Hint" Style="{StaticResource Hint}" />
+                <TextBlock Name="Warning" Style="{StaticResource Hint}" Foreground="{DynamicResource Problem}"
+                           Text="{DynamicResource TxtRemoveWarning}" Visibility="Collapsed" />
+                <CheckBox Name="DeleteOption" IsChecked="False" Margin="0,14,0,0" Visibility="Collapsed" />
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsChecked, ElementName=DeleteOption}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Style="{StaticResource Hint}" Foreground="{DynamicResource Problem}"
+                               Text="{DynamicResource TxtDeleteWarning}" />
+                    <ListBox Name="Files" MaxHeight="156" Margin="0,8,0,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

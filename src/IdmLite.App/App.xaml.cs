@@ -1,0 +1,108 @@
+using System;
+using System.IO;
+using System.Threading;
+using System.Windows;
+using Microsoft.Win32;
+using IdmLite.Core;
+using IdmLite.Browser;
+
+namespace IdmLite.App;
+
+public partial class App : Application
+{
+    private Mutex? _instance;
+    private bool _ownsMutex;
+    internal static bool SmartAppControlEnabled { get; private set; }
+
+    private static bool ReadSmartAppControl()
+    {
+        try
+        {
+            using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\CI\Policy", writable: false);
+            // Only DWORD 1 denotes enforcement. 0 is off and 2 is evaluation.
+            return key?.GetValue("VerifiedAndReputablePolicyState", null,
+                RegistryValueOptions.DoNotExpandEnvironmentNames) is 1;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            // No diagnostic should interrupt startup or claim a policy is enforced without evidence.
+            return false;
+        }
+    }
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        bool smoke = Array.Exists(e.Args, arg => arg == "--smoke-test");
+        bool preview = Array.Exists(e.Args, arg => arg == "--screenshot");
+        bool bridgeTest = e.Args is ["--browser-smoke-test"];
+        smoke |= preview || bridgeTest;
+        bool openSetup = e.Args is ["--browser-setup", "idmlite://setup" or "idmlite://setup/"];
+        try
+        {
+            if (e.Args is ["--uninstall-browser-host"])
+            {
+                BrowserRegistration.Uninstall();
+                Shutdown();
+                return;
+            }
+            var config = new ConfigStore();
+            var state = smoke ? Directory.CreateTempSubdirectory("idmLite-UI-").FullName : config.StateDirectory;
+            var settings = smoke ? new AppSettings { DownloadDirectory = state } : config.Load();
+            Presentation.Apply(settings);
+
+            if (!smoke || bridgeTest)
+            {
+                _instance = new Mutex(true, @"Local\idmLite-v1", out _ownsMutex);
+                if (!_ownsMutex)
+                {
+                    if (bridgeTest) throw new InvalidOperationException("Close idmLite before the bridge test.");
+                    if (!await PipeClient.SendAsync(global::IdmLite.App.MainWindow.WindowPipe, new BrowserMessage
+                        { Type = "ping", OpenSetup = openSetup }))
+                        MessageBox.Show(Presentation.Text("TxtAlreadyOpen"), "idmLite");
+                    Shutdown();
+                    return;
+                }
+            }
+            SmartAppControlEnabled = ReadSmartAppControl();
+            var manager = new DownloadManager(state, settings);
+            var window = new MainWindow(manager, config, settings, smoke);
+            MainWindow = window;
+            if (smoke)
+            {
+                try
+                {
+                    if (preview) await window.SavePreviewAsync();
+                    else if (bridgeTest) await window.CheckInstalledHostAsync();
+                    else await window.SmokeTestAsync();
+                }
+                finally
+                {
+                    await window.StopAsync();
+                    Directory.Delete(state, recursive: true);
+                }
+                Shutdown();
+                return;
+            }
+            window.Show();
+            window.StartBrowserServers();
+            if (openSetup) window.RequestBrowserSetup();
+        }
+        catch (Exception ex)
+        {
+            if (smoke || e.Args is ["--uninstall-browser-host"])
+                Console.Error.WriteLine(ex);
+            else
+                MessageBox.Show(ex.Message, "idmLite", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        if (_ownsMutex)
+            _instance?.ReleaseMutex();
+        _instance?.Dispose();
+        base.OnExit(e);
+    }
+}

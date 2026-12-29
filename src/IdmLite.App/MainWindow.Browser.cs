@@ -1,0 +1,106 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Threading;
+using IdmLite.Browser;
+
+namespace IdmLite.App;
+
+public partial class MainWindow
+{
+    // Opening another copy of the desktop app must never count as a browser heartbeat.
+    internal const string WindowPipe = BrowserProtocol.PipeName + ".window";
+    private PipeServer? _browserServer, _windowServer;
+    private BrowserTransfers? _browserTransfers;
+
+    internal void StartBrowserServers()
+    {
+        _browserTransfers = new BrowserTransfers(_manager);
+        _browserServer = new PipeServer(BrowserProtocol.PipeName, DispatchBrowserMessage,
+            BrowserRegistration.InstalledHostPath, BrowserInstall.ShippedHostPath);
+        _windowServer = new PipeServer(WindowPipe, message => Dispatcher.InvokeAsync(() =>
+        {
+            if (_stopping || message.Type != "ping") return false;
+            Restore();
+            if (message.OpenSetup) RequestBrowserSetup();
+            return true;
+        }).Task);
+        _windowServer.Start();
+        _browserServer.Start();
+    }
+
+    private async Task<BrowserReply> DispatchBrowserMessage(BrowserMessage message)
+    {
+        if (message.Type is "list" or "action")
+            return await (_browserTransfers ??= new BrowserTransfers(_manager)).HandleAsync(message);
+        var received = Environment.TickCount64;
+        bool accepted = await Dispatcher.InvokeAsync(() =>
+        {
+            if (_stopping || Environment.TickCount64 - received > 4000) return false;
+            if (message.Type == "ping")
+            {
+                if (message.OpenSetup) Restore();
+                OnExtensionPing(message.OpenSetup);
+                return true;
+            }
+            if (message.Type != "addDownload" || !IsEnabled ||
+                OwnedWindows.OfType<AddDialog>().Count() >= 8) return false;
+
+            if (!_smoke) Restore();
+            var dialog = new AddDialog(this, _settings, message);
+            if (_smoke)
+            {
+                dialog.Opacity = 0;
+                dialog.ShowActivated = false;
+                dialog.ShowInTaskbar = false;
+            }
+            dialog.Closed += (_, _) =>
+            {
+                if (!_stopping && dialog.Requests.Count != 0) SubmitDownloads(dialog);
+            };
+            dialog.Show();
+            if (!_smoke) dialog.Activate();
+            // The browser must retain its download if the window cannot be displayed.
+            return dialog.IsVisible;
+        }).Task;
+        return new BrowserReply(accepted, true, message.RequestId);
+    }
+
+    private async Task CheckBrowserIntegrationAsync(BrowserInstall? installation = null)
+    {
+        var pipe = installation == null ? "idmLite-smoke-" + Guid.NewGuid().ToString("N") : BrowserProtocol.PipeName;
+        var sample = new BrowserMessage
+        {
+            Type = "addDownload", RequestId = Guid.NewGuid().ToString("N"), Url = "https://example.invalid/item",
+            FinalUrl = "https://cdn.example.invalid/file", SuggestedFilename = "Örnek.zip",
+            ContentType = "application/zip", TotalBytes = 2097152,
+            Referrer = "https://example.invalid/page", UserAgent = "Test/1", CookieHeader = "sample=test"
+        };
+        await using var server = new PipeServer(pipe, message =>
+            message.RequestId == sample.RequestId ? DispatchBrowserMessage(message) :
+                Task.FromResult(new BrowserReply(false, true, message.RequestId)),
+            installation?.HostPath, installation == null ? null : BrowserInstall.ShippedHostPath);
+        server.Start();
+        if (installation != null) await VerifyHostProcessAsync(installation.HostPath, sample);
+        else if (!await PipeClient.SendAsync(pipe, sample)) throw new InvalidOperationException("No dialog ACK.");
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        var form = OwnedWindows.OfType<AddDialog>().Single();
+        if (!form.IsVisible || form.Addresses.Text != sample.FinalUrl || form.OriginalLink.Text != sample.Url ||
+            form.SourcePage.Text != sample.Referrer || form.Cookie.Password != sample.CookieHeader ||
+            form.Agent.Text != sample.UserAgent || form.SuggestedName.Text != sample.SuggestedFilename ||
+            !form.FileInfo.Text.Contains(sample.ContentType) ||
+            !form.FileInfo.Text.Contains(Presentation.Size(sample.TotalBytes.Value)) || !form.RequestHeaders.IsExpanded)
+            throw new InvalidOperationException("Incorrect browser download fields.");
+        string manual = "demo=1; sample=" + new string('a', 8192);
+        form.Cookie.Password = manual;
+        if (!form.CookieWarning.IsVisible || form.Cookie.Password != manual)
+            throw new InvalidOperationException("Long manual input should be preserved with a warning.");
+        form.Cookie.Password = "demo=1; test=2";
+        if (form.CookieWarning.IsVisible || form.Cookie.Password != "demo=1; test=2")
+            throw new InvalidOperationException("Manual cookie correction was not reflected in the form.");
+        form.Addresses.Text = "https://another.invalid/test";
+        if (form.Cookie.Password.Length != 0) throw new InvalidOperationException("Header retained after edit.");
+        form.Close();
+        if (_manager.GetAll().Any()) throw new InvalidOperationException("Unexpected automatic download.");
+    }
+}

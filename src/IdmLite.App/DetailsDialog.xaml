@@ -1,0 +1,27 @@
+<Window x:Class="IdmLite.App.DetailsDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    WindowStartupLocation="CenterOwner" Title="{DynamicResource TxtDetails}" Style="{StaticResource Dialog}" Width="580">
+    <DockPanel>
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="20,12,22,20">
+            <Button Content="{DynamicResource TxtClose}" IsCancel="True" Style="{StaticResource Secondary}" Margin="0,0,8,0" />
+            <Button Name="ApplyLimit" Content="{DynamicResource TxtSave}" Style="{StaticResource Primary}" IsDefault="True" Click="OnSave" />
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="22,18,22,4">
+                <TextBlock Name="FileTitle" FontWeight="SemiBold" FontSize="17" TextWrapping="Wrap" />
+                <TextBlock Name="Summary" TextWrapping="Wrap" Style="{StaticResource Hint}" />
+                <TextBlock Name="ProblemText" TextWrapping="Wrap" Foreground="{DynamicResource Problem}" Margin="0,6,0,0" />
+                <StackPanel Name="RatePanel">
+                    <TextBlock Text="{DynamicResource TxtFileLimit}" Style="{StaticResource FieldLabel}" />
+                    <StackPanel Orientation="Horizontal">
+                        <ui:TextBox Name="Limit" Width="116" />
+                        <TextBlock Text="{DynamicResource TxtLimitNote}" Style="{StaticResource Hint}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Name="Fields" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

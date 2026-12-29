@@ -1,0 +1,27 @@
+<Window x:Class="IdmLite.App.AboutDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    WindowStartupLocation="CenterOwner" Style="{StaticResource Dialog}" Width="418"
+    Title="{DynamicResource TxtAbout}">
+    <StackPanel Margin="24,24,24,20">
+        <DockPanel>
+            <Image Source="/Assets/idm.ico" Width="54" Height="54" Margin="0,0,16,0" />
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock FontSize="24" FontWeight="SemiBold" Text="idmLite" />
+                <TextBlock Name="VersionLabel" Style="{StaticResource Hint}" Margin="0,2,0,0" />
+            </StackPanel>
+        </DockPanel>
+        <TextBlock Text="{DynamicResource TxtAboutDescription}" TextWrapping="Wrap" Margin="0,18,0,10" />
+        <TextBlock>
+            <Hyperlink Name="ProjectLink" Click="OnProject" Foreground="{DynamicResource Accent}">
+                <Run x:Name="ProjectCaption" Text="{DynamicResource TxtProject}" />
+            </Hyperlink>
+        </TextBlock>
+        <Border Margin="0,22,0,16" Background="{DynamicResource Line}" Height="1" />
+        <DockPanel LastChildFill="False">
+            <Button Style="{StaticResource Secondary}" Content="{DynamicResource TxtFeedback}" Click="OnFeedback" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="{DynamicResource TxtClose}"
+                    IsCancel="True" IsDefault="True" />
+        </DockPanel>
+    </StackPanel>
+</Window>

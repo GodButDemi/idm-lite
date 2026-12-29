@@ -1,0 +1,57 @@
+<Window x:Class="IdmLite.App.SettingsDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    WindowStartupLocation="CenterOwner" Title="{DynamicResource TxtSettings}" Style="{StaticResource Dialog}">
+    <DockPanel>
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="20,12,22,20">
+            <Button Content="{DynamicResource TxtCancel}" IsCancel="True" Style="{StaticResource Secondary}" Margin="0,0,8,0" />
+            <Button Content="{DynamicResource TxtSave}" Style="{StaticResource Primary}" IsDefault="True" Click="OnSubmit" />
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="22,4,22,6">
+                <TextBlock Text="{DynamicResource TxtFolder}" Style="{StaticResource FieldLabel}" />
+                <DockPanel>
+                    <Button Style="{StaticResource Secondary}" Content="{DynamicResource TxtBrowse}" DockPanel.Dock="Right" Click="OnBrowse" Margin="8,0,0,0" />
+                    <ui:TextBox Name="Folder" />
+                </DockPanel>
+                <UniformGrid Columns="2">
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="{DynamicResource TxtConnections}" Style="{StaticResource FieldLabel}" />
+                        <ui:TextBox Name="Connections" />
+                    </StackPanel>
+                    <StackPanel Margin="8,0,0,0">
+                        <TextBlock Text="{DynamicResource TxtConcurrent}" Style="{StaticResource FieldLabel}" />
+                        <ui:TextBox Name="Concurrent" />
+                    </StackPanel>
+                </UniformGrid>
+                <CheckBox Name="Adaptive" Content="{DynamicResource TxtAdaptiveConnections}" Margin="0,12,0,0" />
+                <TextBlock Text="{DynamicResource TxtGlobalLimit}" Style="{StaticResource FieldLabel}" />
+                <StackPanel Orientation="Horizontal">
+                    <ui:TextBox Name="Limit" Width="116" />
+                    <TextBlock Text="{DynamicResource TxtLimitNote}" Style="{StaticResource Hint}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Text="User-Agent" Style="{StaticResource FieldLabel}" />
+                <ui:TextBox Name="Agent" />
+                <UniformGrid Columns="2">
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="{DynamicResource TxtTheme}" Style="{StaticResource FieldLabel}" />
+                        <ComboBox Name="Theme">
+                            <ComboBoxItem Content="{DynamicResource TxtDark}" />
+                            <ComboBoxItem Content="{DynamicResource TxtLight}" />
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Margin="8,0,0,0">
+                        <TextBlock Text="{DynamicResource TxtLanguage}" Style="{StaticResource FieldLabel}" />
+                        <ComboBox Name="Locale">
+                            <ComboBoxItem Content="Türkçe" />
+                            <ComboBoxItem Content="English" />
+                        </ComboBox>
+                    </StackPanel>
+                </UniformGrid>
+                <CheckBox Name="Monitor" Margin="0,16,0,0" Content="{DynamicResource TxtClipboard}" ToolTip="{DynamicResource TxtClipboardHint}" />
+                <TextBlock Text="{DynamicResource TxtFooterHint}" Style="{StaticResource Hint}" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

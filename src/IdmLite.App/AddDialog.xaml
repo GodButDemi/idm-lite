@@ -1,0 +1,57 @@
+<Window x:Class="IdmLite.App.AddDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    WindowStartupLocation="CenterOwner" Title="{DynamicResource TxtAddTitle}" Style="{StaticResource Dialog}"
+    Width="544" FocusManager.FocusedElement="{Binding ElementName=Addresses}">
+    <DockPanel>
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="20,12,22,20">
+            <Button Name="CancelButton" Content="{DynamicResource TxtCancel}" IsCancel="True" Style="{StaticResource Secondary}" Margin="0,0,8,0" />
+            <Button Content="{DynamicResource TxtAdd}" Style="{StaticResource Primary}" Click="OnSubmit" IsDefault="True" />
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="22,4,22,5">
+                <StackPanel x:Name="BrowserInfo" Visibility="Collapsed" Margin="0,10,0,0">
+                    <TextBlock x:Name="SuggestedName" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="FileInfo" Style="{StaticResource Hint}" />
+                    <TextBlock x:Name="OriginalLink" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" />
+                </StackPanel>
+                <TextBlock Text="{DynamicResource TxtUrls}" Style="{StaticResource FieldLabel}" />
+                <ui:TextBox Name="Addresses" Height="116" AcceptsReturn="True" TextWrapping="Wrap"
+                            PlaceholderText="{DynamicResource TxtUrlsHint}" VerticalContentAlignment="Top"
+                            VerticalScrollBarVisibility="Auto"/>
+                <TextBlock Text="{DynamicResource TxtPerDownload}" Style="{StaticResource FieldLabel}" />
+                <StackPanel Orientation="Horizontal">
+                    <ui:TextBox Name="Limit" Width="116" Text="0" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource TxtLimitNote}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                </StackPanel>
+                <CheckBox Name="Schedule" Content="{DynamicResource TxtSchedule}" Margin="0,14,0,0" />
+                <StackPanel IsEnabled="{Binding IsChecked,ElementName=Schedule}" Margin="0,6,0,14">
+                    <StackPanel Orientation="Horizontal">
+                        <DatePicker Name="Day" Width="165" />
+                        <ui:TextBox Name="Time" Width="94" MaxLength="5" Margin="9,0,0,0" PlaceholderText="HH:mm" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource TxtTimeHint}" />
+                </StackPanel>
+                <Expander Name="RequestHeaders" Header="{DynamicResource TxtAdvanced}">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource TxtReferer}" Style="{StaticResource FieldLabel}" />
+                        <ui:TextBox Name="SourcePage" AutomationProperties.Name="{DynamicResource TxtReferer}"
+                                    PlaceholderText="https://example.org/..." />
+                        <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource TxtRefererHint}" />
+                        <TextBlock Text="User-Agent" Style="{StaticResource FieldLabel}" />
+                        <ui:TextBox Name="Agent" />
+                        <TextBlock Text="Cookie" Style="{StaticResource FieldLabel}" />
+                        <PasswordBox Name="Cookie" AutomationProperties.Name="Cookie" />
+                        <TextBlock Name="CookieWarning" Visibility="Collapsed" FontWeight="SemiBold"
+                                   TextWrapping="Wrap" Margin="0,6,0,0"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Text="{DynamicResource TxtCookieTooLong}" />
+                        <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource TxtCookieHint}" />
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

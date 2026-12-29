@@ -1,0 +1,235 @@
+name: Windows build and verification
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      candidate_run:
+        description: Successful v-tag build run ID (select the same tag as the workflow ref)
+        required: true
+        type: string
+      manifest_sha256:
+        description: SHA-256 of SHA256SUMS.txt from the manually verified build
+        required: true
+        type: string
+      verified:
+        description: I verified these packages on Windows, including installation, shortcuts, sign-in, the browser matrix and uninstall
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  windows:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 100
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet restore IdmLite.sln
+      - run: dotnet build IdmLite.sln -c Release --no-restore
+      - name: Test Chrome, Edge and Firefox extension logic
+        run: node --test tests/browser/extension.test.cjs
+      - name: Verify local download fixture and Referer requirements
+        run: node scripts/browser-fixture.mjs --check
+      - name: Require the native test count and individual Windows cases
+        run: ./scripts/test-windows.ps1 -Configuration Release
+      - name: Test the WPF connection table and close behavior
+        run: |
+          $exe = Resolve-Path 'src/IdmLite.App/bin/Release/net8.0-windows/win-x64/idmLite.exe'
+          $smoke = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -WindowStyle Hidden -PassThru -RedirectStandardError "$PWD/TestResults/wpf-stderr.log"
+          if (!$smoke.WaitForExit(90000) -or $smoke.ExitCode -ne 0) { throw 'WPF smoke test failed.' }
+
+      - name: Choose signing mode on version tags
+        id: mode
+        if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+        env:
+          SIGNPATH_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          ORG: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          PROJECT: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+          POLICY: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
+          APP_CONFIG: ${{ secrets.SIGNPATH_APP_CONFIG }}
+          SETUP_CONFIG: ${{ secrets.SIGNPATH_SETUP_CONFIG }}
+        run: |
+          $keys = 'SIGNPATH_TOKEN','ORG','PROJECT','POLICY','APP_CONFIG','SETUP_CONFIG'
+          $missing = @($keys | Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) })
+          if ($missing.Count) {
+            "sign=false" >> $env:GITHUB_OUTPUT
+            "kind=unsigned" >> $env:GITHUB_OUTPUT
+            "Signing skipped. Incomplete configuration. Unsigned test output cannot be released." >> $env:GITHUB_STEP_SUMMARY
+          } else {
+            "sign=true" >> $env:GITHUB_OUTPUT
+            "kind=signed" >> $env:GITHUB_OUTPUT
+          }
+          "candidate=true" >> $env:GITHUB_OUTPUT
+
+      - name: Publish self-contained folder
+        if: steps.mode.outputs.candidate == 'true'
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") -and
+              !(Test-Path "$env:ProgramFiles\Inno Setup 7\ISCC.exe")) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          ./scripts/publish-windows.ps1 -Variant folder
+
+      - name: Prepare only project binaries and Inno's uninstaller
+        if: steps.mode.outputs.sign == 'true'
+        run: ./scripts/package.ps1 -UsePublished -PrepareSigning
+      - id: upload_app
+        if: steps.mode.outputs.sign == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-app
+          path: publish/sign-input/
+          if-no-files-found: error
+          retention-days: 2
+      - name: Sign desktop binaries, single-file native host and uninstaller
+        if: steps.mode.outputs.sign == 'true'
+        uses: SignPath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ secrets.SIGNPATH_APP_CONFIG }}
+          github-artifact-id: ${{ steps.upload_app.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 2400
+          output-artifact-directory: publish/signed-app
+      - name: Package the verified signing response
+        if: steps.mode.outputs.sign == 'true'
+        run: ./scripts/package.ps1 -UsePublished -SignedPayload publish/signed-app
+      - name: Package an unsigned test candidate when signing settings are missing
+        if: steps.mode.outputs.sign == 'false'
+        run: ./scripts/package.ps1 -UsePublished
+
+      - id: upload_setup
+        if: steps.mode.outputs.sign == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-setup
+          path: artifacts/windows/*-setup.exe
+          if-no-files-found: error
+          retention-days: 2
+      - name: Sign outer installer
+        if: steps.mode.outputs.sign == 'true'
+        uses: SignPath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ secrets.SIGNPATH_SETUP_CONFIG }}
+          github-artifact-id: ${{ steps.upload_setup.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 2400
+          output-artifact-directory: publish/signed-setup
+      - name: Verify installer signature and generate final digests
+        if: steps.mode.outputs.sign == 'true'
+        run: ./scripts/finalize-windows.ps1 -SignedSetup publish/signed-setup
+
+      - name: Verify native framing and the single-file host on Windows
+        if: steps.mode.outputs.candidate == 'true'
+        run: ./scripts/test-native-host.ps1
+      - name: Test the extracted ZIP on Windows
+        if: steps.mode.outputs.candidate == 'true'
+        run: ./scripts/test-portable.ps1
+      - name: Check installer, registry, shortcuts and uninstaller
+        if: steps.mode.outputs.candidate == 'true'
+        env:
+          CHECK_RUNNER: ${{ runner.environment }}
+        run: ./scripts/verify-install.ps1
+      - name: Collect project-specific Code Integrity evidence
+        if: always()
+        run: ./scripts/check-app-control.ps1
+      - name: Archive native test evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-evidence
+          path: |
+            TestResults/*.trx
+            TestResults/*.json
+            TestResults/*-stderr.log
+          if-no-files-found: warn
+      - name: Print candidate manifest hash
+        if: steps.mode.outputs.candidate == 'true'
+        run: |
+          $digest = (Get-FileHash artifacts/windows/SHA256SUMS.txt -Algorithm SHA256).Hash
+          "Candidate SHA256SUMS.txt SHA-256: $digest" >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v7
+        if: steps.mode.outputs.candidate == 'true'
+        with:
+          name: idmLite-${{ github.ref_name }}-${{ steps.mode.outputs.kind }}-candidate
+          path: artifacts/windows/*
+          compression-level: 0
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v') && inputs.verified
+    runs-on: windows-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ inputs.candidate_run }}
+      EXPECTED: ${{ inputs.manifest_sha256 }}
+    steps:
+      - name: Require a successful push of the same tag and commit
+        shell: pwsh
+        run: |
+          if ($env:RUN_ID -notmatch '^\d+$' -or $env:EXPECTED -notmatch '^[a-fA-F0-9]{64}$' -or
+              $env:GITHUB_REF_NAME -notmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid candidate identifiers.' }
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:RUN_ID" | ConvertFrom-Json
+          if ($LASTEXITCODE -or $run.conclusion -ne 'success' -or $run.event -ne 'push' -or
+              $run.head_sha -ne $env:GITHUB_SHA -or $run.head_branch -ne $env:GITHUB_REF_NAME -or
+              $run.path -ne '.github/workflows/build.yml') { throw 'Candidate run not eligible.' }
+      - uses: actions/download-artifact@v4
+        with:
+          name: idmLite-${{ github.ref_name }}-signed-candidate
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.candidate_run }}
+          path: verified
+      - name: Draft only the exact manually verified packages
+        shell: pwsh
+        run: |
+          $manifest = 'verified/SHA256SUMS.txt'
+          if ((Get-FileHash $manifest).Hash -ne $env:EXPECTED) { throw 'Different manifest.' }
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          $items = @("idmLite-$version-win-x64-setup.exe", "idmLite-$version-win-x64-portable.zip")
+          $lines = Get-Content $manifest
+          if ($lines.Count -ne 2) { throw 'Invalid manifest.' }
+          $files = @($manifest)
+          foreach ($name in $items) {
+            $file = Join-Path verified $name
+            $sum = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+            if ($lines -notcontains "$sum  $name") { throw "Unexpected package $name" }
+            $files += $file
+          }
+          $dest = Join-Path $env:RUNNER_TEMP "verified-$env:GITHUB_RUN_ID"
+          [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path $files[2]).Path,$dest)
+          $publisher = $null
+          $owned = 'idmLite.exe','idmLite.dll','IdmLite.Core.dll','IdmLite.Browser.dll','native-host/IdmLite.NativeHost.exe'
+          $images = @($files[1]) + @($owned | ForEach-Object { Join-Path $dest $_ })
+          foreach ($image in $images) {
+            $sig = Get-AuthenticodeSignature -LiteralPath $image
+            if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate -or !$sig.SignerCertificate -or
+                $sig.SignerCertificate.Subject -eq $sig.SignerCertificate.Issuer) { throw "Untrusted image $image" }
+            if (!$publisher) { $publisher = $sig.SignerCertificate.Thumbprint }
+            if ($publisher -ne $sig.SignerCertificate.Thumbprint) { throw 'Publisher mismatch.' }
+          }
+          gh release create "$env:GITHUB_REF_NAME" @files --repo "$env:GITHUB_REPOSITORY" --draft --verify-tag --generate-notes --title "idmLite $env:GITHUB_REF_NAME"
