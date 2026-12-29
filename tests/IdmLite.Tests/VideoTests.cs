@@ -8,6 +8,13 @@ namespace IdmLite.Tests;
 public sealed class VideoTests
 {
     [Fact]
+    public void AllDownloadAndExecutablePinsAreValidSha256()
+    {
+        Assert.NotEmpty(VideoTools.PinnedHashes);
+        Assert.All(VideoTools.PinnedHashes, hash => Assert.Matches("^[A-F0-9]{64}$", hash));
+    }
+
+    [Fact]
     public void VideoRequestUsesOneExplicitUrl()
     {
         Assert.True(BrowserProtocol.TryParse("""{"type":"addDownload","video":true,"url":"https://example.org/clip","finalUrl":"https://example.org/clip","suggestedFilename":"Klip"}"""u8.ToArray(),

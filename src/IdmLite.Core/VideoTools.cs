@@ -15,7 +15,7 @@ public sealed class VideoTools
             "4ECF269CF8D492DF9A1E5C8B52658A2B531BB18CB7739045229707FA3D8C76B6",
             new Binary("yt-dlp.exe", "4ECF269CF8D492DF9A1E5C8B52658A2B531BB18CB7739045229707FA3D8C76B6")),
         new("GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip", 119467219,
-            "B9BBBB3ACEECE000CBEEC994F856649354E52C773807841E78908374B24D658FD",
+            "B9BBBB3ACECE000CBEEC994F856649354E52C773807841E78908374B24D658FD",
             new Binary("ffmpeg.exe", "ED8F66CB877087A96F5BBB40A2944F0E764F2AD8870D5CB647360D912E62BC07"),
             new Binary("ffprobe.exe", "DF0199F606FAA88E9AD192732A7C3987ACFB647663534C297772E17730611A08")),
         new("denoland/deno/releases/download/v2.9.10/deno-x86_64-pc-windows-msvc.zip", 44231544,
@@ -29,6 +29,8 @@ public sealed class VideoTools
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "idmLite", "VideoTools", "012"));
     internal VideoTools(string root) => Root = Path.GetFullPath(root);
     internal string Root { get; }
+    internal static IEnumerable<string> PinnedHashes =>
+        Assets.SelectMany(asset => asset.Files.Select(file => file.Digest).Prepend(asset.Digest));
     internal string FilePath(string name) => Path.Combine(Root, name);
     public bool Installed => Assets.SelectMany(a => a.Files).All(f => File.Exists(FilePath(f.Name)));
 
@@ -72,7 +74,7 @@ public sealed class VideoTools
                         await FetchAsync(asset, temp, n => progress.Report((int)((done + n) * 100L / total)), token)
                             .ConfigureAwait(false);
                         if (!await MatchesAsync(temp, asset.Digest, token).ConfigureAwait(false))
-                            throw new InvalidDataException("Video aracı SHA-256 doğrulamasından geçemedi.");
+                            throw new InvalidDataException(Path.GetFileName(asset.Source) + " SHA-256 doğrulamasından geçemedi.");
                         if (asset.Source.EndsWith(".zip", StringComparison.Ordinal))
                         {
                             using var zip = ZipFile.OpenRead(temp);

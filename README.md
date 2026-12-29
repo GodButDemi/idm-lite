@@ -211,6 +211,8 @@ dotnet build IdmLite.sln -c Release --no-restore
 dotnet test IdmLite.sln -c Release --no-build
 node --test tests/browser/extension.test.cjs
 node scripts/browser-fixture.mjs --check
+# İsteğe bağlı. playwright-core, Playwright Chromium ve PATH üzerinde ffmpeg gerekir.
+node --test tests/browser/extension-capture.cjs tests/browser/video-capture.cjs
 dotnet run --project src/IdmLite.App -c Release --no-build
 ```
 

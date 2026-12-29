@@ -4,19 +4,19 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using IdmLite.Core;
 
-var tools = args.Length == 0 ? VideoTools.Default : new VideoTools(args[0]);
-if (args.Length == 0)
-{
-    Console.WriteLine("Eksik video araçları indirilecek. Test videosu bu bilgisayarda üretilecek.");
-    await tools.InstallAsync(new Progress<int>(), CancellationToken.None);
-}
-await tools.VerifyAsync(CancellationToken.None);
-Console.WriteLine($"Araçların SHA-256 değerleri doğrulandı. {tools.Root}");
-
 var temp = Directory.CreateTempSubdirectory("idmLite-video-");
+var tools = new VideoTools(args.Length == 0 ? temp.CreateSubdirectory("tools").FullName : args[0]);
 using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
 try
 {
+    if (args.Length == 0)
+    {
+        Console.WriteLine("Video araçları geçici klasöre indirilecek. Test videosu bu bilgisayarda üretilecek.");
+        await tools.InstallAsync(new Progress<int>(), CancellationToken.None);
+    }
+    await tools.VerifyAsync(CancellationToken.None);
+    Console.WriteLine($"Araçların SHA-256 değerleri doğrulandı. {tools.Root}");
+    timeout.CancelAfter(TimeSpan.FromMinutes(2));
     string fixture = temp.CreateSubdirectory("hls").FullName;
     foreach (var (name, size) in new[] { ("low", "320x180"), ("high", "640x360") })
     {
