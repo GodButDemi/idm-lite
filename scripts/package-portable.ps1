@@ -36,7 +36,7 @@ try {
         throw 'Expected a clean self-contained folder publication with one native host.'
     }
 
-    $documents = @(Get-Item -LiteralPath 'ARKADASLAR-ICIN.txt','LICENSE','THIRD-PARTY-NOTICES.md') +
+    $documents = @(Get-Item -LiteralPath 'Beni Oku.txt','ARKADASLAR-ICIN.txt','LICENSE','THIRD-PARTY-NOTICES.md') +
                  @(Get-ChildItem -LiteralPath 'licenses' -File -Recurse)
     $dist = [IO.Directory]::CreateDirectory((Join-Path $PWD 'artifacts\windows')).FullName
     $filename = "idmLite-$version-win-x64-portable.zip"

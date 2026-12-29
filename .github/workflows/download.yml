@@ -1,0 +1,61 @@
+name: Portable download
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Reading draft assets requires push access. Only the GET step uses GH_TOKEN.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/download
+      - name: Download only the approved Windows archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir public
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/964863752" \
+            -H 'Accept: application/octet-stream' > public/idmLite.zip
+      - name: Verify and stage only the public files
+        env:
+          EXPECTED_SHA256: '51a443795f0a495f2d592a9ace964ef8824b8419972b2d08e34082e101e4b637'
+        run: |
+          set -euo pipefail
+          cp docs/download/index.html public/index.html
+          cd public
+          printf '%s  idmLite.zip\n' "$EXPECTED_SHA256" > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          unzip -tq idmLite.zip
+          unzip -p idmLite.zip 'Beni Oku.txt' > kullanim.txt
+          test -s kullanim.txt
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - id: site
+        uses: actions/deploy-pages@v4
