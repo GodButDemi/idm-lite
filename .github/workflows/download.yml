@@ -21,25 +21,32 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          sparse-checkout: docs/download
+          sparse-checkout: |
+            docs/download
+            extension/browser-mode
       - name: Download only the approved Windows archive
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mkdir public
           gh api "repos/$GITHUB_REPOSITORY/releases/assets/964863752" \
-            -H 'Accept: application/octet-stream' > public/idmLite.zip
-      - name: Verify and stage only the public files
+            -H 'Accept: application/octet-stream' > desktop.zip
+      - name: Build both downloads and verify the Windows-tested payloads
         env:
-          EXPECTED_SHA256: '51a443795f0a495f2d592a9ace964ef8824b8419972b2d08e34082e101e4b637'
+          WINDOWS_MANIFEST: '058174515f14411f517ed470e5a92de3a1a0e0804487270b97829a8039a8eece'
+          VIDEO_MANIFEST: 'ca2fb30adc14a6d3be671ee193e3c994e6d63fdc97d155c7661885264a21faf8'
         run: |
           set -euo pipefail
+          python3 -B extension/browser-mode/package.py --desktop desktop.zip --cache tools --output public
           cp docs/download/index.html public/index.html
           cd public
-          printf '%s  idmLite.zip\n' "$EXPECTED_SHA256" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
+          # Compression varies by platform. Verify the SHA-256 list of every extracted file, too.
+          test "$(unzip -p idmLite.zip SHA256SUMS.txt | sha256sum | cut -d' ' -f1)" = "$WINDOWS_MANIFEST"
+          test "$(unzip -p idmLite-Video.zip SHA256SUMS.txt | sha256sum | cut -d' ' -f1)" = "$VIDEO_MANIFEST"
+          unzip -tq idmLite-Video.zip
           unzip -tq idmLite.zip
+          EXPECTED_SHA256=$(sha256sum idmLite.zip | cut -d' ' -f1)
           # The stable channel describes the verified public ZIP, never a newer
           # draft or the current source tree. Serve no remote executable URL.
           version=$(unzip -p idmLite.zip extension/chrome/manifest.json | jq -er '.version')

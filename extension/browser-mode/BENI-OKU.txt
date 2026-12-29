@@ -1,24 +1,29 @@
-idmLite • Tarayıcı modu 0.12.6
-Chrome ve Edge için bağımsız eklenti
+idmLite • Chrome video yardımcısı 0.12.10 • Windows 10/11, 64 bit
 
-1. ZIP’i kalıcı bir klasöre ayıkla. chrome klasörünü taşıma.
-2. chrome://extensions veya edge://extensions sayfasında Geliştirici modu’nu aç.
-3. Paketlenmemiş öğe yükle ile manifest.json içeren chrome klasörünü seç.
-   Aynı klasörü güncellediysen karttaki yenile düğmesini kullan.
-4. Panelde 0.12.6 yazdığını kontrol et. Eklentiye bir YouTube video bağlantısı
-   yapıştır ve Bul’a bas. Video sayfasında ↓ İndir düğmesini de kullanabilirsin.
-5. Kaliteyi seç ve indirme hakkını kontrol et. İndir düğmesine bas.
-   Ayrı akışlarda Chrome yalnız o video sunucusu için izin isteyebilir.
-   Birleştirme bitene kadar ilerleme sekmesini açık tut.
-6. Başarılı indirmeyi Ctrl+J ile bul.
+1. ZIP’e sağ tıkla ve Tümünü ayıkla’yı seç.
+2. VIDEO-KUR.cmd dosyasına çift tıkla. Windows uzantıları gizliyorsa
+   VIDEO-KUR yazabilir. İlk kurulumda yaklaşık 109 MB indirilir.
+3. Hazır yazınca Chrome’da chrome://extensions sayfasını aç.
+   Geliştirici modu’nu aç ve Paketlenmemiş öğe yükle’ye bas.
+   Klasör seçicinin adres çubuğuna aşağıdaki satırı yapıştır.
 
-YouTube bağlantıları için dosya yalnız YouTube medya sunucularından alınır.
-Kategori filtresi yok. Korumalı, gizli ve canlı içerikler desteklenmez.
-Oynatma başlatılmaz. Herkese açık bir videoda bile sunucu HTTP 403 verebilir.
-Bu durumda dosya indirilmez. Başka arşivlere otomatik geçiş yoktur.
+   %LOCALAPPDATA%\idmLiteVideo\chrome
 
-YouTube Premium’un kendi İndir seçeneği video dosyasını YouTube içinde
-çevrimdışı saklar. Bağımsız MP4 dosyası oluşturmaz.
+   Enter’a bas ve Klasör seç’e tıkla. ZIP’teki klasörü seçme.
+   Chrome’un yapboz simgesinden idmLite · Tarayıcı modu’nu sabitle.
 
-Smart App Control’ü kapatma. Masaüstü uygulaması veya harici araç gerekmez.
-Kaldırmak için uzantılar sayfasında idmLite kartındaki Kaldır’a bas.
+Artık YouTube’da kaydetme hakkın olan bir videonun sayfasını açıp
+araç çubuğundaki idmLite simgesine bir kez tıkla. Yardımcı otomatik
+başlar ve kapanır. Dosyayı Ctrl+J ile bulabilirsin.
+
+Önceden başka bir klasörden video eklentisini yüklediysen karışmaması
+için eski video eklentisini kapat. Güncellemede VIDEO-KUR’u yeniden
+çalıştır ve kurduğun eklentinin kartında Yenile’ye bas.
+
+Bu özellik herkese açık videolar içindir. Canlı, özel ve korumalı
+içerikler desteklenmez. Sunucu aktarımı reddedebilir. Windows engellerse
+güvenliği kapatma. Hata metnini ve sürümü bildir. Çerez veya özel URL gönderme.
+
+Kaldırmak için önce Chrome’dan bu video eklentisini kaldır.
+VIDEO-KALDIR.cmd dosyasına çift tıkla. Gösterilen yardımcı klasörünü
+silebilirsin. İndirilenler korunur.

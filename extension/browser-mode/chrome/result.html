@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>idmLite · Video indiriliyor</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="result.css">
+<script src="result.js" defer></script>
+</head>
+<body>
+<main>
+<header><img src="icon48.png" width="32" height="32" alt=""><b>idmLite</b><span id="badge">Hazırlanıyor</span></header>
+<section>
+<small id="source">YouTube</small>
+<h1 dir="auto" id="title">Sekmedeki video</h1>
+<p id="note" role="status" aria-live="polite">Bağlanıyor…</p>
+<progress id="bar" aria-label="İndirme"></progress>
+<div id="facts" hidden>
+<dl>
+<div><dt>Görüntü</dt><dd id="format"></dd></div>
+<div><dt>Ses</dt><dd id="audio"></dd></div>
+<div><dt>Video süresi</dt><dd id="duration"></dd></div>
+<div><dt>Dosya boyutu</dt><dd id="size"></dd></div>
+</dl>
+<p id="timing"></p>
+<button id="show" hidden>Klasörde göster</button>
+<details><summary>Teknik bilgiler</summary><p id="hash"></p></details>
+</div>
+</section>
+<footer>Video oynatılmaz. Yalnızca kaydetme hakkınız olan içerikleri indirin.</footer>
+</main>
+</body>
+</html>

@@ -205,6 +205,18 @@ const targetOrigin = new URL(sample.finalUrl).origin;
 const syntheticRows = [{ name: "oturum", value: "ABC123", httpOnly: true },
   { name: "b", value: "2" }, { name: "c", value: "3" }];
 
+test("video extension loopback delivery is not captured again by either desktop extension", async () => {
+  for (const firefox of [false, true]) {
+    const x = start({ firefox });
+    x.reply(x.requests[0]);
+    const url = "http://127.0.0.1:54321/" + "a".repeat(64);
+    x.download({ url, finalUrl:url, byExtensionId:"video", filename:"Video.mp4" });
+    await flush();
+    assert.equal(x.requests.filter(r => r.type === "addDownload").length,0);
+    assert.ok(!x.actions.some(a=>/^(pause|cancel):/.test(a)));
+  }
+});
+
 for (const firefox of [false, true]) {
   const browserName = firefox ? "Firefox" : "Chromium";
   test(browserName + " reads only the opted-in final URL and keeps HttpOnly pairs out of storage and logs", async () => {

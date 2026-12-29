@@ -1,4 +1,4 @@
-import {resolve,videoId,freshChoice} from "./sources.mjs";
+import {resolve,resolveWithSession,videoId,freshChoice,fileSummary,localPage} from "./sources.mjs";
 
 const el = id => document.getElementById(id);
 const fmt = n => n.toLocaleString("tr-TR",{maximumFractionDigits:1});
@@ -12,27 +12,28 @@ function notice(message, status="") {
 }
 function choice() { return active?.sources[+el("quality").value]; }
 function ready() {
+  el("manual").disabled=el("localBest").disabled=!active?.local || !el("rights").checked || starting;
   el("download").disabled=!choice() || !el("rights").checked || starting || (job?.state==="in_progress" && job.url===choice().url);
 }
 function describe(file) {
   const fps = file.fps>=48 ? Math.round(file.fps) : "";
   const q=file.height ? file.height+"p"+fps : "Video";
   const bytes = file.size ? " · "+size(file.size+(file.audio?.size||0)) : file.approx ? " · ≈ "+file.approx : "";
-  return q+" · "+file.type.toUpperCase()+(file.stream?" · Akış":"")+bytes;
+  return q+" · "+file.type.toUpperCase()+(file.stream?" · Akış":file.audio?" · İki dosya":" · Dosya")+bytes;
 }
 function updateChoice() {
   const f=choice();
   if (!f) return;
   el("origin").textContent=f.source+" · "+(active.id?"Sesli":"Doğrudan dosya")+
     (f.seconds ? " · "+duration(f.seconds) : "");
-  el("download").textContent="İndir"+(f.height ? " · "+f.height+"p" : "");
-  const top=active.best>f.height ? "Sayfadaki daha yüksek kalite doğrudan sunulmuyor. " : "";
-  notice(top+(f.stream?"YouTube ses ve görüntüyü akış olarak sunuyor. İndirme için sunucu erişimi gerekiyor.":f.audio?
+  el("download").textContent=(active.local?"Tarayıcıyla indir":"İndir")+(f.height ? " · "+f.height+"p" : "");
+  const top=active.best>active.sources[0].height ? "En yüksek kalite ("+active.best+"p) kullanılamıyor. " : "";
+  notice(top+(f.stream?fileSummary(active.sources)+" Sunucu aktarımı reddedebilir.":f.audio?
     "Ses ve görüntü birlikte indirilir. İlerleme sekmesini açık bırakın.":"İndirme Chrome’da sürer. Videoyu oynatmanız gerekmez."));
   ready();
 }
 
-async function detect(link) {
+async function detect(link, withSession=false) {
   scanController?.abort();
   const {signal}=scanController=new AbortController();
   active=null;
@@ -42,13 +43,18 @@ async function detect(link) {
   notice("Video aranıyor…");
   try {
     const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+    if(signal.aborted) return;
+    const privateTab = tab?.incognito || chrome.extension?.inIncognitoContext;
+    el("sessionChoice").hidden=!!privateTab;
+    if (withSession && privateTab) throw Error("Gizli pencerede oturum kullanılamaz.");
     const id=videoId(link || tab?.url);
     let result;
     if (id) {
       el("url").value="https://www.youtube.com/watch?v="+id;
       notice("Oynatma başlatılmadan kaynaklar kontrol ediliyor…");
-      result=await resolve(id,signal);
-    } else if (link) throw Error("Geçerli bir YouTube video bağlantısı girin.");
+      result=await (withSession ? resolveWithSession(id,signal) : resolve(id,signal));
+      result.withSession=withSession;
+    } else if (link || withSession) throw Error("Geçerli bir YouTube video bağlantısı girin.");
     else {
       if(!/^https:/.test(tab?.url || "")) return notice("Video sayfasında eklentiyi açın veya yukarıya bağlantıyı yapıştırın.");
       const [snap]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:["media.js"]});
@@ -60,9 +66,12 @@ async function detect(link) {
     }
     if (signal.aborted) return;
     active=result;
+    active.local=!!id && !privateTab && Number.isSafeInteger(active.best) && active.best>0;
+    el("helper").hidden=!active.local;
+    if(active.local) el("localBest").textContent="En yüksek kalite · "+active.best+"p · Sesli indir";
     el("video").hidden=false;
     el("title").textContent=result.title.slice(0,200);
-    el("source").textContent=(id?"YouTube":"Video")+" · "+(active.sources.length>1?active.sources.length+" seçenek":active.sources[0].stream?"Akış bulundu":"Dosya bulundu");
+    el("source").textContent=(id?withSession?"YouTube · Chrome oturumu":"YouTube":"Video")+" · "+(active.sources.length>1?active.sources.length+" seçenek":active.sources[0].stream?"Akış bulundu":"Dosya bulundu");
     el("quality").replaceChildren(...active.sources.map((f,i)=>new Option(describe(f),String(i))));
     updateChoice();
   } catch (e) {
@@ -108,19 +117,48 @@ el("open").onclick=()=>chrome.downloads.show(job.id);
 el("rights").onchange=ready;
 el("quality").onchange=updateChoice;
 el("lookup").onsubmit=e=>{e.preventDefault();void detect(el("url").value.trim());};
+el("sessionFind").onclick=e=>{
+  if(e.isTrusted && !starting) void detect(el("url").value.trim(),true);
+};
 el("url").oninput=()=>{scanController?.abort();active=null;el("video").hidden=true;notice("Bağlantıyı kontrol etmek için Bul’a basın.");};
 el("refresh").onclick=()=>{el("url").value="";void detect();};
-el("download").onclick=async()=>{
+el("localBest").onclick=async event=>{
+  if(!event.isTrusted || !active?.local || starting || !el("rights").checked) return;
+  starting=true;ready();
+  try {
+    const started=await chrome.runtime.sendMessage({type:"best",id:active.id});
+    if(!started) throw Error();
+  } catch {notice("Otomatik aktarım başlatılamadı. Eklentiyi yenileyin.","error");}
+  finally {starting=false;ready();}
+};
+el("manual").onclick=async event=>{
+  if(!event.isTrusted || !active?.local || starting || !el("rights").checked) return;
+  starting=true;ready();
+  try {
+    await chrome.tabs.create({url:localPage(active.id,active.best)});
+  } catch {notice("Yerel yardımcı açılamadı. yerel/indir.py dosyasını çalıştırın.","error");}
+  finally {starting=false;ready();}
+};
+el("download").onclick=async event=>{
   const f=choice();
-  if(!f || !el("rights").checked || starting) return;
+  if(!event.isTrusted || !f || !el("rights").checked || starting) return;
+  const selection=active;
+  const {signal}=scanController;
   starting=true;ready();
   try {
     if(f.audio) {
-      const query=new URLSearchParams({id:active.id,quality:f.key});
-      await chrome.tabs.create({url:chrome.runtime.getURL("save.html?"+query)});
+      const query=new URLSearchParams({id:selection.id,quality:f.key});
+      let fragment="";
+      if (selection.withSession) {
+        const ticket=await chrome.runtime.sendMessage({type:"prepareSession",id:selection.id,quality:f.key});
+        if(!ticket || signal.aborted) throw Error();
+        fragment="#"+ticket;
+      }
+      await chrome.tabs.create({url:chrome.runtime.getURL("save.html?"+query+fragment)});
     } else {
-      const current=active.id?await freshChoice(active.id,f,scanController.signal):f;
-      const filename=publisher.filename(active.title,"https://example.invalid/file."+f.type);
+      const current=selection.id?await freshChoice(selection.id,f,signal,fetch,selection.withSession):f;
+      signal.throwIfAborted();
+      const filename=publisher.filename(selection.title,"https://example.invalid/file."+f.type);
       const id=await chrome.downloads.download({url:current.url,filename,conflictAction:"uniquify",saveAs:false});
       notice("Aktarım Chrome’a verildi. Paneli kapatabilirsiniz.");
       await track(id);

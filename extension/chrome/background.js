@@ -221,6 +221,8 @@ function requestDownload(item, url, target, filename, cookieSource) {
 }
 
 async function capture(item, firefox) {
+  // The video extension delivers a verified file through a single-use local URL.
+  if (item.byExtensionId && address(item.url)?.hostname === "127.0.0.1") return;
   if (!address(item.url) || !address(item.finalUrl || item.url) || item.paused ||
       item.incognito || (item.state && item.state !== "in_progress")) return;
   const settings = await api.storage.local.get(defaults);

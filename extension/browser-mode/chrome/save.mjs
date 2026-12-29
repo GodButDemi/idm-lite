@@ -1,12 +1,12 @@
 import {temporary,transfer} from "./disk.mjs";
-import {resolve,watch,freshChoice} from "./sources.mjs";
+import {resolve,resolveWithSession,sessionFetch,watch,freshChoice,fileSummary} from "./sources.mjs";
 import {combineMedia} from "./mux.mjs";
 
 const query = new URLSearchParams(location.search);
 const el = id=>document.getElementById(id);
 const control = new AbortController();
 const {signal}=control;
-let fileId, cancelled=false;
+let fileId, cancelled=false, denied;
 let started=performance.now();
 const mib=n=>(n/1048576).toLocaleString("tr-TR",{maximumFractionDigits:1})+" MiB";
 function show(text,pct) {
@@ -33,17 +33,27 @@ async function serverAccess(f) {
   } finally {el("allow").hidden=true;}
 }
 async function save(folder) {
-  const job=await resolve(query.get("id"),signal);
+  const id=query.get("id"), quality=query.get("quality");
+  const ticket=location.hash.slice(1);
+  if(ticket) {
+    history.replaceState(null,"",location.pathname+location.search);
+    if (chrome.extension?.inIncognitoContext ||
+        !await chrome.runtime.sendMessage({type:"consumeSession",ticket,id,quality}))
+      throw Error("Tek seferlik oturum isteği geçersiz. Eklentiden yeniden başlatın.");
+  }
+  const job=await (ticket?resolveWithSession(id,signal):resolve(id,signal));
   let f=job.sources.find(x=>x.key===query.get("quality")&&x.audio);
   if (!f) throw Error("Seçilen akış artık sunulmuyor.");
   el("name").textContent=job.title;
   el("link").href=watch(job.id);
   el("resolution").textContent=f.width+" × "+f.height;
   el("time").textContent=Math.round(f.seconds)+" sn";
-  el("service").textContent="YouTube · "+(f.stream?"SABR":"Ses + görüntü");
+  el("service").textContent="YouTube · "+(f.stream?"SABR":"Ses + görüntü")+
+    (ticket?" · Chrome oturumu":" · Oturumsuz");
   await serverAccess(f);
-  const actual=await freshChoice(job.id,f,signal);
+  const actual=await freshChoice(job.id,f,signal,fetch,!!ticket);
   if (actual!==f) {f=actual; await serverAccess(f);}
+  const get=ticket?sessionFetch(id,f):fetch;
   const total=f.size+f.audio.size;
   started=performance.now();
   el("note").textContent="Oynatma başlamadan doğrudan aktarılıyor.";
@@ -59,9 +69,10 @@ async function save(folder) {
     const {downloadStream}=await import("./stream.mjs");
     tracks=await downloadStream(job,f,folder,signal,report,status=>{
       el("format").textContent="googlevideo.com · HTTP "+status;
-    });
+      if(status===403) denied=fileSummary(job.sources);
+    },get);
   } else {
-  const tasks=[f,f.audio].map(async(track,i)=>transfer(track,await folder.getFileHandle(i?"audio":"video",{create:true}),signal,n=>report(i,n)));
+  const tasks=[f,f.audio].map(async(track,i)=>transfer(track,await folder.getFileHandle(i?"audio":"video",{create:true}),signal,n=>report(i,n),get));
   try {tracks=await Promise.all(tasks);}
   catch(e) {control.abort();await Promise.allSettled(tasks);throw e;}
   }
@@ -97,6 +108,9 @@ try {await temporary(save);}
 catch(e) {
   document.body.dataset.state="error";
   show(cancelled?"İptal edildi.":e instanceof TypeError?"Sunucu doğrudan aktarımı kabul etmedi.":e.message,0);
-  el("note").textContent=cancelled?"Geçici dosyalar temizlendi.":"Dosya kaydedilmedi. Başka kaynak veya oynatma kullanılmadı.";
+  el("note").textContent=cancelled?"Geçici dosyalar temizlendi.":"Dosya kaydedilmedi. "+
+    (denied || "Başka kaynak veya oynatma kullanılmadı.");
+  el("status").textContent=cancelled?"İptal edildi":"Aktarım durdu";
+  el("status").className="status offline";
 }
 finally {el("stop").hidden=true;}

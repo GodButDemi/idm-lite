@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "idmLite · Tarayıcı modu",
-  "version": "0.12.6",
-  "description": "Doğrudan sesli video dosyalarını algılar. Oynatma başlatmadan indirir.",
+  "version": "0.12.10",
+  "description": "YouTube video sekmesinde tek tıkla en yüksek kalitede sesli indirir. Diğer sekmelerde indirme panelini açar.",
   "permissions": [
     "activeTab",
     "scripting",
-    "downloads"
+    "downloads",
+    "nativeMessaging"
   ],
   "host_permissions": [
     "https://www.youtube.com/*"
@@ -18,11 +19,11 @@
     "128": "icon128.png"
   },
   "action": {
-    "default_popup": "popup.html",
-    "default_title": "idmLite · Tarayıcı modu"
+    "default_title": "idmLite · YouTube videosunu en yüksek kalitede sesli indir"
   },
   "background": {
-    "service_worker": "badge.js"
+    "service_worker": "worker.mjs",
+    "type": "module"
   },
   "content_scripts": [
     {

@@ -1,4 +1,4 @@
-idmLite Tarayıcı modu • 0.12.6
+idmLite Tarayıcı modu • 0.12.10
 Mediabunny 1.66.8, © Vanilagy and contributors, MPL-2.0.
 Unmodified mediabunny.min.mjs from https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz
 The same package contains the corresponding sources in package/src.

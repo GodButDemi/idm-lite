@@ -1,10 +1,10 @@
 .toolbar {justify-content:space-between; margin:4px 0 12px}
 .toolbar h2 {margin:0;font-size:14px}
-#video {border:1px solid #30475b;border-radius:12px;padding:15px;background:#142230}
+#video {border:1px solid #30475b;border-radius:12px;padding:12px;background:#142230}
 #source {color:#93d4ed}
 h3 {font-size:17px; line-height:1.35; font-weight:600; margin:6px 0;overflow-wrap:anywhere}
 p {font-size:13px;line-height:1.5;margin:10px 0 4px;color:#bdccdd}
-#origin {border-top:1px solid #30475b;padding-top:12px}
+#origin {border-top:1px solid #30475b;padding-top:7px;margin:6px 0 3px;color:#96e9d4}
 select {width:100%;margin:7px 0 10px;border:1px solid #456078;background:#101a26; padding:8px;border-radius:7px; font:inherit}
 #download {width:100%;background:#60ddc6;color:#0d2724}
 #download:hover:enabled {background:#93efdc}
@@ -20,9 +20,8 @@ body.popup {width:392px}
 #lookup input {background:#0d121a;border:1px solid #354557;min-width:0;flex:1;color:#edf6fa;border-radius:9px;padding:9px 11px;font:inherit;font-size:13px}
 #lookup input::placeholder{color:#96a8ba}
 #quality {font-size:13px}
-#consent {justify-content:flex-start;color:#d2dfed;font-size:12px;padding:10px 0 13px}
+#consent {justify-content:flex-start;color:#d2dfed;font-size:12px;padding:7px 0 10px}
 #rights {width:16px;height:16px;accent-color:#60ddc6;flex-shrink:0;margin:0}
-#origin {margin-bottom:10px;color:#96e9d4}
 #transfer {margin-top:12px;border-top:1px solid var(--line);padding-top:12px;font-size:13px}
 #transfer progress{margin:10px 0 6px;accent-color:#61deca}
 #transfer b {color:#71e4cd;font-weight:600}
@@ -33,3 +32,12 @@ footer {display:flex;justify-content:space-between;padding:12px 17px}
 #download {justify-content:center;min-height:38px}
 #lookup #find {flex:0 0 auto;justify-content:center;min-width:54px;padding:0 12px;font-size:13px}
 #download {font-size:14px} #transfer small{max-width:100%}
+#sessionChoice {margin:-9px 0 9px;border-bottom:1px solid #2a3544;padding-bottom:7px}
+#sessionChoice .plain {font-size:13px;padding:2px 0}
+#sessionChoice small {margin-top:4px;white-space:normal;color:#abbdd0;line-height:1.4}
+#helper {padding-bottom:10px}
+#helper small {display:block;white-space:normal;color:#abbdd0;font-size:12px;line-height:1.35;margin-top:6px}
+#localBest {background:#60ddc6;color:#0d2724;justify-content:center;width:100%;min-height:38px;font-size:14px}
+#localBest:hover:enabled {background:#93efdc}
+#helper:not([hidden]) + #download {background:transparent;color:#bee4ff;border:1px solid #446377}
+#helper:not([hidden]) + #download:hover:enabled {background:#1a3040}

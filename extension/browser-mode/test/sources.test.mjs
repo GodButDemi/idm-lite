@@ -1,9 +1,19 @@
 import test from "node:test";
+import {localPage} from "../chrome/sources.mjs";
 import assert from "node:assert/strict";
-import { freshChoice, stale, available, streamingURL, mediaURL, readResponse, resolve, videoId, watch } from "../chrome/sources.mjs";
+import { freshChoice, stale, available, streamingURL, mediaURL, readResponse, resolve, resolveWithSession, sessionFetch, videoId, watch, fileSummary } from "../chrome/sources.mjs";
 
 // Fictional public video. Every request is answered in memory.
 const id = "A1s_B2t-C3u";
+test("local helper only receives a canonical public ID and minimum height, no query or credentials",()=>{
+ const u=new URL(localPage(videoId(watch(id)+"&list=test&t=99"),720));
+ assert.equal(u.origin,"http://127.0.0.1:48721");
+ assert.equal(u.pathname,"/");
+ assert.equal(u.search,"");
+ assert.equal(u.hash,"#"+id+"&h=720");
+ for(const invalid of [watch(id),id+"&h=360","1234","",null])assert.throws(()=>localPage(invalid,720));
+ for(const h of [720.1,true,0,NaN,99999,"720"])assert.throws(()=>localPage(id,h));
+});
 const name = "Orion Crew Briefing With Ground Control";
 const date = "2023-02-10";
 const description = "Flight engineers describe their mission to reporters in the control room.";
@@ -164,6 +174,74 @@ test("only the public YouTube page is consulted regardless of channel",async()=>
 });
 const pair=[picture,audio].map(f=>({...f,lastModified:"1234",url:undefined}));
 const transport={endpoint:cdn+"?sabr=1",config:"AAAA",version:"2.1"};
+test("the popup distinguishes advertised SABR quality from actual file choices",()=>{
+ const streams=available({adaptiveFormats:pair},transport);
+ assert.match(fileSummary(streams),/Yalnızca akış/);
+ const direct=available({formats:[mp4]});
+ assert.match(fileSummary([...streams,...direct]),/720p/);
+ assert.doesNotMatch(fileSummary([...streams,...direct]),/1080p/);
+});
+test("session lookup validates anonymous page first, no session on the next ordinary lookup",async()=>{
+ const requests=[];
+ const get=async(url,opt)=>{
+   assert.equal(url,watch(id));
+   assert.equal(opt.redirect,"error");
+   assert.equal(opt.cache,"no-store");
+   assert.equal(opt.referrerPolicy,"no-referrer");
+   assert.equal(new Headers(opt.headers).has("cookie"),false);
+   requests.push(opt.credentials);
+   return new Response(html(page()));
+ };
+ assert.equal((await resolveWithSession(id,undefined,get)).sources[0].key,"file-22");
+ await resolve(id,undefined,get);
+ assert.deepEqual(requests,["omit","include","omit"]);
+});
+test("a login wall, mismatched ID or a 403 cannot initiate or escalate a session",async()=>{
+ for (const first of [new Response(null,{status:403}),new Response(html({...page(),playabilityStatus:{status:"LOGIN_REQUIRED"}}))]) {
+   let n=0;
+   await assert.rejects(resolveWithSession(id,undefined,async()=>{n++;return first;}));
+   assert.equal(n,1);
+ }
+ const other=page();other.videoDetails.videoId="Xxxxxxxxxxx";
+ await assert.rejects(resolveWithSession(id,undefined,async(_,o)=>new Response(html(o.credentials==="include"?other:page()))),/doğrulanamadı/);
+ await assert.rejects(resolveWithSession(id,undefined,async(_,o)=>new Response(html(page()),{status:o.credentials==="include"?403:200})),/HTTP 403/);
+});
+test("scope limits an opted-in request to the exact watch URL, selected pair and method",async()=>{
+ const [choice]=available({adaptiveFormats:[picture,audio]});
+ const requests=[];
+ const get=async(url,options)=>requests.push({url,options});
+ const media=sessionFetch(id,choice,get),lookup=sessionFetch(id,null,get);
+ for (const url of [watch(id),picture.url+"&other=1",mp4.url,picture.url+"#extra","https://example.org/"])
+   await assert.rejects(media(url),/videoya/);
+ for (const url of [watch(id)+"&t=1",watch("Xxxxxxxxxxx"),picture.url])
+   await assert.rejects(lookup(url),/videoya/);
+ await assert.rejects(media(picture.url,{method:"POST"}),/videoya/);
+ for (const key of ["Cookie","Authorization","X-Session"])
+   await assert.rejects(media(audio.url,{headers:{[key]:"test"}}),/başlığı/);
+ await media(audio.url,{headers:{Range:"bytes=2-"},credentials:"omit",redirect:"follow"});
+ await media(picture.url);
+ assert.deepEqual(requests.map(r=>r.url),[audio.url,picture.url]);
+ assert.equal(requests[0].options.headers.get("Range"),"bytes=2-");
+ for(const {options} of requests) {
+   assert.equal(options.credentials,"include");
+   assert.equal(options.redirect,"error");
+ }
+});
+test("session SABR cannot switch media hosts or issue a GET",async()=>{
+ const [choice]=available({adaptiveFormats:pair},transport);
+ const media=sessionFetch(id,choice,()=>assert.fail("network call"));
+ await assert.rejects(media(transport.endpoint),/videoya/);
+ for(const url of [transport.endpoint.replace("r2.","r1."),picture.url,watch(id),
+      transport.endpoint+"&id=other",transport.endpoint+"&rn=1&rn=2",transport.endpoint+"&rn=other"])
+   await assert.rejects(media(url,{method:"POST"}),/videoya/);
+});
+test("a session renewal repeats the public eligibility check before using credentials",async()=>{
+ const [expired]=available({formats:[{...mp4,url:cdn+"?expire=1"}]});
+ const calls=[];
+ const get=async(_,options)=>{calls.push(options.credentials);return new Response(html(page()));};
+ assert.equal((await freshChoice(id,expired,undefined,get,true)).url,mp4.url);
+ assert.deepEqual(calls,["omit","include"]);
+});
 test("SABR uses first party only, no fabricated single-file URL, no partial or protected tracks",()=>{
  for(const url of ["http://googlevideo.com/videoplayback?sabr=1",cdn+"?sabr=1&sq=0",cdn+"?sabr=1&range=5-9",
        cdn.replace(".com",".com.test")+"?sabr=1",cdn.replace("https://","https://user@")+"?sabr=1",cdn])
@@ -176,7 +254,7 @@ test("SABR uses first party only, no fabricated single-file URL, no partial or p
  for(const prop of [{drmFamilies:["test"]},{signatureCipher:"not public"},{cipher:"locked"}])
     assert.equal(available({adaptiveFormats:[pair[0],{...pair[1],...prop}]},transport).length,0);
 });
-test("403 at the media endpoint stops both tracks, no retry, file, or secondary request",async()=>{
+for(const optIn of [false,true]) test("403 at the media endpoint stops both tracks, no retry, file, or secondary request, session="+optIn,async()=>{
  const {downloadStream}=await import("../chrome/stream.mjs");
  const [choice]=available({adaptiveFormats:pair},transport);
  const statuses=[];
@@ -187,10 +265,13 @@ test("403 at the media endpoint stops both tracks, no retry, file, or secondary 
  const get=async(url,opt)=>{
    calls++;
    assert.equal(new URL(url).hostname,new URL(cdn).hostname);
-   assert.equal(opt.credentials,"omit");assert.equal(opt.referrerPolicy,"no-referrer");
+   assert.equal(opt.credentials,optIn?"include":"omit");assert.equal(opt.referrerPolicy,"no-referrer");
+   assert.equal(opt.redirect,"error");assert.equal(opt.method,"POST");
+   assert.equal(new Headers(opt.headers).has("cookie"),false);
    return new Response(null,{status:403,headers:{"Content-Type":"application/vnd.yt-ump"}});
  };
- await assert.rejects(downloadStream({id},choice,folder,new AbortController().signal,()=>{},s=>statuses.push(s),get),/HTTP 403/);
+ await assert.rejects(downloadStream({id},choice,folder,new AbortController().signal,()=>{},s=>statuses.push(s),
+   optIn?sessionFetch(id,choice,get):get),/HTTP 403/);
  assert.deepEqual(statuses,[403]);assert.equal(calls,1);assert.equal(aborted,2);
 });
 test("only expiring URLs are renewed, never changes quality or retries an access denial",async()=>{

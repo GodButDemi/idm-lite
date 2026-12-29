@@ -1,0 +1,311 @@
+"""Optional, short-lived local helper for the browser-mode extension. Python 3.11+."""
+import argparse
+import hashlib
+import hmac
+import json
+import math
+from pathlib import Path
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+from threading import Lock, Thread
+from time import monotonic
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, quote
+
+ROOT = Path(__file__).resolve().parent
+HOST = "127.0.0.1"
+PORT = 48721
+MAX_BODY = 512
+IDLE = 900
+LOCAL_PYTHON = ROOT.parent / "runtime" / "python.exe"
+if not LOCAL_PYTHON.is_file():
+    LOCAL_PYTHON = ROOT.parent / ".venv" / "Scripts" / "python.exe"
+YTDLP = [str(LOCAL_PYTHON) if LOCAL_PYTHON.is_file() else sys.executable,
+         "-E", "-P", "-X", "utf8", "-m", "yt_dlp",
+         "--ignore-config", "--no-plugin-dirs", "--no-cache-dir", "--no-js-runtimes",
+         "--no-remote-components", "--no-playlist", "--no-progress", "--no-update",
+         "--socket-timeout", "20", "--retries", "1", "--extractor-retries", "0"]
+
+
+class Problem(Exception):
+    pass
+
+
+def video_request(data):
+    if not isinstance(data, dict) or set(data) != {"id", "height"}:
+        raise ValueError()
+    key, height = data["id"], data["height"]
+    if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9_-]{11}", key):
+        raise ValueError()
+    if type(height) is not int or not 1 <= height <= 16384:
+        raise ValueError()
+    return key, height
+
+
+def command(key, height):
+    video_request({"id": key, "height": height})
+    # No browser data, externally supplied flags, scripts or arbitrary output paths.
+    return YTDLP + [
+        "--no-simulate", "--no-overwrites", "--check-formats", "--abort-on-unavailable-fragments",
+        "--match-filter", "availability=public & live_status=not_live & !is_drm",
+        "-S", "res,fps,vbr,abr,acodec:aac",
+        # Keep YouTube's adaptive playlists eligible as well as direct media files.
+        "-f", f"bv[height>={height}]+ba/b[height>={height}]",
+        "--merge-output-format", "mp4/webm/mkv", "-o", "media.%(ext)s",
+        "--print", "%(.{id,title,duration,width,height,availability,live_status,format_id,protocol})j",
+        "--", "https://www.youtube.com/watch?v=" + key]
+
+
+def run(argv, folder, timeout):
+    return subprocess.run(argv, cwd=folder, stdin=subprocess.DEVNULL, capture_output=True,
+                          text=True, encoding="utf-8", errors="replace", timeout=timeout,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+
+def check_media(path, info, height):
+    probe = run(["ffprobe", "-v", "error", "-protocol_whitelist", "file",
+                 "-show_entries", "stream=codec_type,codec_name,width,height,channels,duration:format=duration",
+                 "-of", "json", path.name], path.parent, 60)
+    if probe.returncode:
+        raise Problem("FFprobe dosyayı okuyamadı.")
+    result = json.loads(probe.stdout)
+    streams = result["streams"]
+    videos = [s for s in streams if s["codec_type"] == "video"]
+    audios = [s for s in streams if s["codec_type"] == "audio"]
+    if len(videos) != 1 or len(audios) != 1 or not audios[0].get("channels"):
+        raise Problem("Dosyada tek görüntü ve ses izi doğrulanamadı.")
+    v, a = videos[0], audios[0]
+    if v["height"] < height or v["height"] != info["height"] or v["width"] != info["width"]:
+        raise Problem("Görüntü kalitesi istenen düzeyde değil.")
+    duration = float(result["format"]["duration"])
+    expected = float(info["duration"])
+    if not math.isfinite(duration) or not math.isfinite(expected) or expected <= 0 or abs(duration-expected) > 1.1:
+        raise Problem("Dosya süresi kaynakla uyuşmuyor.")
+    for s in [v, a]:
+        if "duration" in s and not abs(float(s["duration"])-duration) <= 0.5:
+            raise Problem("Ses ve görüntü süreleri uyuşmuyor.")
+    decoded = run(["ffmpeg", "-v", "error", "-nostdin", "-xerror", "-protocol_whitelist", "file",
+                   "-i", path.name, "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-"],path.parent,3600)
+    if decoded.returncode:
+        raise Problem("Dosya baştan sona okunamadı.")
+    return dict(width=v["width"], height=v["height"], audio=a["codec_name"], video=v["codec_name"],
+                duration=duration, channels=a["channels"], bytes=path.stat().st_size)
+
+
+def download(key, height, folder, update):
+    started = monotonic()
+    result = run(command(key, height), folder, 7200)
+    transfer_seconds = round(monotonic()-started,2)
+    if result.returncode or not result.stdout.strip():
+        if re.search(r"HTTP (?:Error )?403\b", result.stderr):
+            raise Problem("YouTube aktarımı reddetti (HTTP 403).")
+        if "No module named yt_dlp" in result.stderr:
+            raise Problem("Bu Python kurulumunda yt-dlp bulunamadı.")
+        raise Problem("Herkese açık, istenen kalitede sesli kaynak alınamadı. yt-dlp kurulumunu kontrol edin.")
+    info = json.loads(result.stdout.strip())
+    if info["id"] != key or info["availability"] != "public" or info["live_status"] != "not_live":
+        raise Problem("Herkese açık kaynak doğrulanamadı.")
+    paths = [folder / ("media."+ext) for ext in ("mp4", "webm", "mkv")]
+    files = [p for p in paths if p.is_file() and not p.is_symlink()]
+    if len(files) != 1:
+        raise Problem("Birleştirilmiş tek bir medya dosyası bulunamadı.")
+    path = files[0]
+    update("Ses ve görüntü baştan sona kontrol ediliyor.")
+    facts = check_media(path, info, height)
+    with path.open("rb") as src:
+        digest = hashlib.file_digest(src,"sha256").hexdigest()
+    title = re.sub(r'[<>:"/\\|?*\x00-\x1f\u202a-\u202e\u2066-\u2069]', "_", info["title"])[:100].strip(". ") or key
+    facts.update(title=title, formats=info["format_id"], protocol=info["protocol"],
+                 transferSeconds=transfer_seconds, sha256=digest)
+    return path, facts
+
+
+class Service(ThreadingHTTPServer):
+    allow_reuse_address = False
+    daemon_threads = False
+
+    def __init__(self, port=PORT, once=False):
+        super().__init__((HOST,port), Handler)
+        self.host = f"{HOST}:{self.server_port}"
+        self.origin = "http://" + self.host
+        self.lock = Lock()
+        self.started = monotonic()
+        self.deadline = self.started + IDLE
+        self.once = once
+        self.state = {"state":"idle"}
+        self.owner = None
+        self.secret = secrets.token_bytes(32)
+        self.folder = None
+
+    def issue(self):
+        nonce = secrets.token_hex(16)
+        return nonce + "." + hmac.digest(self.secret, nonce.encode(), "sha256").hex()
+
+    def valid(self, token):
+        if not re.fullmatch(r"[0-9a-f]{32}\.[0-9a-f]{64}",token):
+            return False
+        return hmac.compare_digest(hmac.digest(self.secret,token[:32].encode(),"sha256").hex(),token[33:])
+
+    def work(self, key, height):
+        def update(message):
+            with self.lock:
+                self.state["message"] = message
+        try:
+            self.folder = tempfile.TemporaryDirectory(prefix="idmLite-video-")
+            path, facts = download(key,height,Path(self.folder.name),update)
+            elapsed = round(monotonic()-self.started,2)
+            print(json.dumps(dict(id=key,seconds=elapsed,**{k:v for k,v in facts.items() if k!="title"})),flush=True)
+            with self.lock:
+                self.file = path
+                self.state = dict(state="ready", message="Ses ve görüntü doğrulandı.", seconds=elapsed, **facts)
+                self.deadline = monotonic()+IDLE
+        except Exception as e:
+            message = str(e) if isinstance(e,Problem) else "Yerel aktarım tamamlanamadı. Python, FFmpeg ve FFprobe kurulumunu kontrol edin."
+            self.cleanup()
+            print("Transfer failed", type(e).__name__, message, flush=True)
+            with self.lock:
+                self.state = dict(state="error",message=message,seconds=round(monotonic()-self.started,2))
+                self.deadline = monotonic()+IDLE
+
+    def cleanup(self):
+        if self.folder:
+            self.folder.cleanup()
+            self.folder = None
+
+    def service_actions(self):
+        with self.lock:
+            expired = self.state["state"] not in ("running","sending") and monotonic()>self.deadline
+        if expired:
+            Thread(target=self.shutdown,daemon=True).start()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self,*args):
+        pass
+
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(15)
+
+    def send(self, code, body, mime="application/json; charset=utf-8"):
+        raw = body if isinstance(body,bytes) else json.dumps(body,ensure_ascii=False).encode()
+        self.send_response(code)
+        self.send_header("Content-Type",mime)
+        self.send_header("Cache-Control","no-store")
+        self.send_header("X-Content-Type-Options","nosniff")
+        self.send_header("Referrer-Policy","same-origin")
+        self.send_header("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
+        self.send_header("Cross-Origin-Resource-Policy","same-origin")
+        self.send_header("Content-Length",str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def fail(self,code=403):
+        self.send(code,{"error":"İstek doğrulanamadı. Eklentiden tekrar açın."})
+
+    def do_GET(self):
+        s=self.server
+        if self.headers.get_all("Host")!=[s.host]:
+            return self.fail()
+        if self.path=="/":
+            html=(ROOT/"ui.html").read_bytes().replace(b"@@CSRF@@",s.issue().encode())
+            return self.send(200,html,"text/html; charset=utf-8")
+        if self.path=="/ui.js":
+            return self.send(200,(ROOT/"ui.js").read_bytes(),"text/javascript; charset=utf-8")
+        if self.path!="/status":
+            return self.fail(404)
+        with s.lock:
+            if not s.owner or self.headers.get("X-idmLite-CSRF")!=s.owner:
+                return self.fail()
+            data=s.state.copy()
+            if data["state"]=="running":
+                data["seconds"]=round(monotonic()-s.started,1)
+            if data["state"]=="sending":
+                data.update(state="running",message="Dosya Chrome’a aktarılıyor.")
+        self.send(200,data)
+
+    def do_POST(self):
+        s=self.server
+        if "Transfer-Encoding" in self.headers or len(self.headers.get_all("Content-Length",[]))!=1:
+            return self.fail()
+        try:
+            size=int(self.headers["Content-Length"])
+            if size<=0:
+                return self.fail(413)
+            # Drain a bounded body before replying, otherwise Windows can reset the connection.
+            payload=self.rfile.read(min(size,MAX_BODY+1))
+            if size>MAX_BODY or len(payload)!=size:
+                return self.fail(413)
+            if (self.headers.get_all("Host")!=[s.host] or self.headers.get_all("Origin")!=[s.origin] or
+                    self.headers.get("Sec-Fetch-Site","same-origin")!="same-origin"):
+                return self.fail()
+            raw=payload.decode("utf-8")
+            if self.path=="/start" and self.headers.get_content_type()=="application/json":
+                token=self.headers.get("X-idmLite-CSRF","")
+                if not s.valid(token):
+                    return self.fail()
+                key,height=video_request(json.loads(raw))
+                with s.lock:
+                    if s.state["state"] in ("running","ready","sending") or token==s.owner or (s.once and s.state["state"]=="sent"):
+                        return self.send(409,{"error":"Yerel yardımcı meşgul. Önce açık indirmeyi tamamlayın."})
+                    s.owner=token
+                    s.started=monotonic()
+                    s.state=dict(state="running",message="YouTube’dan ses ve görüntü alınıyor.")
+                    Thread(target=s.work,args=(key,height)).start()
+                return self.send(202,{"ok":True})
+            if self.path=="/file" and self.headers.get_content_type()=="application/x-www-form-urlencoded":
+                token=parse_qs(raw,strict_parsing=True).get("csrf",[""])[0]
+                with s.lock:
+                    if not token or token!=s.owner or s.state["state"]!="ready":
+                        return self.fail()
+                    s.state["state"]="sending"
+                return self.attachment(s)
+        except (ValueError,TypeError,RecursionError):
+            return self.fail(400)
+        self.fail(404)
+
+    def attachment(self,s):
+        success=False
+        try:
+            filename="idmLite - "+s.state["title"]+s.file.suffix
+            self.send_response(200)
+            self.send_header("Content-Type","application/octet-stream")
+            self.send_header("Content-Disposition","attachment; filename*=UTF-8''"+quote(filename,safe=""))
+            self.send_header("Content-Length",str(s.state["bytes"]))
+            self.send_header("Cache-Control","no-store")
+            self.send_header("X-Content-Type-Options","nosniff")
+            self.end_headers()
+            with s.file.open("rb") as src:
+                shutil.copyfileobj(src,self.wfile,1024*256)
+            success=True
+        finally:
+            s.cleanup()
+            with s.lock:
+                s.state.update(state="sent" if success else "error",
+                               message="Chrome’a aktarıldı." if success else "Chrome’a aktarım kesildi.")
+                s.deadline=monotonic()+(12 if s.once else IDLE)
+            print("Chrome transfer",success,flush=True)
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--once",action="store_true",help="Exit after the first transfer.")
+    args=parser.parse_args()
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        sys.exit("FFmpeg ve FFprobe gerekiyor.")
+    try:
+        app=Service(once=args.once)
+    except OSError:
+        sys.exit("Yerel port kullanılamıyor. Başka bir yardımcı açıksa onu kontrol edin.")
+    print("idmLite 0.12.10",app.origin,"ready",flush=True)
+    try:
+        with app:
+            app.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        app.cleanup()

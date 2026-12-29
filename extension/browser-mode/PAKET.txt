@@ -1,0 +1,29 @@
+idmLite • Windows 10/11 • 64 bit
+
+Önce ZIP’e sağ tıkla ve Tümünü ayıkla’yı seç.
+
+DOSYA İNDİRME • 0.11.0
+
+idmLite.exe’yi aç. URL ekle’ye bas, bağlantıyı yapıştır ve onayla.
+Dosyalar programın yanındaki Downloads klasörüne kaydedilir.
+Program dosyaları birlikte kalmalı.
+
+CHROME’DA NORMAL DOSYALARI UYGULAMAYA AKTARMA
+
+1. idmLite.exe → Araçlar → Tarayıcı eklentisini kur.
+2. Chrome’da chrome://extensions sayfasını aç. Geliştirici modu’nu
+   aç ve Paketlenmemiş öğe yükle’ye bas.
+3. idmLite.exe’nin yanındaki extension klasörünün içinden chrome’u seç.
+4. Eklentide yakalamayı açık bırak. Desteklenen dosyalarda uygulamanın
+   URL ekle penceresi açılır. Kontrol edip onayla.
+
+Bağlantı kurulamazsa Chrome indirmeye devam eder. Önceki bir paketten
+normal dosya eklentisi kullandıysan yukarıdaki yeni klasöre geç.
+
+YOUTUBE VİDEOLARI • 0.12.10
+
+Video eklentisi ayrı çalışır. Normal dosya eklentisini kurman gerekmez.
+VIDEO-KUR.cmd dosyasına çift tıkla ve alttaki yönergeleri izle.
+Bu eklenti videoyu doğrudan Chrome’un İndirilenler klasörüne kaydeder.
+
+Windows bir bileşeni engellerse güvenlik ayarlarını kapatma.

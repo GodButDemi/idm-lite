@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const event=()=>({listeners:[],addListener(fn){this.listeners.push(fn);},fire(...args){for(const f of this.listeners) f(...args);}});
+const runtime={id:"abc",getURL:p=>"chrome-extension://abc/"+p,onMessage:event()};
+const sent=[],ports=[],tabs=[],downloads=[],menus=[];
+const id="HY_utC-hrjI";
+const tick=()=>new Promise(r=>setImmediate(r));
+runtime.connectNative=name=>{
+  assert.equal(name,"com.idmlite.video.portable");
+  const port={postMessage:m=>sent.push(m),onMessage:event(),onDisconnect:event(),disconnect(){}};
+  ports.push(port);
+  return port;
+};
+globalThis.chrome={runtime,
+  action:{onClicked:event(),setBadgeText:async()=>{},setBadgeBackgroundColor:async()=>{},
+    setPopup:async x=>menus.push(x.popup),openPopup:async()=>menus.push("opened")},
+  downloads:{onChanged:event(),download:async m=>{downloads.push(m);return 21;},
+    search:async()=>[{state:"complete",fileSize:111,byExtensionId:runtime.id}]},
+  tabs:{onRemoved:event(),create:async({url})=>{tabs.push(url);return {id:tabs.length};},update:async()=>{}}
+};
+globalThis.fetch=async (url,options)=>{
+  assert.equal(url,"https://www.youtube.com/watch?v="+id);
+  assert.equal(options.credentials,"omit");
+  return {ok:true,text:async()=>"var ytInitialPlayerResponse = "+JSON.stringify({
+    videoDetails:{videoId:id,title:"Fixture"},playabilityStatus:{status:"OK"},
+    microformat:{playerMicroformatRenderer:{}},streamingData:{adaptiveFormats:[{height:360},{height:1080}]}
+  })+";"};
+};
+await import("../chrome/worker.mjs");
+const current={id:5,url:"https://www.youtube.com/watch?v="+id+"&list=unused&some=private"};
+function status() {
+  let out;
+  runtime.onMessage.fire({type:"status",key:tabs.at(-1).split("#")[1]},
+    {id:runtime.id,url:tabs.at(-1),frameId:0,tab:{id:tabs.length}},r=>out=r);
+  return out;
+}
+test("toolbar opens only the panel on unrelated pages and incognito tabs",async()=>{
+  for(const tab of [{...current,incognito:true},{...current,url:"https://notyoutube.com/watch?v="+id}]){
+    chrome.action.onClicked.fire(tab);await tick();
+    assert.deepEqual(menus.splice(0),["popup.html","opened",""]);
+  }
+  assert.equal(sent.length,0);
+});
+test("ordinary page messages cannot start the host",async()=>{
+  runtime.onMessage.fire({type:"best",id},{id:runtime.id,url:current.url,frameId:0,tab:current},()=>{});
+  await tick();
+  assert.equal(sent.length,0);
+});
+test("single toolbar click selects highest resolution, deduplicates, saves verified audio and video",async()=>{
+  chrome.action.onClicked.fire(current);
+  chrome.action.onClicked.fire(current);
+  await tick();
+  assert.deepEqual(sent,[{id,height:1080}]);
+  assert.equal(tabs.length,1);
+  assert.equal(status().state,"running");
+  const reply={state:"ready",port:34058,token:"a".repeat(64),sha256:"f".repeat(64),title:"File",
+    ext:"mp4",height:1080,width:1920,audio:"aac",channels:2,bytes:111};
+  ports[0].onMessage.fire(reply);
+  ports[0].onMessage.fire(reply);
+  await tick();
+  assert.equal(downloads.length,1);
+  assert.deepEqual(downloads[0],{url:"http://127.0.0.1:34058/"+reply.token,filename:"idmLite - File.mp4",conflictAction:"uniquify",saveAs:false});
+  assert.equal(status().state,"complete");
+  assert.equal(status().token,undefined);
+});
+test("failed native startup has visible recovery, rejects wrong resolution, does not start a Chrome download",async()=>{
+  chrome.action.onClicked.fire(current);await tick();
+  ports.at(-1).onDisconnect.fire();
+  assert.match(status().message,/VIDEO-KUR\.cmd/);
+  chrome.action.onClicked.fire(current);await tick();
+  ports.at(-1).onMessage.fire({state:"ready",port:30000,token:"a".repeat(64),sha256:"f".repeat(64),
+      ext:"mp4",height:720,channels:2,audio:"aac",bytes:111});
+  assert.equal(status().state,"error");
+  assert.equal(downloads.length,1);
+});

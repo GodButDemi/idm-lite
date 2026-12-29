@@ -1,14 +1,18 @@
 # idmLite
 
-**[Windows için indir (0.11.0 ZIP)](https://godbutdemi.github.io/idm-lite/idmLite.zip)** · [Nasıl kullanılır?](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt)
+**[Windows paketini indir (123 MB)](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.12.10)** · **[Yalnız Chrome video yardımcısı (16 MB)](https://godbutdemi.github.io/idm-lite/idmLite-Video.zip)** · [Kullanım](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt)
 
-Hesap açmanız gerekmez. İndirdiğiniz ZIP’e sağ tıklayıp **Tümünü ayıkla** seçeneğine basın. Açılan klasörde **idmLite.exe** dosyasına çift tıklayın. Eklenti isteğe bağlıdır.
+Windows 10/11 x64 için çok bağlantılı indirme yöneticisi. Hesap, abonelik veya yönetici yetkisi gerekmez. ZIP’e sağ tıklayıp **Tümünü ayıkla** seçeneğini kullanın.
 
-Windows 10 ve 11 x64 için çok bağlantılı HTTP/HTTPS indirme yöneticisi. Bir bağlantı yapıştırabilir, birden fazla dosyayı sıraya alabilir ve sunucu destekliyorsa kaldığınız yerden devam edebilirsiniz. Hesap, abonelik, yönetici yetkisi ve ayrıca .NET kurulumu gerekmez.
+| İstediğiniz işlem | İlk adım | Sonuç |
+| --- | --- | --- |
+| Dosya indirmek | Tam pakette **idmLite.exe** dosyasını açıp **URL ekle** seçin. | Masaüstünde kuyruk, duraklatma ve sunucu destekliyorsa devam etme |
+| Normal Chrome indirmesini uygulamaya aktarmak | **Araçlar → Tarayıcı eklentisini kur** ile masaüstü eklentisini hazırlayın. Chrome’a ZIP’teki `extension\chrome` klasörünü yükleyin. | Yakalama açıkken desteklenen dosyalar için **URL ekle** açılır. Onayınızı bekler. |
+| YouTube videosunu sesli kaydetmek | **VIDEO-KUR.cmd** dosyasına çift tıklayın. Ardından Chrome’a kurulumun gösterdiği `%LOCALAPPDATA%\idmLiteVideo\chrome` klasörünü yükleyin. | Video sekmesinde araç çubuğundaki idmLite simgesine tek tıkla Chrome İndirilenler’e kaydedilir. |
 
-**Kişisel kullanım için yapıldı, garanti verilmez.** İmzasız Windows ZIP’i 0.11.0 sürümündedir. Depodaki Windows kaynak kodu 0.12.1’e ulaştı. 0.12.0 ile eklenen video araçları yukarıdaki ZIP’te yoktur. [Windows doğrulaması ve Smart App Control engeli](docs/WINDOWS-0.12.md)
+**Chrome’a klasör yükleme** için `chrome://extensions` sayfasında **Geliştirici modu → Paketlenmemiş öğe yükle** yolunu kullanın. Video yardımcısı ilk kurulumda yaklaşık 109 MB indirir. Python, yt-dlp ve FFmpeg’i ayrıca kurmanız gerekmez. İki eklenti bağımsızdır. Yalnızca indirme hakkınız olan içerikleri kaydedin.
 
-**[Bağımsız Chrome ve Edge eklentisi 0.12.6](extension/browser-mode/README.md)** ayrı yüklenen deneysel bir sürümdür. Son Chrome denemesinde kalite ve ses seçenekleri bulundu. YouTube medya sunucusu HTTP 403 yanıtı verdiği için dosya kaydedilemedi. [Deneme raporu](docs/TARAYICI-0.12.6.md)
+**Kişisel kullanım için yapıldı, garanti verilmez.** Windows paketi 0.11.0 masaüstü uygulamasını ve [0.12.10 video eklentisini](extension/browser-mode/README.md) içerir. Masaüstü kaynak kodu 0.12.1 sürümündedir. Aşağıda anlatılan daha yeni masaüstü araçları, site başına çerez paylaşımı ve güncelleme işlevleri 0.11.0 paketinde olmayabilir. [Temiz ZIP testi](extension/browser-mode/TEST-0.12.10.md) · [Windows sınırları](docs/WINDOWS-0.12.md)
 
 **[Neler yaptık, neler kaldı?](docs/PROJE-DURUMU.md)** · **[Tam proje ağacı](docs/PROJE-AGACI.md)** · [Sürüm geçmişi](CHANGELOG.md) · [Bilinen sınırlar](#bilinen-sınırlar) · [Hata bildirimi](#hata-bildirimi-ve-günlükler)
 

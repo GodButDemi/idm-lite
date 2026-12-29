@@ -11,12 +11,21 @@
  <input id="url" type="url" aria-label="YouTube bağlantısı" autocomplete="off" placeholder="YouTube bağlantısını yapıştır">
  <button class="secondary" id="find" type="submit">Bul</button>
 </form>
+<div id="sessionChoice">
+ <button class="plain" id="sessionFind" type="button">YouTube oturumuyla bul</button>
+ <small>Bu video için Chrome, YouTube ve izinli medya sunucularına kendi çerezlerini gönderir.</small>
+</div>
 <div class="toolbar"><h2 id="heading">Bu sekmedeki video</h2><button class="plain" id="refresh">Yenile</button></div>
 <section id="video" hidden>
  <small id="source"></small><h3 dir="auto" id="title"></h3>
  <p id="origin"></p>
  <select id="quality" aria-label="Kalite ve kaynak"></select>
  <label id="consent"><input type="checkbox" id="rights">Bu içeriği indirme hakkım var.</label>
+ <div id="helper" hidden>
+   <button id="localBest" type="button" disabled>En yüksek kalitede indir</button>
+   <small>Yardımcı otomatik açılır. Chrome oturumu paylaşılmaz.</small>
+   <button id="manual" type="button" class="plain" disabled>Elle başlatılan yardımcıyı kullan</button>
+ </div>
  <button class="primary" id="download" disabled>İndir</button>
 </section>
 <p id="notice" role="status" aria-live="polite">Video aranıyor…</p>
