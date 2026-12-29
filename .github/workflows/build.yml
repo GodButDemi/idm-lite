@@ -40,6 +40,10 @@ jobs:
       - run: ./scripts/test-windows.ps1 -Configuration Release
       - name: Build unsigned portable ZIP only
         run: ./scripts/package-portable.ps1
+      - name: Download through the manual URL dialog with and without the browser module
+        run: |
+          ./scripts/test-manual-portable.ps1
+          ./scripts/test-manual-portable.ps1 -WithoutBrowser
       - run: ./scripts/test-portable.ps1 -RequireManifest
       - run: ./scripts/test-native-host.ps1
       - name: Collect Windows verification evidence
@@ -52,6 +56,7 @@ jobs:
             TestResults/*.trx
             TestResults/*.log
             TestResults/idmLite-preview.png
+            TestResults/manual-*.png
           if-no-files-found: warn
           retention-days: 14
 
@@ -89,7 +94,10 @@ jobs:
           if ((Get-FileHash -LiteralPath (Join-Path $dest.FullName $zip[0].name)).Hash -ne $env:EXPECTED_HASH) { throw 'Draft ZIP hash mismatch.' }
       - name: Launch the extracted draft on Windows
         shell: pwsh
-        run: ./scripts/test-portable.ps1 -ArchiveOnly
+        run: |
+          ./scripts/test-manual-portable.ps1
+          ./scripts/test-manual-portable.ps1 -WithoutBrowser
+          ./scripts/test-portable.ps1 -ArchiveOnly
       - name: Save verification report and WPF rendering
         if: always()
         uses: actions/upload-artifact@v7
@@ -97,6 +105,8 @@ jobs:
           name: draft-checks
           path: |
             TestResults/windows-portable.json
+            TestResults/manual-*.json
+            TestResults/manual-*.png
             TestResults/*.log
             TestResults/idmLite-preview.png
           if-no-files-found: warn

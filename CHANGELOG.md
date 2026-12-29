@@ -21,6 +21,8 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenini ve [
 
 ### Changed
 
+- Tarayıcı bileşeni yüklenemediğinde ana pencere ve manuel URL ile indirme çalışmaya devam eder. Taşınabilir ZIP testi, eklenti dosyası olan ve olmayan iki ayrı klasörde gerçek bir dosya indirir.
+
 - Yerel araç tek dosyalı, .NET çalışma zamanını içeren win-x64 EXE olarak dağıtılır. V1 eklentileri ve kayıtları yeni sürümle birlikte güncellenmelidir.
 - Windows dağıtımında çalışma zamanı dosyaları EXE yanında taşınır. Tek dosyalı çıktı karşılaştırma amacıyla üretilebilir.
 - Dağıtım yalnız imzasız taşınabilir ZIP olarak hazırlanır. Windows iş akışı test sonuçlarını, temiz klasöre açılan paketi ve pencere görüntüsünü denetler. Otomatik yayın yoktur.

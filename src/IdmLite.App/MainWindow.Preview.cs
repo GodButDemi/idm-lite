@@ -49,15 +49,20 @@ public partial class MainWindow
         SpeedText.Text = Speed(_items.Sum(row => row.Item.BytesPerSecond));
         CountText.Text = string.Format(Text("TxtActiveCount"), 2) + "    ·    " +
             string.Format(Text("TxtQueuedCount"), 1);
+        await SaveWindowImageAsync("idmLite-preview.png");
+        if (OptionalBrowser.Available) await CheckSetupAsync(savePreview: true);
+        await CheckTransferAsync(savePreview: true);
+    }
+
+    private async Task SaveWindowImageAsync(string path)
+    {
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         var view = (FrameworkElement)Content;
         var bitmap = new RenderTargetBitmap((int)view.ActualWidth, (int)view.ActualHeight, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(view);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var file = new FileStream("idmLite-preview.png", FileMode.CreateNew);
+        using var file = new FileStream(path, FileMode.CreateNew);
         encoder.Save(file);
-        await CheckSetupAsync(savePreview: true);
-        await CheckTransferAsync(savePreview: true);
     }
 }

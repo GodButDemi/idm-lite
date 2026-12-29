@@ -12,8 +12,8 @@ Windows 10/11 x64 için kişisel kullanım sürümü. Garanti verilmez. Kurucu y
 
 - Kuyruk, çok bağlantılı indirme, duraklatma, sunucu destekliyorsa sürdürme, hız sınırı, geçmiş ve SHA-256 denetimi kullanılabilir. Bağlantı ayrıntıları için bir kayda çift tıklayın.
 - Chrome, Edge ve Firefox bağlantısı yerel yardımcıya bağlıdır. Başlatılamazsa eklenti uyarır ve otomatik indirme tarayıcıda kalır. Ana uygulama açıkken manuel URL ekleyebilirsiniz. Oturum gerektiren sitelerde çerez gerekirse elle girilir.
-- **Smart App Control** imzasız uygulamayı veya yardımcısını engelleyebilir. Ana uygulama engellenirse pencere açılmaz. Yalnızca yardımcı engellenirse eklenti çalışmaz. Güvenlik ayarlarını kapatmayın.
-- SAC açık yerel Windows makinesinde imzasız bileşenler nedeniyle xUnit testlerinin tamamı çalıştırılamadı. Yerel denemede `0x800711C7` hatası görüldü. Başka bir Windows ortamındaki başarı bu engeli ortadan kaldırmaz.
+- **Tarayıcı eklentisi zorunlu değildir.** Windows yalnızca `IdmLite.Browser.dll` dosyasını engellerse veya dosya eksikse ana pencere açılır. Tarayıcıda dosyanın bağlantı adresini kopyalayıp **URL ekle** ile yapıştırın. İndirme bitince satırı seçip **Klasörü aç** düğmesine basın.
+- **Smart App Control** ana uygulama veya zorunlu bir bileşeni engellerse pencere açılmaz. Güvenlik ayarlarını kapatmayın. İmzasız Windows test bileşenleri de engellenebilir.
 - Gerçek tarayıcılarda bütün yakalama senaryoları bu pakette doğrulanmadı. Firefox eklentisi geçici yüklenir.
 
 Hata bildirirken **Yardım → Hakkında** bölümündeki sürüm ve commit bilgisini, Windows sürümünü ve hata metnini ekleyin. Günlükler `%APPDATA%\idmLite\logs` klasöründedir. Özel URL veya çerez göndermeyin.

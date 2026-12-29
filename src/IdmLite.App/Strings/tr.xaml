@@ -45,6 +45,9 @@
     <sys:String x:Key="StatusFailed">Başarısız</sys:String>
     <sys:String x:Key="StatusCancelled">İptal edildi</sys:String>
     <sys:String x:Key="TxtAdd">URL ekle</sys:String>
+    <sys:String x:Key="TxtBrowserBlocked">Windows tarayıcı eklentisini engelledi. İndirmek için “URL ekle”ye tıklayıp bağlantıyı yapıştırın.</sys:String>
+    <sys:String x:Key="TxtBrowserMissing">Tarayıcı eklentisinin bir dosyası eksik. İndirmek için “URL ekle”ye tıklayıp bağlantıyı yapıştırın.</sys:String>
+    <sys:String x:Key="TxtBrowserUnavailable">Tarayıcı eklentisi kullanılamıyor. İndirmek için “URL ekle”ye tıklayıp bağlantıyı yapıştırın.</sys:String>
     <sys:String x:Key="TxtPause">Duraklat</sys:String>
     <sys:String x:Key="TxtResume">Devam et</sys:String>
     <sys:String x:Key="TxtStartNow">Şimdi başlat</sys:String>

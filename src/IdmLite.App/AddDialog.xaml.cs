@@ -4,7 +4,6 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 using IdmLite.Core;
-using IdmLite.Browser;
 
 namespace IdmLite.App;
 
@@ -13,7 +12,10 @@ public partial class AddDialog : Window
     public List<DownloadRequest> Requests { get; } = [];
     private readonly bool _fromBrowser;
 
-    internal AddDialog(Window parent, AppSettings settings, BrowserMessage message)
+    internal sealed record Suggestion(string? Url, string? FinalUrl, string? SuggestedFilename,
+        string? ContentType, long? TotalBytes, string? Referrer, string? UserAgent, string? CookieHeader);
+
+    internal AddDialog(Window parent, AppSettings settings, Suggestion message)
         : this(parent, settings, string.IsNullOrEmpty(message.FinalUrl) ? message.Url : message.FinalUrl)
     {
         _fromBrowser = true;

@@ -13,9 +13,15 @@ namespace IdmLite.App;
 
 public partial class MainWindow
 {
-    private OnboardingState? _onboarding;
-    private OnboardingState Onboarding => _onboarding ??= new OnboardingState(AboutDialog.AppVersion,
-        _settings.OnboardingShownVersion, _settings.OnboardingPingVersion, _settings.HideOnboarding);
+    // Instantiate only when the optional protocol assembly is available.
+    private sealed class BrowserGuide(IdmLite.Core.AppSettings settings)
+    {
+        internal OnboardingState State { get; } = new(AboutDialog.AppVersion,
+            settings.OnboardingShownVersion, settings.OnboardingPingVersion, settings.HideOnboarding);
+    }
+
+    private BrowserGuide? _guide;
+    private OnboardingState Onboarding => (_guide ??= new BrowserGuide(_settings)).State;
     private BrowserSetupDialog? _setup;
     private Task _registrationTask = Task.CompletedTask;
     private bool _changingRegistration, _registered, _openFolderPending;
@@ -31,6 +37,16 @@ public partial class MainWindow
     private void OnSetup(object sender, RoutedEventArgs e) => RequestBrowserSetup();
 
     internal void RequestBrowserSetup()
+    {
+        if (!OptionalBrowser.Available)
+        {
+            MessageBox.Show(this, BrowserNotice.Text, Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        OpenBrowserGuide();
+    }
+
+    private void OpenBrowserGuide()
     {
         Onboarding.Request();
         UpdateOnboarding(_manager.GetAll().Any(Active));
@@ -125,6 +141,7 @@ public partial class MainWindow
 
     private async void OnInstallExtension(object sender, RoutedEventArgs e)
     {
+        if (!OptionalBrowser.Available) return;
         RequestBrowserSetup();
         await ChangeRegistrationAsync(install: true);
     }
@@ -151,17 +168,20 @@ public partial class MainWindow
             if (_stopping) return;
             _openFolderPending = install;
             if (install) UpdateOnboarding(_manager.GetAll().Any(Active));
-            else Onboarding.Unregistered();
+            else if (OptionalBrowser.Available) ResetOnboarding();
         }
         catch (Exception ex) { if (!_stopping) ShowError(ex); }
         finally
         {
             _changingRegistration = false;
-            InstallExtension.IsEnabled = UninstallExtension.IsEnabled = true;
+            InstallExtension.IsEnabled = OptionalBrowser.Available;
+            UninstallExtension.IsEnabled = true;
             if (_setup != null) _setup.InstallButton.IsEnabled = true;
-            if (!_stopping) RefreshBrowserStatus(force: true);
+            if (!_stopping && OptionalBrowser.Available) RefreshBrowserStatus(force: true);
         }
     }
+
+    private void ResetOnboarding() => Onboarding.Unregistered();
 
     // Exercise the real window with synthetic state only. Do not register a host or save user settings.
     private async Task CheckSetupAsync(bool savePreview = false)

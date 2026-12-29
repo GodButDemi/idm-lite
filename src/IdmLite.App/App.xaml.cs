@@ -4,7 +4,6 @@ using System.Threading;
 using System.Windows;
 using Microsoft.Win32;
 using IdmLite.Core;
-using IdmLite.Browser;
 
 namespace IdmLite.App;
 
@@ -36,7 +35,8 @@ public partial class App : Application
         bool smoke = Array.Exists(e.Args, arg => arg == "--smoke-test");
         bool preview = Array.Exists(e.Args, arg => arg == "--screenshot");
         bool bridgeTest = e.Args is ["--browser-smoke-test"];
-        smoke |= preview || bridgeTest;
+        bool manualTest = e.Args is ["--manual-smoke-test"];
+        smoke |= preview || bridgeTest || manualTest;
         bool openSetup = e.Args is ["--browser-setup", "idmlite://setup" or "idmlite://setup/"];
         try
         {
@@ -57,8 +57,7 @@ public partial class App : Application
                 if (!_ownsMutex)
                 {
                     if (bridgeTest) throw new InvalidOperationException("Close idmLite before the bridge test.");
-                    if (!await PipeClient.SendAsync(global::IdmLite.App.MainWindow.WindowPipe, new BrowserMessage
-                        { Type = "ping", OpenSetup = openSetup }))
+                    if (!OptionalBrowser.Available || !await OptionalBrowser.ActivateAsync(openSetup))
                         MessageBox.Show(Presentation.Text("TxtAlreadyOpen"), "idmLite");
                     Shutdown();
                     return;
@@ -72,7 +71,8 @@ public partial class App : Application
             {
                 try
                 {
-                    if (preview) await window.SavePreviewAsync();
+                    if (manualTest) await window.CheckManualDownloadAsync();
+                    else if (preview) await window.SavePreviewAsync();
                     else if (bridgeTest) await window.CheckInstalledHostAsync();
                     else await window.SmokeTestAsync();
                 }
@@ -85,7 +85,7 @@ public partial class App : Application
                 return;
             }
             window.Show();
-            window.StartBrowserServers();
+            if (OptionalBrowser.Available) window.StartBrowserServers();
             if (openSetup) window.RequestBrowserSetup();
         }
         catch (Exception ex)

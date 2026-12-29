@@ -45,6 +45,9 @@
     <sys:String x:Key="StatusFailed">Failed</sys:String>
     <sys:String x:Key="StatusCancelled">Cancelled</sys:String>
     <sys:String x:Key="TxtAdd">Add URL</sys:String>
+    <sys:String x:Key="TxtBrowserBlocked">Windows blocked the browser extension. Click “Add URL” and paste your link to download.</sys:String>
+    <sys:String x:Key="TxtBrowserMissing">A browser extension file is missing. Click “Add URL” and paste your link to download.</sys:String>
+    <sys:String x:Key="TxtBrowserUnavailable">The browser extension is unavailable. Click “Add URL” and paste your link to download.</sys:String>
     <sys:String x:Key="TxtPause">Pause</sys:String>
     <sys:String x:Key="TxtResume">Resume</sys:String>
     <sys:String x:Key="TxtStartNow">Start now</sys:String>

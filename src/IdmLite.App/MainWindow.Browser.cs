@@ -9,24 +9,24 @@ namespace IdmLite.App;
 public partial class MainWindow
 {
     // Opening another copy of the desktop app must never count as a browser heartbeat.
-    internal const string WindowPipe = BrowserProtocol.PipeName + ".window";
-    private PipeServer? _browserServer, _windowServer;
+    private IAsyncDisposable? _browserServer, _windowServer;
     private BrowserTransfers? _browserTransfers;
 
     internal void StartBrowserServers()
     {
-        _windowServer = new PipeServer(WindowPipe, message => Dispatcher.InvokeAsync(() =>
-        {
-            if (_stopping || message.Type != "ping") return false;
-            Restore();
-            if (message.OpenSetup) RequestBrowserSetup();
-            return true;
-        }).Task);
-        _windowServer.Start();
         // The optional bridge must not close the main window if its configuration
         // cannot be loaded. The independent single-instance pipe remains available.
         try
         {
+            var activation = new PipeServer(OptionalBrowser.WindowPipe, message => Dispatcher.InvokeAsync(() =>
+            {
+                if (_stopping || message.Type != "ping") return false;
+                Restore();
+                if (message.OpenSetup) RequestBrowserSetup();
+                return true;
+            }).Task);
+            activation.Start();
+            _windowServer = activation;
             _browserTransfers = new BrowserTransfers(_manager);
             var bridge = new PipeServer(BrowserProtocol.PipeName, DispatchBrowserMessage,
                 BrowserRegistration.InstalledHostPath, BrowserInstall.ShippedHostPath);
@@ -59,7 +59,9 @@ public partial class MainWindow
                 OwnedWindows.OfType<AddDialog>().Count() >= 8) return false;
 
             if (!_smoke) Restore();
-            var dialog = new AddDialog(this, _settings, message);
+            var dialog = new AddDialog(this, _settings, new AddDialog.Suggestion(message.Url, message.FinalUrl,
+                message.SuggestedFilename, message.ContentType, message.TotalBytes, message.Referrer,
+                message.UserAgent, message.CookieHeader));
             if (_smoke)
             {
                 dialog.Opacity = 0;

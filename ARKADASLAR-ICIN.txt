@@ -1,14 +1,16 @@
-idmLite 0.11.0 • Windows 10/11 x64 • İmzasız
+idmLite • Windows 10/11 için • Kurulum gerekmez
 
-1. ZIP'e sağ tıkla, “Tümünü ayıkla”yı seç. Yazabildiğin boş bir klasör kullan.
-2. Klasördeki idmLite.exe'yi çalıştır. Diğer dosyaları silme veya ayırma.
-3. “URL ekle” ile bağlantıyı yapıştır. İndirmelerin Downloads klasörüne gider.
-4. İstersen Araçlar > Tarayıcı eklentisini kur'u seç. Chrome veya Edge'de
-   Uzantılar > Geliştirici modu > Paketlenmemiş öğe yükle ile extension\chrome
-   klasörünü seç. Sonra klasörü taşıma.
+1. Gönderdiğim ZIP dosyasına sağ tıkla ve “Tümünü ayıkla”yı seç.
+2. Açılan klasörde idmLite.exe’ye çift tıkla. Diğer dosyaları silme.
+   “Eklenti kurulumu” açılırsa kapatabilirsin.
+3. İndireceğin dosyanın bağlantısına sağ tıkla ve bağlantı adresini kopyala.
+4. idmLite’ta sol üstteki “URL ekle”ye bas. Bağlantıyı yapıştır (Ctrl+V).
+   Açılan pencerede tekrar “URL ekle”ye bas.
+5. “Tamamlandı” yazınca dosyayı seç ve “Klasörü aç”a bas.
 
-Smart App Control uygulamayı veya eklenti yardımcısını engelleyebilir.
-Güvenliği kapatma. Uygulama açılıyorsa eklentisiz “URL ekle”yi kullan.
+Eklenti olmadan da bu adımlar çalışır. İstersen daha sonra Araçlar menüsünden
+“Tarayıcı eklentisini kur”u seçip rehberi izleyebilirsin.
 
-Takılırsan Hakkında'daki sürüm ve commit'i, Windows sürümünü, hangi adımda
-ne olduğunu ve hata metnini yaz. Çerez, şifre veya özel bağlantı gönderme.
+Program imzasız. Windows açılmasına izin vermezse güvenliği kapatma.
+Bana hangi adımda takıldığını ve uyarının ekran görüntüsünü gönder.
+Özel bağlantıları ve kişisel bilgilerini gizle.

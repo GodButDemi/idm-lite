@@ -50,6 +50,17 @@ public partial class MainWindow : FluentWindow
         _log.Write(FeedbackEvent.Started);
         InitializeComponent();
         ShowSmartAppControlBanner(App.SmartAppControlEnabled);
+        if (!OptionalBrowser.Available)
+        {
+            InstallExtension.IsEnabled = false;
+            BrowserNotice.SetResourceReference(TextBlock.TextProperty, OptionalBrowser.Status switch
+            {
+                BrowserAvailability.PolicyBlocked => "TxtBrowserBlocked",
+                BrowserAvailability.Missing => "TxtBrowserMissing",
+                _ => "TxtBrowserUnavailable"
+            });
+            BrowserNotice.Visibility = Visibility.Visible;
+        }
         Width = Math.Min(Width, SystemParameters.WorkArea.Width * .96);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height * .95);
         _visible = CollectionViewSource.GetDefaultView(_items);
@@ -215,7 +226,7 @@ public partial class MainWindow : FluentWindow
         SpeedText.Text = Speed(all.Sum(x => x.BytesPerSecond));
         CountText.Text = string.Format(Text("TxtActiveCount"), all.Count(Active)) + "    ·    " +
             string.Format(Text("TxtQueuedCount"), all.Count(x => x.Status == DownloadStatus.Queued));
-        UpdateOnboarding(all.Any(Active));
+        if (OptionalBrowser.Available) UpdateOnboarding(all.Any(Active));
     }
 
     private void UpdateSelection()

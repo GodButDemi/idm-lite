@@ -13,7 +13,10 @@ Windows 10 ve 11 x64 için çok bağlantılı HTTP/HTTPS indirme yöneticisi. Bi
 1. Size iletilen `idmLite-0.11.0-win-x64-portable.zip` dosyasını [doğrulayın](#sha-256-doğrulaması). GitHub’daki **Code → Download ZIP** kaynak kodu indirir. Taslak sürümün dosyaları herkese açık değildir.
 2. ZIP’e sağ tıklayıp **Tümünü ayıkla** seçeneğini kullanın. Yazabildiğiniz boş ve kalıcı bir klasör seçin. Dosyaları arşivin içinden çalıştırmayın.
 3. **idmLite.exe** dosyasını açın. DLL’leri ve diğer klasörleri yanında bırakın. Kısa rehber `ARKADASLAR-ICIN.txt` dosyasındadır.
-4. İsterseniz eklenti rehberini kapatın. **URL ekle** ile bağlantıyı yapıştırın. İlk indirmeler programın yanındaki `Downloads` klasörüne gider.
+4. Eklenti rehberi açılırsa kapatabilirsiniz. Tarayıcıda indirmek istediğiniz **dosya bağlantısına** sağ tıklayın ve bağlantı adresini kopyalayın.
+5. idmLite’ta **URL ekle** düğmesine basın, bağlantıyı `Ctrl+V` ile yapıştırın ve açılan pencerede tekrar **URL ekle** düğmesine basın. **Tamamlandı** yazınca satırı seçip **Klasörü aç** düğmesine basın. İlk indirmeler programın yanındaki `Downloads` klasörüne gider.
+
+**Eklenti isteğe bağlıdır.** Üstte tarayıcı eklentisinin engellendiğini veya eksik olduğunu görürseniz aynı adımlarla dosya indirebilirsiniz. [Kısa kullanım rehberini paylaşın](ARKADASLAR-ICIN.txt).
 
 Güncellerken açık işleri bitirin, varsa [eklentiyi kaldırın](#eklentiyi-kaldırma-ve-güncelleme) ve programdan çıkın. Yeni ZIP’i başka bir klasöre ayıklayın. Eski klasörü silmeden önce indirmelerinizi ve ihtiyacınız olan ayarları yedekleyin. Klasörü silmek içindeki indirmeleri de siler.
 
@@ -207,11 +210,15 @@ Temiz bir çalışma dizininde, Release derlemesinden sonra aşağıdaki komutla
 ```powershell
 ./scripts/test-windows.ps1 -Configuration Release
 ./scripts/package-portable.ps1
+./scripts/test-manual-portable.ps1
+./scripts/test-manual-portable.ps1 -WithoutBrowser
 ./scripts/test-portable.ps1 -RequireManifest
 ./scripts/test-native-host.ps1
 ```
 
 `test-portable.ps1` ZIP’i her seferinde yeni klasöre açar, özetleri karşılaştırır, WPF penceresini ve tarayıcı bağlantısını ayrı ayrı sınar. Sonuçlar `TestResults/windows-portable.json` dosyasına, oluşturulabildiyse örnek verili pencere görüntüsü `TestResults/idmLite-preview.png` dosyasına kaydedilir. CI sürüm yayımlamaz ve etiket oluşturmaz.
+
+`test-manual-portable.ps1` önce ZIP’i ve içindeki dosyaları doğrular. Yerel bir HTTP sunucusundan gerçek **URL ekle** penceresiyle 128 KiB indirir, dosyanın tamamını ve SHA-256 özetini karşılaştırır. `-WithoutBrowser` seçeneği yalnızca yeni test kopyasından eklenti DLL’sini ayırır. Windows güvenlik ilkeleri değişmez. Sonuçlar ve ekran görüntüleri `TestResults/manual-full.*` ve `TestResults/manual-without-browser.*` dosyalarındadır. Eksik dosya testi gerçek bir SAC engelini kanıtlamaz.
 
 ## Kararlar
 
@@ -226,8 +233,8 @@ Temiz bir çalışma dizininde, Release derlemesinden sonra aşağıdaki komutla
 
 ## Bilinen sınırlar
 
-- **SAC açıkken** bu imzasız sürümde eklentinin çalışacağına güvenmeyin. Yardımcı engellenirse eklenti çalışmaz. Ana uygulama açılabildiği sürece manuel indirme kullanılabilir.
-- Bu bilgisayarda imzasız bileşenler engellendiği için Windows xUnit paketinin tamamı koşulamıyor. Diğer Windows ortamlarının sonuçları yerel SAC doğrulaması sayılmaz.
+- Windows yalnızca `IdmLite.Browser.dll` dosyasını engellerse veya dosya eksikse otomatik yakalama, eklenti rehberi ve kurulum devre dışı kalır. Ana pencere **URL ekle** ile indirmeye devam eder. Başka bir kopya açmaya çalışırsanız bildirim alanından mevcut pencereye geçmeniz gerekebilir.
+- **Smart App Control** ana programı veya zorunlu bir bileşeni engellerse program açılamaz. Bu durumda güvenlik ayarlarını değiştirmeyin. İmzasız test bileşenleri de engellenirse Windows xUnit testleri çalışamayabilir.
 - Giriş gerektiren sitelerde **URL ekle → İstek başlıkları** bölümünden çerezi elle girebilirsiniz. Çerezler hesap erişimi sağlayabilir. Yalnızca güvendiğiniz doğru hedefle kullanın. Bazı siteler yine 403 döndürebilir.
 - Zamanlayıcı uygulama açıkken çalışır. Bilgisayarı uyandırmaz. Aralık veya boyut bilgisi sunmayan kaynaklarda kesinti sonrası indirme baştan başlayabilir.
 - Birleştirme sırasında dosya boyutunun yaklaşık iki katı boş alan gerekebilir. Devam eden işlerin mutlak hedef yolları taşınabilir dizin değiştiğinde otomatik olarak güncellenmez.

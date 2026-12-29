@@ -75,7 +75,8 @@
                 <ui:ImageIcon Source="/Assets/idm.ico" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
-        <Border Grid.Row="1" Name="SmartAppControlBanner" Visibility="Collapsed" Padding="16,4,10,4"
+        <StackPanel Grid.Row="1">
+        <Border Name="SmartAppControlBanner" Visibility="Collapsed" Padding="16,4,10,4"
                 Background="#FFF1B8" BorderBrush="#E2BF59" BorderThickness="0,0,0,1">
             <Border.Resources>
                 <SolidColorBrush x:Key="Hover" Color="#F6DE8D" />
@@ -96,10 +97,14 @@
                            VerticalAlignment="Center" TextWrapping="Wrap" />
             </DockPanel>
         </Border>
+        <TextBlock Name="BrowserNotice" Visibility="Collapsed" TextWrapping="Wrap" Padding="16,8"
+                   Background="{DynamicResource Selected}" Foreground="{DynamicResource Ink}"
+                   AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
         <Border Grid.Row="2" Padding="14,10" Background="{DynamicResource Rail}"
                 BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
             <DockPanel LastChildFill="False">
-                <Button Style="{StaticResource Primary}" Click="OnAdd" ToolTip="Ctrl+N">
+                <Button Name="AddUrlButton" Style="{StaticResource Primary}" Click="OnAdd" ToolTip="Ctrl+N">
                     <StackPanel Orientation="Horizontal">
                         <ui:SymbolIcon Symbol="Add20" Style="{StaticResource ToolbarIcon}" />
                         <TextBlock Text="{DynamicResource TxtAdd}" Style="{StaticResource ToolbarLabel}" />
@@ -201,6 +206,7 @@
                 </Grid.RowDefinitions>
                 <DockPanel Margin="20,15,18,15">
                     <ui:TextBox Name="Search" DockPanel.Dock="Right" Width="230" ToolTip="Ctrl+F"
+                                Background="{DynamicResource Subtle}" Foreground="{DynamicResource Ink}"
                                 Icon="{ui:SymbolIcon Search20}" PlaceholderText="{DynamicResource TxtSearch}"
                                 TextChanged="OnSearch" MaxLength="4096" />
                     <TextBlock Name="Heading" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"

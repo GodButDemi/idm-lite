@@ -7,7 +7,7 @@
     <DockPanel>
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="20,12,22,20">
             <Button Name="CancelButton" Content="{DynamicResource TxtCancel}" IsCancel="True" Style="{StaticResource Secondary}" Margin="0,0,8,0" />
-            <Button Content="{DynamicResource TxtAdd}" Style="{StaticResource Primary}" Click="OnSubmit" IsDefault="True" />
+            <Button Name="SubmitButton" Content="{DynamicResource TxtAdd}" Style="{StaticResource Primary}" Click="OnSubmit" IsDefault="True" />
         </StackPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="22,4,22,5">
@@ -19,6 +19,7 @@
                 </StackPanel>
                 <TextBlock Text="{DynamicResource TxtUrls}" Style="{StaticResource FieldLabel}" />
                 <ui:TextBox Name="Addresses" Height="116" AcceptsReturn="True" TextWrapping="Wrap"
+                            Background="{DynamicResource Subtle}" Foreground="{DynamicResource Ink}"
                             PlaceholderText="{DynamicResource TxtUrlsHint}" VerticalContentAlignment="Top"
                             VerticalScrollBarVisibility="Auto"/>
                 <TextBlock Text="{DynamicResource TxtPerDownload}" Style="{StaticResource FieldLabel}" />
