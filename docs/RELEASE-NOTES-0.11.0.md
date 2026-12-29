@@ -4,8 +4,8 @@ Windows 10/11 x64 için kişisel kullanım sürümü. Garanti verilmez. Kurucu y
 
 ## Nasıl kullanılır?
 
-1. `idmLite-0.11.0-win-x64-portable.zip` dosyasının SHA-256 özetini yanındaki `SHA256SUMS.txt` ile karşılaştırın. [PowerShell komutları](https://github.com/GodButDemi/idm-lite#sha-256-doğrulaması)
-2. Tümünü yazılabilir boş bir klasöre ayıklayın. `ARKADASLAR-ICIN.txt` kısa rehberi içerir. ZIP’in içindeki `SHA256SUMS.txt` ayıklanan dosyaları doğrular.
+1. [Windows için idmLite.zip dosyasını indirin](https://godbutdemi.github.io/idm-lite/idmLite.zip). GitHub hesabı gerekmez. [SHA-256 özetini](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt) kontrol etmek için [PowerShell komutlarını](https://github.com/GodButDemi/idm-lite#sha-256-doğrulaması) kullanabilirsiniz.
+2. Tümünü yazılabilir boş bir klasöre ayıklayın. `Beni Oku.txt` kısa rehberi içerir. ZIP’in içindeki `SHA256SUMS.txt` ayıklanan dosyaları doğrular.
 3. `idmLite.exe` dosyasını açın. **URL ekle** ile bir veya birden fazla HTTP/HTTPS bağlantısı girin. Eklenti isteğe bağlıdır.
 
 ## Çalışan işlevler ve sınırlar

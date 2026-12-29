@@ -1,5 +1,9 @@
 # idmLite
 
+**[Windows için indir (ZIP · 107 MB)](https://godbutdemi.github.io/idm-lite/idmLite.zip)** · [Nasıl kullanılır?](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt)
+
+Hesap açmanız gerekmez. İndirdiğiniz ZIP’e sağ tıklayıp **Tümünü ayıkla** seçeneğine basın. Açılan klasörde **idmLite.exe** dosyasına çift tıklayın. Eklenti isteğe bağlıdır.
+
 **0.11.0 — imzasız taşınabilir ZIP.** Kişisel kullanım için yapıldı, garanti verilmez.
 
 Windows 10 ve 11 x64 için çok bağlantılı HTTP/HTTPS indirme yöneticisi. Bir bağlantı yapıştırabilir, birden fazla dosyayı sıraya alabilir ve sunucu destekliyorsa kaldığınız yerden devam edebilirsiniz. Hesap, abonelik, yönetici yetkisi ve ayrıca .NET kurulumu gerekmez.
@@ -10,22 +14,22 @@ Windows 10 ve 11 x64 için çok bağlantılı HTTP/HTTPS indirme yöneticisi. Bi
 
 ## ZIP’ten başlama
 
-1. Size iletilen `idmLite-0.11.0-win-x64-portable.zip` dosyasını [doğrulayın](#sha-256-doğrulaması). GitHub’daki **Code → Download ZIP** kaynak kodu indirir. Taslak sürümün dosyaları herkese açık değildir.
+1. [idmLite.zip dosyasını indirin](https://godbutdemi.github.io/idm-lite/idmLite.zip) ve [doğrulayın](#sha-256-doğrulaması). GitHub’daki **Code → Download ZIP** seçeneği yalnızca kaynak kodunu indirir.
 2. ZIP’e sağ tıklayıp **Tümünü ayıkla** seçeneğini kullanın. Yazabildiğiniz boş ve kalıcı bir klasör seçin. Dosyaları arşivin içinden çalıştırmayın.
-3. **idmLite.exe** dosyasını açın. DLL’leri ve diğer klasörleri yanında bırakın. Kısa rehber `ARKADASLAR-ICIN.txt` dosyasındadır.
+3. **idmLite.exe** dosyasını açın. Diğer dosyaları ve klasörleri yanında bırakın. İlk kullanım adımları `Beni Oku.txt` dosyasındadır.
 4. Eklenti rehberi açılırsa kapatabilirsiniz. Tarayıcıda indirmek istediğiniz **dosya bağlantısına** sağ tıklayın ve bağlantı adresini kopyalayın.
 5. idmLite’ta **URL ekle** düğmesine basın, bağlantıyı `Ctrl+V` ile yapıştırın ve açılan pencerede tekrar **URL ekle** düğmesine basın. **Tamamlandı** yazınca satırı seçip **Klasörü aç** düğmesine basın. İlk indirmeler programın yanındaki `Downloads` klasörüne gider.
 
-**Eklenti isteğe bağlıdır.** Üstte tarayıcı eklentisinin engellendiğini veya eksik olduğunu görürseniz aynı adımlarla dosya indirebilirsiniz. [Kısa kullanım rehberini paylaşın](ARKADASLAR-ICIN.txt).
+Üstte tarayıcı eklentisinin engellendiğini veya eksik olduğunu görürseniz aynı adımlarla dosya indirebilirsiniz. [Kullanım rehberini açın](https://godbutdemi.github.io/idm-lite/kullanim.txt).
 
 Güncellerken açık işleri bitirin, varsa [eklentiyi kaldırın](#eklentiyi-kaldırma-ve-güncelleme) ve programdan çıkın. Yeni ZIP’i başka bir klasöre ayıklayın. Eski klasörü silmeden önce indirmelerinizi ve ihtiyacınız olan ayarları yedekleyin. Klasörü silmek içindeki indirmeleri de siler.
 
 ## SHA-256 doğrulaması
 
-ZIP ve **yanında** verilen `SHA256SUMS.txt` aynı klasördeyken PowerShell’i orada açın. Beklenen özeti ayrıca gönderen kişiden güvenilir bir kanalla teyit edin.
+ZIP’in yanına [SHA256SUMS.txt](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt) dosyasını indirin. PowerShell’i bu klasörde açın. Beklenen özeti ayrıca gönderen kişiden güvenilir bir kanalla teyit edin.
 
 ```powershell
-$zip = 'idmLite-0.11.0-win-x64-portable.zip'
+$zip = 'idmLite.zip'
 $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
 if ((Get-Content -LiteralPath .\SHA256SUMS.txt -ErrorAction Stop) -notcontains "$hash  $zip") {
     throw 'ZIP doğrulanamadı. Dosyayı çalıştırmayın.'
@@ -217,6 +221,8 @@ Temiz bir çalışma dizininde, Release derlemesinden sonra aşağıdaki komutla
 ```
 
 `test-portable.ps1` ZIP’i her seferinde yeni klasöre açar, özetleri karşılaştırır, WPF penceresini ve tarayıcı bağlantısını ayrı ayrı sınar. Sonuçlar `TestResults/windows-portable.json` dosyasına, oluşturulabildiyse örnek verili pencere görüntüsü `TestResults/idmLite-preview.png` dosyasına kaydedilir. CI sürüm yayımlamaz ve etiket oluşturmaz.
+
+GitHub Pages bağlantısı, doğrulanmış ZIP’i `idmLite.zip` adıyla sunar. Yalnızca depo sahibinin elle başlatabildiği [indirme iş akışı](.github/workflows/download.yml), dosyanın SHA-256 özetini denetler. Dağıtılan paketi değiştirirken dosya kimliğini, beklenen özeti ve [indirme sayfasındaki](docs/download/index.html) sürüm bilgisini birlikte güncelleyin.
 
 `test-manual-portable.ps1` önce ZIP’i ve içindeki dosyaları doğrular. Yerel bir HTTP sunucusundan gerçek **URL ekle** penceresiyle 128 KiB indirir, dosyanın tamamını ve SHA-256 özetini karşılaştırır. `-WithoutBrowser` seçeneği yalnızca yeni test kopyasından eklenti DLL’sini ayırır. Windows güvenlik ilkeleri değişmez. Sonuçlar ve ekran görüntüleri `TestResults/manual-full.*` ve `TestResults/manual-without-browser.*` dosyalarındadır. Eksik dosya testi gerçek bir SAC engelini kanıtlamaz.
 
