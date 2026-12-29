@@ -148,10 +148,30 @@ async function saveExtensions(list) {
   }
 }
 
+async function scanVideos() {
+  get("rescan").disabled = true;
+  try {
+    const videos = await api.tabs.sendMessage(tabId, { action: "videos" });
+    get("videoHeading").textContent = videos.length ?
+      "Bu sekmedeki videolar · " + videos.length : "Video bulunamadı. Oynatıp yenileyin.";
+    get("videos").replaceChildren(...videos.map(videoRow));
+  } catch {
+    get("videoHeading").textContent = "Videolar için sayfayı yeniden yükleyin.";
+    get("videos").replaceChildren();
+  } finally {
+    get("rescan").disabled = false;
+  }
+}
+
 async function init() {
   const [tab] = await api.tabs.query({ active: true, currentWindow: true });
   tabId = tab?.id;
   if (/^https?:\/\//i.test(tab?.url)) hostname = new URL(tab.url).hostname;
+  if (hostname) {
+    get("media").hidden = false;
+    get("rescan").onclick = scanVideos;
+    void scanVideos();
+  }
   get("version").textContent = "v" + api.runtime.getManifest().version;
   const { extensions } = await api.storage.local.get({ extensions: formats.defaults });
   get("extensions").value = extensions.join(", ");

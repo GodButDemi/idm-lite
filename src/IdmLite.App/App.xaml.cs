@@ -38,11 +38,13 @@ public partial class App : Application
         bool manualTest = e.Args is ["--manual-smoke-test"];
         smoke |= preview || bridgeTest || manualTest;
         bool openSetup = e.Args is ["--browser-setup", "idmlite://setup" or "idmlite://setup/"];
+        bool startInTray = e.Args is ["--tray"];
         try
         {
             if (e.Args is ["--uninstall-browser-host"])
             {
                 BrowserRegistration.Uninstall();
+                if (WindowsStartup.Read() == true) WindowsStartup.Write(false);
                 Shutdown();
                 return;
             }
@@ -57,7 +59,7 @@ public partial class App : Application
                 if (!_ownsMutex)
                 {
                     if (bridgeTest) throw new InvalidOperationException("Close idmLite before the bridge test.");
-                    if (!OptionalBrowser.Available || !await OptionalBrowser.ActivateAsync(openSetup))
+                    if (!startInTray && (!OptionalBrowser.Available || !await OptionalBrowser.ActivateAsync(openSetup)))
                         MessageBox.Show(Presentation.Text("TxtAlreadyOpen"), "idmLite");
                     Shutdown();
                     return;
@@ -84,7 +86,7 @@ public partial class App : Application
                 Shutdown();
                 return;
             }
-            window.Show();
+            if (!startInTray) window.Show();
             if (OptionalBrowser.Available) window.StartBrowserServers();
             if (openSetup) window.RequestBrowserSetup();
         }

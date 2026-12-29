@@ -63,6 +63,7 @@ public partial class MainWindow : FluentWindow
         }
         Width = Math.Min(Width, SystemParameters.WorkArea.Width * .96);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height * .95);
+        SizeChanged += (_, _) => VideoButton.Visibility = ActualWidth >= 1060 ? Visibility.Visible : Visibility.Collapsed;
         _visible = CollectionViewSource.GetDefaultView(_items);
         Transfers.ItemsSource = _visible;
         BuildNavigation();
@@ -71,6 +72,8 @@ public partial class MainWindow : FluentWindow
         Localize();
         Refresh(rebind: true);
         if (smoke) return;
+        if (_settings.CheckForUpdates) _ = CheckForUpdatesAsync(automatic: true);
+        if (OptionalBrowser.Available) RefreshInstalledExtensions();
         _timer.Tick += (_, _) => { Refresh(); CheckClipboard(); };
         _timer.Start();
     }
@@ -164,6 +167,7 @@ public partial class MainWindow : FluentWindow
         bool empty = !InHistory && !_items.Any(r => !r.Item.HiddenFromList);
         bool noHistory = InHistory && !_items.Any(r => r.Item.IsInHistory);
         EmptyHint.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        if (!empty) OptionalSetup.Visibility = Visibility.Collapsed;
         EmptyTitle.Text = Text(noHistory ? "TxtNoHistory" : empty ? "TxtEmpty" : "TxtNoMatch");
         EmptyAction.Visibility = noHistory ? Visibility.Collapsed : Visibility.Visible;
         EmptyAction.Content = Text(empty ? "TxtAdd" : InHistory ? "TxtResetSearch" : "TxtClearFilter");
@@ -390,6 +394,50 @@ public partial class MainWindow : FluentWindow
         if (new AboutDialog(this).ShowDialog() == true) ShowFeedback();
     }
 
+    private PublishedVersion? _availableUpdate;
+
+    private async void OnCheckUpdates(object sender, RoutedEventArgs e) =>
+        await CheckForUpdatesAsync(automatic: false);
+
+    private void OnDismissUpdate(object sender, RoutedEventArgs e) => UpdateBanner.Visibility = Visibility.Collapsed;
+
+    private void OnViewUpdate(object sender, RoutedEventArgs e)
+    {
+        if (_availableUpdate is not { } release) return;
+        string prompt = string.Format(Text("TxtUpdatePrompt"), release.Version, release.Sha256);
+        if (MessageBox.Show(this, prompt, Title, MessageBoxButton.YesNo, MessageBoxImage.Question,
+                MessageBoxResult.No) == MessageBoxResult.Yes)
+            Run(() => Process.Start(new ProcessStartInfo(PublishedVersion.Site) { UseShellExecute = true }));
+    }
+
+    private async Task CheckForUpdatesAsync(bool automatic)
+    {
+        CheckUpdates.IsEnabled = false;
+        try
+        {
+            var release = await PublishedVersion.FetchAsync();
+            if (_stopping || (automatic && !_settings.CheckForUpdates)) return;
+            if (release.Version > Version.Parse(AboutDialog.AppVersion))
+            {
+                _availableUpdate = release;
+                UpdateVersion.Text = release.Version.ToString();
+                UpdateBanner.Visibility = Visibility.Visible;
+                if (!automatic) OnViewUpdate(this, new RoutedEventArgs());
+            }
+            else
+            {
+                UpdateBanner.Visibility = Visibility.Collapsed;
+                if (!automatic) MessageBox.Show(this, Text("TxtUpToDate"), Title);
+            }
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or
+                                   System.Text.Json.JsonException or IOException or InvalidDataException)
+        {
+            if (!automatic && !_stopping) MessageBox.Show(this, Text("TxtUpdateFailed"), Title);
+        }
+        finally { CheckUpdates.IsEnabled = true; }
+    }
+
     private void OnFeedback(object sender, RoutedEventArgs e) => ShowFeedback();
 
     internal void ShowFeedback() =>
@@ -409,6 +457,7 @@ public partial class MainWindow : FluentWindow
         _settings = settings;
         if (themeChanged) Presentation.Apply(settings);
         if (!settings.MonitorClipboard) ClearClipboardProposal();
+        if (!settings.CheckForUpdates) UpdateBanner.Visibility = Visibility.Collapsed;
         _sequence = GetClipboardSequenceNumber();
         Localize();
         Refresh(rebind: true);

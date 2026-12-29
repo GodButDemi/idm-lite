@@ -3,16 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>idmLite · Sayfadaki linkler</title>
+  <title>idmLite · Dosyalar ve videolar</title>
   <link rel="stylesheet" href="style.css">
+  <script defer src="video-list.js"></script>
   <script defer src="links.js"></script>
 </head>
 <body class="page">
-  <header><img src="icon48.png" width="32" height="32" alt=""><h1>Sayfadaki linkler</h1></header>
+  <header><img src="icon48.png" width="32" height="32" alt=""><h1>Dosyalar ve videolar</h1></header>
   <main>
+    <section id="media" aria-labelledby="videoHeading" hidden>
+      <h2 id="videoHeading">Sekmedeki videolar</h2>
+      <ul id="videos"></ul>
+    </section>
+    <h2>İndirilebilir dosyalar</h2>
     <div class="toolbar">
-      <input type="search" placeholder="Ad veya adreste ara" aria-label="Ad veya adreste ara" id="search">
-      <label><input id="files" type="checkbox">Yalnızca dosyalar</label>
+      <input type="search" placeholder="Dosya adı veya adresiyle ara" aria-label="Ad veya adreste ara" id="search">
     </div>
     <p id="count" role="status">Bağlantılar listeleniyor…</p>
     <ul id="results"></ul>

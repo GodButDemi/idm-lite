@@ -88,17 +88,17 @@ public sealed class DownloadTests : IDisposable
         }
         Assert.True(worker.ExitCode == 42, await stderr);
         Assert.InRange(long.Parse(await stdout), length * 40L / 100, length * 44L / 100);
-        var saved = Parts.Order().Select(path => new FileInfo(path).Length).ToArray();
-        Assert.Equal(8, saved.Length);
-        Assert.All(saved, lengthOnDisk => Assert.True(lengthOnDisk > 0));
-        // The process exited before the last checkpoint. Verify both durable SQL offsets
-        // and the additional append-only bytes that recovery must reconcile with them.
+        Assert.Equal(length, new FileInfo(Assert.Single(Parts)).Length);
+        // The process may exit between a write and its flush. Recovery must resume
+        // from the durable SQL offsets, never from the preallocated file length.
+        long[] saved;
         using (var store = new StateStore(State))
         {
             var persisted = Assert.Single(store.Load());
             Assert.Equal(8, persisted.Parts.Length);
             Assert.Contains(persisted.Parts, p => p.Offset > 0);
-            Assert.All(persisted.Parts, p => Assert.InRange(p.Offset, 0, saved[p.Index]));
+            saved = persisted.Parts.Select(p => p.Offset).ToArray();
+            Assert.All(saved, offset => Assert.InRange(offset, 0, length * 44L / 800));
         }
         int before = server.Gets.Length;
         server.Release();
@@ -106,6 +106,7 @@ public sealed class DownloadTests : IDisposable
         await using var manager = new DownloadManager(State, Settings);
         var interrupted = Assert.Single(manager.GetAll());
         Assert.Equal(DownloadStatus.Paused, interrupted.Status);
+        Assert.Equal(saved.Sum(), interrupted.DownloadedBytes);
         manager.Resume(interrupted.Id);
         var item = await WaitForAsync(manager, interrupted.Id, DownloadStatus.Completed);
 
@@ -113,6 +114,122 @@ public sealed class DownloadTests : IDisposable
             $"bytes={i * (length / 8) + offset}-{(i + 1) * (length / 8) - 1}");
         Assert.Equal(expected.Order(), server.Gets.Skip(before).Select(r => r.Range).Order());
         await VerifyAsync(server, item);
+    }
+
+    [Fact]
+    public async Task EightRangesShareOneFileAndResumeAcrossAnUnevenTail()
+    {
+        const int length = 8 * MiB + 127;
+        const int stride = length / 8;
+        const int held = 7 * (stride / 2) + (length - 7 * stride) / 2;
+        await using var server = new LocalServer(length) { WaitForConnections = 8, HoldAtPercent = 50 };
+        await using var manager = new DownloadManager(State, Settings);
+        var id = manager.Add(new DownloadRequest(server.Url));
+        await WaitForAsync(manager, id, DownloadStatus.Downloading, held);
+        await manager.PauseAsync(id);
+        var path = Assert.Single(Parts);
+        Assert.Equal("download.part", Path.GetFileName(path));
+        Assert.Single(Directory.EnumerateFiles(Path.GetDirectoryName(path)!));
+        var connections = manager.GetConnections(id);
+        Assert.Equal(8, connections.Count);
+        await using (var file = File.OpenRead(path))
+        {
+            Assert.Equal(length, file.Length);
+            foreach (var connection in connections)
+            {
+                int start = (connection.Number - 1) * stride;
+                var bytes = new byte[checked((int)connection.DownloadedBytes)];
+                Assert.NotEmpty(bytes);
+                file.Position = start;
+                await file.ReadExactlyAsync(bytes);
+                Assert.True(server.Content.Span.Slice(start, bytes.Length).SequenceEqual(bytes));
+            }
+        }
+        server.Release();
+        manager.Resume(id);
+        await VerifyAsync(server, await WaitForAsync(manager, id, DownloadStatus.Completed));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LegacyUpgradeKeepsEveryValidByteEvenAfterAnInterruptedMigration(bool firstPartMigrated)
+    {
+        const int length = 3 * MiB;
+        await using var server = new LocalServer(length);
+        var info = new JobInfo(Guid.NewGuid(), server.Url, Downloads, Settings.UserAgent, null, 0,
+            null, DateTimeOffset.UtcNow, "file.bin")
+        {
+            Status = DownloadStatus.Paused, Validator = "\"stable\"", TotalBytes = length, Ranges = true
+        };
+        var job = new Job(info, FileLayout.Plan(length, true, 3));
+        Directory.CreateDirectory(job.PartDirectory);
+        job.Parts[0].Offset = MiB;
+        if (firstPartMigrated)
+        {
+            await using var output = File.Create(job.PayloadPath);
+            output.SetLength(length);
+            await output.WriteAsync(server.Content[..MiB]);
+        }
+        else
+        {
+            await File.WriteAllBytesAsync(job.LegacyPartPath(job.Parts[0]), server.Content[..MiB].ToArray());
+            job.Parts[1].Offset = MiB / 4; // The old append-only file is ahead of its SQL checkpoint.
+        }
+        await File.WriteAllBytesAsync(job.LegacyPartPath(job.Parts[1]), server.Content.Slice(MiB, MiB / 2).ToArray());
+        using (var store = new StateStore(State)) store.Save(job, true);
+
+        await using var manager = new DownloadManager(State, Settings);
+        manager.Resume(info.Id);
+        await VerifyAsync(server, await WaitForAsync(manager, info.Id, DownloadStatus.Completed));
+        Assert.Equal(new[] { $"bytes={MiB + MiB / 2}-{2 * MiB - 1}", $"bytes={2 * MiB}-{length - 1}" },
+            server.Gets.Select(request => request.Range).Order());
+    }
+
+    [Fact]
+    public void CheckpointsAreBoundedByTheSurvivingFileAndCannotAdvanceIntoHoles()
+    {
+        var info = new JobInfo(Guid.NewGuid(), "https://example.invalid/file", Downloads, Settings.UserAgent,
+            null, 0, null, DateTimeOffset.UtcNow, "file.bin") { Ranges = true, TotalBytes = 3 * MiB };
+        var job = new Job(info, FileLayout.Plan(info.TotalBytes, true, 3));
+        Directory.CreateDirectory(job.PartDirectory);
+        using (var output = File.Create(job.PayloadPath)) output.SetLength(MiB + MiB / 2);
+        job.Parts[0].Offset = MiB / 4;
+        job.Parts[1].Offset = job.Parts[2].Offset = MiB;
+        FileLayout.Reconcile(job);
+        Assert.Equal(new long[] { MiB / 4, MiB / 2, 0 }, job.Parts.Select(p => p.Offset));
+        File.Delete(job.PayloadPath);
+        FileLayout.Reconcile(job);
+        Assert.Equal(0, job.Received);
+    }
+
+    [Fact]
+    public async Task CompletedDownloadCarriesOnlyTheInternetZoneOnWindows()
+    {
+        await using var server = new LocalServer(4096);
+        await using var manager = new DownloadManager(State, Settings);
+        var id = manager.Add(new DownloadRequest(server.Url, Referer: server.Url + "?private=1"));
+        var item = await WaitForAsync(manager, id, DownloadStatus.Completed);
+        await VerifyAsync(server, item);
+        string stream = FileLayout.Long(item.TargetPath) + ":Zone.Identifier";
+        if (OperatingSystem.IsWindows() && new DriveInfo(Path.GetPathRoot(item.TargetPath)!).DriveFormat == "NTFS")
+            Assert.Equal("[ZoneTransfer]\r\nZoneId=3\r\n", await File.ReadAllTextAsync(stream));
+        else if (!OperatingSystem.IsWindows())
+            Assert.False(File.Exists(stream));
+    }
+
+    [Fact]
+    public async Task NonRangeRetryReplacesPartialDataWhenHeadIsUnavailable()
+    {
+        await using var server = new LocalServer(2 * MiB + 5)
+        {
+            SupportsRanges = false, DisconnectFirstGets = 1, Status = r => r.Method == "HEAD" ? 405 : 200
+        };
+        await using var manager = new DownloadManager(State, Settings);
+        var id = manager.Add(new DownloadRequest(server.Url));
+        await VerifyAsync(server, await WaitForAsync(manager, id, DownloadStatus.Completed));
+        Assert.Equal(2, server.Gets.Length);
+        Assert.All(server.Gets, request => Assert.Null(request.Range));
     }
 
     [Fact]

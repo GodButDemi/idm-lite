@@ -94,16 +94,16 @@ public partial class BrowserSetupDialog : Window
         label.Foreground = Brush(ready ? "Accent" : "Problem");
     }
 
-    internal static void OpenFolder()
+    internal static void OpenFolder(bool firefox = false)
     {
-        string folder = BrowserRegistration.ExtensionDirectory;
-        if (!Directory.Exists(folder)) throw new DirectoryNotFoundException(Text("TxtNoFolder"));
+        string folder = firefox ? BrowserRegistration.FirefoxDirectory : BrowserRegistration.ExtensionDirectory;
+        if (!Directory.Exists(folder)) throw new DirectoryNotFoundException(Text("TxtSetupFirst"));
         Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
     }
 
     private void OnFolder(object sender, RoutedEventArgs e)
     {
-        try { OpenFolder(); }
+        try { OpenFolder(sender == FirefoxFolder); }
         catch (Exception ex) when (ex is IOException or Win32Exception or UnauthorizedAccessException)
         { MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning); }
     }

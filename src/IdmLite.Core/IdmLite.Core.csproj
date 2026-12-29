@@ -8,5 +8,6 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.22" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
     <InternalsVisibleTo Include="IdmLite.Tests" />
+    <InternalsVisibleTo Include="VideoSmoke" />
   </ItemGroup>
 </Project>

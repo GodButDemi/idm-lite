@@ -50,6 +50,9 @@
                     </StackPanel>
                 </UniformGrid>
                 <CheckBox Name="Monitor" Margin="0,16,0,0" Content="{DynamicResource TxtClipboard}" ToolTip="{DynamicResource TxtClipboardHint}" />
+                <CheckBox Name="StartInTray" Margin="0,8,0,0" Content="{DynamicResource TxtStartInTray}" />
+                <TextBlock Name="StartupWarning" Text="{DynamicResource TxtStartupUnavailable}" Style="{StaticResource Hint}" Visibility="Collapsed" />
+                <CheckBox Name="CheckAtStartup" Margin="0,8,0,0" Content="{DynamicResource TxtCheckAtStartup}" />
                 <TextBlock Text="{DynamicResource TxtFooterHint}" Style="{StaticResource Hint}" />
             </StackPanel>
         </ScrollViewer>

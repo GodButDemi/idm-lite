@@ -1,0 +1,29 @@
+<Window x:Class="IdmLite.App.VideoDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    WindowStartupLocation="CenterOwner" Style="{StaticResource Dialog}" Width="524"
+    FocusManager.FocusedElement="{Binding ElementName=Address}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24,10,24,22">
+            <TextBlock Name="Caption" TextTrimming="CharacterEllipsis" FontSize="17" FontWeight="SemiBold" />
+            <TextBlock Name="Label" Style="{StaticResource FieldLabel}" />
+            <ui:TextBox Name="Address" Margin="0,0,0,12" />
+            <Border Background="{DynamicResource Subtle}" CornerRadius="8" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Name="Quality" FontWeight="SemiBold"/>
+                    <TextBlock Name="Explanation" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                </StackPanel>
+            </Border>
+            <TextBlock Name="Consent" TextWrapping="Wrap" Margin="0,14,0,0"/>
+            <ProgressBar Name="Meter" Visibility="Collapsed" Margin="0,12,0,0" Height="5" Maximum="100" />
+            <TextBlock Name="Status" Visibility="Collapsed" Margin="0,8,0,0" TextWrapping="Wrap" />
+            <DockPanel Margin="0,20,0,0" LastChildFill="False">
+                <Button Name="Repair" Style="{StaticResource Secondary}" Click="OnRepair" DockPanel.Dock="Left"/>
+                <Button Name="Submit" Click="OnSubmit" Style="{StaticResource Primary}" DockPanel.Dock="Right"/>
+                <Button Content="{DynamicResource TxtCancel}" IsCancel="True" Click="OnCancel"
+                        Style="{StaticResource Secondary}" DockPanel.Dock="Right" Margin="0,0,8,0" />
+            </DockPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

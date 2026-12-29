@@ -56,7 +56,8 @@ public sealed partial class DownloadManager : IAsyncDisposable
 
         // The process may have exited after the atomic rename and before the final SQL commit.
         if (info.Status == DownloadStatus.Merging && info.Sha256 != null &&
-            !File.Exists(job.MergePath) && File.Exists(FileLayout.Long(info.TargetPath)))
+            !File.Exists(job.PayloadPath) && !File.Exists(job.LegacyMergePath) &&
+            File.Exists(FileLayout.Long(info.TargetPath)))
         {
             using var file = File.OpenRead(FileLayout.Long(info.TargetPath));
             if (Convert.ToHexString(SHA256.HashData(file)) == info.Sha256)
@@ -65,6 +66,7 @@ public sealed partial class DownloadManager : IAsyncDisposable
                 return;
             }
         }
+        if (info.IsVideo) FileLayout.Clean(job);
         FileLayout.Reconcile(job);
         job.Info = info with { Status = DownloadStatus.Paused, Sha256 = null };
         _store.Save(job, true);
@@ -217,7 +219,7 @@ public sealed partial class DownloadManager : IAsyncDisposable
                         if (job.Info.Status == DownloadStatus.Scheduled && job.Info.StartAt <= DateTimeOffset.UtcNow)
                             job.Info = job.Info with { Status = DownloadStatus.Queued };
                         if (job.Info.Status != DownloadStatus.Queued) continue;
-                        bool probe = job.Session == null;
+                        bool probe = job.Session == null && !job.Info.IsVideo;
                         if (probe ? probes <= 0 : slots <= 0) continue;
                         if (probe) probes--; else slots--;
                         job.Info = job.Info with { Status = probe ? DownloadStatus.Probing : DownloadStatus.Downloading };
@@ -239,7 +241,9 @@ public sealed partial class DownloadManager : IAsyncDisposable
         try
         {
             lock (_gate) _store.Save(job);
-            if (probe)
+            if (job.Info.IsVideo)
+                sha = await RunVideoAsync(job, token);
+            else if (probe)
             {
                 job.Session = new HttpSession(job.Info, job.SessionCookie, ConnectionsFor(job.Info.Url),
                     (name, type) => ConfirmTarget(job, name, type));
@@ -269,7 +273,7 @@ public sealed partial class DownloadManager : IAsyncDisposable
                     _store.Save(job, true);
                 }
                 Directory.CreateDirectory(FileLayout.Long(Path.GetDirectoryName(job.Info.TargetPath)!));
-                sha = await FileLayout.MergeAsync(job, token);
+                sha = await FileLayout.HashAsync(job, token);
             }
         }
         catch (Exception ex) { error = ex; }
@@ -370,13 +374,12 @@ public sealed partial class DownloadManager : IAsyncDisposable
     private void Interrupt(Job job, Exception? error, bool probe)
     {
         bool permanent = error is HttpFailure { Permanent: true };
-        if (job.CancelRequested || permanent)
+        if (job.CancelRequested || permanent || job.Info.IsVideo)
         {
             if (job.CancelRequested) job.SessionCookie = null;
             FileLayout.Clean(job);
             foreach (var part in job.Parts) part.Offset = 0;
         }
-        else if (File.Exists(job.MergePath)) File.Delete(job.MergePath);
         job.Info = job.Info with
         {
             Status = job.CancelRequested ? DownloadStatus.Cancelled :
@@ -392,7 +395,9 @@ public sealed partial class DownloadManager : IAsyncDisposable
     {
         job.Info = job.Info with { Sha256 = sha };
         _store.Save(job, true);
-        File.Move(job.MergePath, FileLayout.Long(job.Info.TargetPath), overwrite: false);
+        // Mark the file before the atomic rename so the visible download already has its zone.
+        DownloadOrigin.MarkInternet(job.PayloadPath);
+        File.Move(job.PayloadPath, FileLayout.Long(job.Info.TargetPath), overwrite: false);
         Finish(job);
     }
 

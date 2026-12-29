@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 
@@ -177,57 +176,36 @@ internal static class FileLayout
     // Never recursively delete an arbitrary directory. Only known, per-job files are ours.
     public static void Clean(Job job)
     {
+        if (job.Info.IsVideo) VideoFiles.Clean(job);
         if (!Directory.Exists(job.PartDirectory)) return;
-        File.Delete(job.MergePath);
+        File.Delete(job.PayloadPath);
+        File.Delete(job.LegacyMergePath);
         for (int i = 0; i < 32; i++) File.Delete(Path.Combine(job.PartDirectory, $"{i:D2}.part"));
         if (!Directory.EnumerateFileSystemEntries(job.PartDirectory).Any()) Directory.Delete(job.PartDirectory);
     }
 
     public static void Reconcile(Job job)
     {
-        if (File.Exists(job.MergePath)) File.Delete(job.MergePath);
+        if (File.Exists(job.LegacyMergePath)) File.Delete(job.LegacyMergePath);
+        var file = new FileInfo(job.PayloadPath);
+        long length = file.Exists ? file.Length : 0;
         foreach (var part in job.Parts)
         {
-            var file = new FileInfo(job.PartPath(part));
-            long written = file.Exists ? file.Length : 0;
-            if (!job.Info.Ranges || written > part.Length)
-            {
-                if (file.Exists) file.Delete();
-                written = 0;
-            }
-            // A process can exit between the append and its SQLite checkpoint.
-            if (part.Offset != written) part.Offset = written;
+            // A preallocated file may contain holes. Only a flushed SQLite checkpoint
+            // proves that a byte range is safe to skip. A shorter file can invalidate it.
+            long available = Math.Max(0, length - part.Start);
+            part.Offset = job.Info.Ranges && part.Length is long count
+                ? Math.Min(part.Offset, Math.Min(count, available)) : 0;
         }
     }
 
-    public static async Task<string> MergeAsync(Job job, CancellationToken token)
+    public static async Task<string> HashAsync(Job job, CancellationToken token)
     {
-        CheckSpace(job.Info.Root, job.Received);
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        var buffer = ArrayPool<byte>.Shared.Rent(256 * 1024);
-        try
-        {
-            await using var output = new FileStream(job.MergePath, FileMode.CreateNew, FileAccess.Write,
-                FileShare.None, 1, FileOptions.Asynchronous | FileOptions.SequentialScan);
-            foreach (var part in job.Parts)
-            {
-                token.ThrowIfCancellationRequested();
-                await using var input = new FileStream(job.PartPath(part), FileMode.Open, FileAccess.Read,
-                    FileShare.Read, 1, FileOptions.Asynchronous | FileOptions.SequentialScan);
-                if (input.Length != (part.Length ?? part.Offset))
-                    throw new InvalidDataException($"Parça {part.Index + 1} boyutu tutarsız.");
-                int read;
-                while ((read = await input.ReadAsync(buffer, token)) != 0)
-                {
-                    hash.AppendData(buffer, 0, read);
-                    await output.WriteAsync(buffer.AsMemory(0, read), token);
-                }
-            }
-            if (job.Info.TotalBytes is long total && output.Length != total)
-                throw new InvalidDataException("Dosya boyutu sunucu bilgisiyle uyuşmuyor.");
-            output.Flush(true);
-            return Convert.ToHexString(hash.GetHashAndReset());
-        }
-        finally { ArrayPool<byte>.Shared.Return(buffer); }
+        await using var input = new FileStream(job.PayloadPath, FileMode.Open, FileAccess.Read,
+            FileShare.Read, 256 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+        if (input.Length != job.Received || input.Length != job.Info.TotalBytes ||
+            job.Parts.Any(part => part.Length.HasValue && part.Length != part.Offset))
+            throw new InvalidDataException("Dosya boyutu sunucu bilgisiyle uyuşmuyor.");
+        return Convert.ToHexString(await SHA256.HashDataAsync(input, token));
     }
 }

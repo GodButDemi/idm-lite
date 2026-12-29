@@ -10,6 +10,8 @@ public sealed record BrowserMessage
     public int ProtocolVersion { get; init; } = BrowserProtocol.Version;
     public string? RequestId { get; init; }
     public bool OpenSetup { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Video { get; init; }
     public Guid? Id { get; init; }
     public string? Action { get; init; }
     public string? Url { get; init; }
@@ -87,7 +89,7 @@ public static class BrowserProtocol
     }
 
     private static bool NoDownloadFields(BrowserMessage m) =>
-        m.Url is null && m.FinalUrl is null && m.Referrer is null && m.CookieHeader is null
+        !m.Video && m.Url is null && m.FinalUrl is null && m.Referrer is null && m.CookieHeader is null
         && m.UserAgent is null && m.SuggestedFilename is null && m.ContentType is null && m.TotalBytes is null;
 
     private static bool IsValid(BrowserMessage m) => m.Type switch
@@ -97,6 +99,8 @@ public static class BrowserProtocol
         "action" => !m.OpenSetup && m.Id is { } id && id != Guid.Empty
                     && m.Action is "pause" or "resume" or "cancel" or "remove" && NoDownloadFields(m),
         "addDownload" => !m.OpenSetup && m.Id is null && m.Action is null && HttpUrl(m.Url)
+                         && (!m.Video || (string.IsNullOrEmpty(m.CookieHeader) &&
+                             (string.IsNullOrEmpty(m.FinalUrl) || m.Url == m.FinalUrl)))
                          && (string.IsNullOrEmpty(m.FinalUrl) || HttpUrl(m.FinalUrl))
                          && (string.IsNullOrEmpty(m.Referrer) || HttpUrl(m.Referrer))
                          && ValidText(m.CookieHeader, MaxCookieLength)

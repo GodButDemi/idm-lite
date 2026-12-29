@@ -10,6 +10,7 @@ namespace IdmLite.App;
 public partial class SettingsDialog : Window
 {
     public AppSettings Result { get; private set; }
+    private readonly bool? _startup;
 
     public SettingsDialog(Window parent, AppSettings settings)
     {
@@ -26,6 +27,11 @@ public partial class SettingsDialog : Window
         Theme.SelectedIndex = settings.LightTheme ? 1 : 0;
         Locale.SelectedIndex = settings.Language == "en" ? 1 : 0;
         Monitor.IsChecked = settings.MonitorClipboard;
+        CheckAtStartup.IsChecked = settings.CheckForUpdates;
+        _startup = WindowsStartup.Read();
+        StartInTray.IsChecked = _startup == true;
+        StartInTray.IsEnabled = _startup.HasValue;
+        if (!_startup.HasValue) StartupWarning.Visibility = Visibility.Visible;
     }
 
     private void OnBrowse(object sender, RoutedEventArgs e)
@@ -52,6 +58,12 @@ public partial class SettingsDialog : Window
         try { path = Directory.CreateDirectory(path).FullName; }
         catch (Exception ex) when (ex is IOException or ArgumentException or NotSupportedException or UnauthorizedAccessException)
         { Warn("TxtBadFolder"); return; }
+        if (_startup.HasValue && StartInTray.IsChecked != _startup)
+        {
+            try { WindowsStartup.Write(StartInTray.IsChecked == true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            { Warn("TxtStartupUnavailable"); return; }
+        }
         Result = Result with
         {
             DownloadDirectory = path,
@@ -62,7 +74,8 @@ public partial class SettingsDialog : Window
             UserAgent = Agent.Text.Trim(),
             LightTheme = Theme.SelectedIndex == 1,
             Language = Locale.SelectedIndex == 1 ? "en" : "tr",
-            MonitorClipboard = Monitor.IsChecked == true
+            MonitorClipboard = Monitor.IsChecked == true,
+            CheckForUpdates = CheckAtStartup.IsChecked == true
         };
         DialogResult = true;
     }

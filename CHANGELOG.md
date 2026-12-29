@@ -6,6 +6,18 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenini ve [
 
 ### Added
 
+- 0.12.0 için oynatılan videoyu seçme, en iyi kaliteyle indirme, isteğe bağlı video araçları ve indirme öncesi kullanıcı onayı.
+- Windows oturumunda başlatma tercihi, sürüm denetimi ve İnternet bölgesi işareti.
+
+### Changed
+
+- Tek HTTP geçici dosyası, eski parçaların aktarımı, daha sıkı ZIP sıkıştırması ve Türkçe/İngilizce kaynakları.
+- Sabit tarayıcı eklentisi klasörü, sade ilk açılış ve dosya türüyle süzülen bağlantı listesi.
+
+## [0.11.0]
+
+### Added
+
 - Smart App Control açıkken kapatılabilir uyarı şeridi, eklenti yardımcısı için ayrı hata durumları ve Hakkında penceresinde kısa commit kimliği.
 - Taşınabilir ZIP içinde ilk kullanım rehberi ve dosya başına SHA-256 özetleri.
 

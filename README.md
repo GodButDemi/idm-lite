@@ -1,14 +1,14 @@
 # idmLite
 
-**[Windows için indir (ZIP · 107 MB)](https://godbutdemi.github.io/idm-lite/idmLite.zip)** · [Nasıl kullanılır?](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt)
+**[Windows için indir (ZIP)](https://godbutdemi.github.io/idm-lite/idmLite.zip)** · [Nasıl kullanılır?](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt)
 
 Hesap açmanız gerekmez. İndirdiğiniz ZIP’e sağ tıklayıp **Tümünü ayıkla** seçeneğine basın. Açılan klasörde **idmLite.exe** dosyasına çift tıklayın. Eklenti isteğe bağlıdır.
 
-**0.11.0 — imzasız taşınabilir ZIP.** Kişisel kullanım için yapıldı, garanti verilmez.
+**0.12.0 — imzasız taşınabilir ZIP.** Kişisel kullanım için yapıldı, garanti verilmez.
 
 Windows 10 ve 11 x64 için çok bağlantılı HTTP/HTTPS indirme yöneticisi. Bir bağlantı yapıştırabilir, birden fazla dosyayı sıraya alabilir ve sunucu destekliyorsa kaldığınız yerden devam edebilirsiniz. Hesap, abonelik, yönetici yetkisi ve ayrıca .NET kurulumu gerekmez.
 
-[Sürüm notları](docs/RELEASE-NOTES-0.11.0.md) · [Bilinen sınırlar](#bilinen-sınırlar) · [Hata bildirimi](#hata-bildirimi-ve-günlükler)
+[Sürüm notları](docs/RELEASE-NOTES-0.12.0.md) · [Bilinen sınırlar](#bilinen-sınırlar) · [Hata bildirimi](#hata-bildirimi-ve-günlükler)
 
 ![idmLite koyu temada indirme listesi ve kategori filtreleri](docs/idmLite.png)
 
@@ -17,12 +17,12 @@ Windows 10 ve 11 x64 için çok bağlantılı HTTP/HTTPS indirme yöneticisi. Bi
 1. [idmLite.zip dosyasını indirin](https://godbutdemi.github.io/idm-lite/idmLite.zip) ve [doğrulayın](#sha-256-doğrulaması). GitHub’daki **Code → Download ZIP** seçeneği yalnızca kaynak kodunu indirir.
 2. ZIP’e sağ tıklayıp **Tümünü ayıkla** seçeneğini kullanın. Yazabildiğiniz boş ve kalıcı bir klasör seçin. Dosyaları arşivin içinden çalıştırmayın.
 3. **idmLite.exe** dosyasını açın. Diğer dosyaları ve klasörleri yanında bırakın. İlk kullanım adımları `Beni Oku.txt` dosyasındadır.
-4. Eklenti rehberi açılırsa kapatabilirsiniz. Tarayıcıda indirmek istediğiniz **dosya bağlantısına** sağ tıklayın ve bağlantı adresini kopyalayın.
+4. Tarayıcıda indirmek istediğiniz dosya bağlantısına sağ tıklayın ve bağlantı adresini kopyalayın.
 5. idmLite’ta **URL ekle** düğmesine basın, bağlantıyı `Ctrl+V` ile yapıştırın ve açılan pencerede tekrar **URL ekle** düğmesine basın. **Tamamlandı** yazınca satırı seçip **Klasörü aç** düğmesine basın. İlk indirmeler programın yanındaki `Downloads` klasörüne gider.
 
 Üstte tarayıcı eklentisinin engellendiğini veya eksik olduğunu görürseniz aynı adımlarla dosya indirebilirsiniz. [Kullanım rehberini açın](https://godbutdemi.github.io/idm-lite/kullanim.txt).
 
-Güncellerken açık işleri bitirin, varsa [eklentiyi kaldırın](#eklentiyi-kaldırma-ve-güncelleme) ve programdan çıkın. Yeni ZIP’i başka bir klasöre ayıklayın. Eski klasörü silmeden önce indirmelerinizi ve ihtiyacınız olan ayarları yedekleyin. Klasörü silmek içindeki indirmeleri de siler.
+Güncellemeden önce açık işleri bitirin. İndirmeleri, ayarları ve geçmişi yedekleyin. Windows ile başlatmayı açtıysanız klasörü taşımadan önce kapatın. Programdan çıkın. Yeni ZIP’i önce boş bir klasöre ayıklayın. Eski `config.json`, `state.db` ve `Downloads` klasörünüzü koruyun. [Eklenti güncellemesini](#eklentiyi-kaldırma-ve-güncelleme) kontrol edin.
 
 ## SHA-256 doğrulaması
 
@@ -66,7 +66,7 @@ Defender bir dosyayı karantinaya aldıysa Koruma geçmişindeki algılama adı 
 
 1. **URL ekle** veya `Ctrl+N` ile bir HTTP/HTTPS adresi ekleyin. Toplu ekleme için her satıra bir adres yapıştırın. İndirme bağlantısı kaynak sayfaya bağlıysa **İstek başlıkları → Kaynak sayfa** alanını doldurun.
 2. Gerekirse bir başlangıç saati veya dosya başına hız sınırı belirleyin. Genel hız, eşzamanlı indirme sayısı ve dosya başına bağlantı sayısı Ayarlar’da bulunur. Hız için `0` sınırsızdır. Varsayılanlar 8 bağlantı ve 3 eşzamanlı indirmedir.
-3. **Duraklat** parçaları korur. **Devam et** uzak dosyayı yeniden kontrol eder. **İptal** parçaları siler. Tamamlanan dosyaların SHA-256 özetini **Özellikler** penceresinde görebilirsiniz.
+3. HTTP indirmelerinde **Duraklat** geçici dosyayı korur. **Devam et** uzak dosyayı yeniden kontrol eder. **İptal** geçici dosyayı siler. Tamamlanan dosyaların SHA-256 özetini **Özellikler** penceresinde görebilirsiniz.
 4. Sol menüden durum veya Video, Müzik, Belge, Program, Diğer kategorilerini seçin. `Ctrl+F` ile ad ve URL arayın. `Ctrl` veya `Shift` ile birden çok satır seçin. Sağ tık menüsünden yeniden deneyin, klasörü açın veya adresleri kopyalayın.
 5. `Delete` ana listede **Listeden kaldır**, Geçmiş’te **Geçmişten kaldır** onayını açar. İlki kaydı Geçmiş’te tutar, ikincisi kaydı ve segment bilgilerini SQLite’tan siler. **Dosyayı da sil** kapalı başlar. **Geçmişi temizle** arama dışında kalan geçmişi de kapsar.
 6. **Panoyu izle** varsayılan olarak kapalıdır. Açarsanız kopyalanan adresleri onayınıza sunar. Pencereyi küçültmek uygulamayı bildirim alanına alır. Tamamen kapatmak için **Çıkış** seçeneğini kullanın.
@@ -79,26 +79,37 @@ Defender bir dosyayı karantinaya aldıysa Koruma geçmişindeki algılama adı 
 
 Ayarlar’daki otomatik azaltma varsayılan olarak açıktır. Aynı kaynakta 429 veya 503 gelirse yeni istek sınırı örneğin 8 → 4 → 2 → 1 düşer. Açık akışlar tamamlanır. Bu yüzden bağlantı tablosunda sekiz parça görürken yalnız dört bağlantı etkin olabilir. On ardışık başarılı istekten sonra sınır eski değerine döner. 408 yeniden deneme beklemesini korur ve başarı serisini keser. Kaynak, ilk URL’nin şeması, sunucusu ve portuyla belirlenir. Uyarlama oturum belleğindedir. Kayıtlı parça sınırları değişmez.
 
+## Video indir
+
+1. İndirme izniniz olan herkese açık videoyu açın ve oynatın. YouTube, Shorts, X, TikTok ve Instagram Reels bağlantıları tanınır. Akışta yanlış gönderi görünürse videonun kendi sayfasını açın.
+2. Tarayıcıda idmLite simgesine tıklayın. Öne çıkan videonun adını kontrol edin. **En iyi kalitede indir** seçeneğine basın. Eklenti olmadan da idmLite içindeki **Video indir** penceresine bağlantıyı yapıştırabilirsiniz.
+3. İlk kullanımda **Araçları al ve indir** düğmesiyle yaklaşık 187 MB indirmeyi onaylayın. [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://github.com/GyanD/codexffmpeg) ve [Deno](https://github.com/denoland/deno) GitHub üzerinden alınır. Sabit SHA-256 değerleri doğrulanır. Araçlar kullanıcıya özel `%LOCALAPPDATA%\idmLite\VideoTools\012` dizininde tutulur. Silmek için uygulamayı kapatıp bu dizini kaldırabilirsiniz.
+4. Sonraki videolarda **İndir** düğmesi yeterlidir. Video işini indirme listesinde izleyebilirsiniz. Uygulama erişilebilen en yüksek çözünürlüğü seçer, gerekiyorsa sesi ve görüntüyü FFmpeg ile birleştirir. Çıktıyı kontrol eder ve SHA-256 özetiyle Video klasörüne kaydeder.
+
+Eklenti, görünür oynatıcıları ve son oynatmayı dikkate alır. **Sayfadaki linkleri listele** seçeneği yalnızca ayarladığınız uzantılara uyan tekil dosyaları gösterir. Gezinme ve öneri bağlantıları eklenmez. Dosya uzantısı, sunucunun isteği mutlaka kabul edeceğini garanti etmez.
+
+### Başlangıç ve güncellemeler
+
+**Ayarlar → Windows açıldığında bildirim alanında başlat** varsayılan olarak kapalıdır ve yalnız bu Windows hesabını etkiler. **Açılışta yeni sürümü kontrol et** açıksa oturum başında bir kez [sürüm bilgisi](https://godbutdemi.github.io/idm-lite/version.json) alınır. İndirme adresleriniz gönderilmez. Güncelleme mevcutsa özet gösterilir ve onayınızla indirme sayfası açılır. Uygulama kendiliğinden kurulmaz.
+
 ## Tarayıcı eklentisi
 
 **Windows uygulama denetimi ana programı veya yerel aracı engelleyebilir.** Böyle bir durumda tarayıcının normal indirme özelliğini kullanın. Aşağıdaki adımlar uygulamanın çalışmasına izin verilen bir Windows kurulumu içindir. Güvenlik ayarlarını değiştirmeyin.
 
 ### Chrome ve Edge
 
-1. ZIP’in tamamını kalıcı bir klasöre çıkarın. **idmLite.exe** dosyasını çalıştırın. İlk açılıştaki rehberde **Eklenti kur** düğmesine tıklayın. Rehbere **Araçlar → Eklenti kurulumu** ile dönülebilir. **Araçlar → Tarayıcı eklentisini kur** da aynı kayıt işlemini başlatır.
+1. Uygulamada **Araçlar → Tarayıcı eklentisini kur** seçeneğini kullanın. İsterseniz **Araçlar → Eklenti kurulumu** ile rehbere dönün.
 2. Açılan klasörü not edin. Chrome’da adres çubuğuna `chrome://extensions`, Edge’de `edge://extensions` yazın. Rehberde Chrome adresini kopyalama ve klasörü yeniden açma düğmeleri vardır.
 3. **Geliştirici modu** seçeneğini açın. **Geliştirici modu uyarısı normaldir.** Paketlenmemiş eklentiyi kullanırken bu modu kapatmayın.
 4. **Paketlenmemiş öğe yükle** seçeneğini kullanın. Edge’de düğme adı sürüme göre farklı görünebilir.
-5. EXE’nin yanındaki **`extension\chrome`** klasörünü seçin. İçinde `manifest.json` olmalıdır. **Klasörü taşımayın**. Chrome ve Edge aynı klasörü kullanır. Açık sayfaları yenileyin.
+5. Rehberin açtığı **`%LOCALAPPDATA%\idmLite\BrowserExtension\chrome`** klasörünü seçin. İçinde `manifest.json` olmalıdır. **Klasörü taşımayın**. Chrome ve Edge aynı klasörü kullanır. Açık sayfaları yenileyin.
 6. idmLite açıkken rehberde yerel kayıt, ilk ping ve bağlantı durumlarını kontrol edin. Üçü de yeşil olmalıdır. Simgeden otomatik yakalamayı, **Bu sitede yakala** seçeneğini ve bağlantıların yanındaki **+ Ekle** düğmesini yönetebilirsiniz. Site istisnası alt alanları da kapsar.
 
-![Windows üzerinde çalışan eklenti kurulum rehberi, ilk kayıt öncesi](docs/idmLite-setup.png)
-
-İlk çalıştırma ve ilk eklenti ping’i sürüm başına ayrı ayrı birer kez rehberi tetikler. İkisi çakışırsa tek pencere kullanılır. İndirme sürüyorsa yeni pencere bekler. **Bir daha gösterme** sonraki sürümler dahil otomatik açılışı kapatır. Elle açılış çalışmaya devam eder.
+İlk açılışta ana listede küçük bir eklenti önerisi gösterilir. Ping geldiğinde durum güncellenir. Rehber yalnızca siz istediğinizde açılır.
 
 ### Firefox
 
-Firefox 140 ve üzerinde önce uygulamada **Eklenti kur** adımını uygulayın. `about:debugging#/runtime/this-firefox` → **Geçici eklenti yükle** ile `extension\firefox\manifest.json` dosyasını seçin. Yeniden başlatınca geçici yükleme silinir. Firefox’un normal sürümünde kalıcı, mağaza dışında dağıtım için AMO üzerinden **unlisted** imzası gerekir. Bu paket imzalı XPI içermez. [Mozilla imzalama ve dağıtım belgesi](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
+Firefox 140 ve üzerinde önce uygulamada **Eklenti kur** adımını uygulayın. `about:debugging#/runtime/this-firefox` → **Geçici eklenti yükle** ile `%LOCALAPPDATA%\idmLite\BrowserExtension\firefox\manifest.json` dosyasını seçin. Yeniden başlatınca geçici yükleme silinir. Firefox’un normal sürümünde kalıcı, mağaza dışında dağıtım için AMO üzerinden **unlisted** imzası gerekir. Bu paket imzalı XPI içermez. [Mozilla imzalama ve dağıtım belgesi](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
 
 ### İndirme ve bağlantı uyarısı
 
@@ -112,11 +123,11 @@ Firefox 140 ve üzerinde önce uygulamada **Eklenti kur** adımını uygulayın.
 
 Eklenti simgesine tıkladığınızda, açık uygulamadaki en yeni beş görünür kayıt yaklaşık 1,5 saniyede bir güncellenir. Her satırda duruma uygun **Duraklat**, **Sürdür**, **Başlat**, **Yeniden dene** veya **İptal** düğmeleri bulunur. İptal onay ister. Uygulama kapalıysa son beş yerel aktarım salt okunur görünür.
 
-**Yakalanacak dosya uzantıları** bölümünde örneğin `zip, pdf, tar.gz` girip kaydedin. 1–128 uzantı desteklenir. **Varsayılana dön** ilk listeyi geri yükler. Liste tarayıcıda saklanır. Otomatik yakalama ve bağlantı üstündeki Ekle düğmesi için kullanılır. Sağ tıkla elle ekleme kullanılabilir.
+**Yakalanacak dosya uzantıları** bölümünde örneğin `zip, pdf, tar.gz` girip kaydedin. 1–128 uzantı desteklenir. **Varsayılana dön** ilk listeyi geri yükler. Liste tarayıcıda saklanır. Otomatik yakalama ve dosya listesi ve bağlantı üstündeki Ekle düğmesi için kullanılır. Sağ tıkla elle ekleme kullanılabilir.
 
 ### İzinler ve protokol v2
 
-İki manifestte de `host_permissions: ["<all_urls>"]` bulunur. Bu, geniş bir site iznidir. İçerik kodu yalnız HTTP/HTTPS sayfalarında bağlantı listesi ve Ekle düğmesi için çalışır. Eklenti **çerez okuma izni istemez ve tarayıcı oturumlarını aktarmaz**. `cookieHeader` boş gelir. Kaynak sayfa belli olduğunda Referer doldurulur. Çerez gerekiyorsa yalnız güvendiğiniz tek hedef için uygulamada elle girebilirsiniz. URL’yi düzenleyince bu alan temizlenir.
+İki manifestte de `host_permissions: ["<all_urls>"]` bulunur. Bu, geniş bir site iznidir. İçerik kodu yalnız HTTP/HTTPS sayfalarında video tespiti, dosya listesi ve Ekle düğmesi için çalışır. Eklenti **çerez okuma izni istemez ve tarayıcı oturumlarını aktarmaz**. `cookieHeader` boş gelir. Kaynak sayfa belli olduğunda Referer doldurulur. Çerez gerekiyorsa yalnız güvendiğiniz tek hedef için uygulamada elle girebilirsiniz. URL’yi düzenleyince bu alan temizlenir.
 
 - `com.idmlite.bridge` aracının dosyaları ve `app.json` içindeki uygulama yolu `%LOCALAPPDATA%\idmLite\native` altında tutulur. Kayıtlar yönetici yetkisi gerektirmeden HKCU’da Chrome, Edge ve Mozilla’nın `NativeMessagingHosts` anahtarlarına yazılır. Kurulum bağlantısı için `HKCU\Software\Classes\idmlite` kullanılır. [Chrome Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) ve [Mozilla Native Messaging](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Native_messaging).
 - Tarayıcı ile araç arasında 4 bayt little-endian uzunluk ve UTF-8 JSON, araç ile WPF arasında `\\.\pipe\idmLite` üzerinden bir satır UTF-8 JSON ve yanıt kullanılır. İleti en fazla 8192 bayt, isteğe bağlı Cookie alanı en fazla 4096 karakterdir. Windows hesabı denetlenir. Ana pipe için işletim sisteminden istemci işlem kimliği, çalıştırılabilir dosyanın yolu ve paketle aynı SHA-256 özeti doğrulanır. Bu denetim, uygulamanın iki kopyasını da değiştirebilen bir saldırgana karşı imza güvencesi sağlamaz.
@@ -128,7 +139,7 @@ Eklenti simgesine tıkladığınızda, açık uygulamadaki en yeni beş görün�
 {"protocolVersion":2,"type":"action","requestId":"op","id":"7fef9748-c035-4022-a078-0f59396d793e","action":"pause"}
 ```
 
-`ping` bağlantı kontrolü, `addDownload` kullanıcıya sunulacak URL formudur. `list` yanıtındaki `downloads` dizisi en yeni 50 görünür kaydı içerir. Alanlar `id`, `filename`, `state`, `progress` (%0–100), `speed` (bayt/sn) ve bilindiğinde `totalBytes` değerleridir. URL, tam yol ve başlıklar listelenmez. `action` için `pause`, `resume`, `cancel` ve `remove` geçerlidir. Sonuncusu listeden kaldırır, geçmişi ve tamamlanmış hedef dosyayı korur. Etkin kayıt kaldırılırsa işlem durur ve parçalar temizlenir.
+`addDownload` mesajındaki isteğe bağlı `video: true` alanı masaüstünde video onayını açar. Tek HTTP(S) adresi gerekir. Farklı bir son adres veya çerez gönderilemez. `ping` bağlantı kontrolü, `addDownload` kullanıcıya sunulacak URL formudur. `list` yanıtındaki `downloads` dizisi en yeni 50 görünür kaydı içerir. Alanlar `id`, `filename`, `state`, `progress` (%0–100), `speed` (bayt/sn) ve bilindiğinde `totalBytes` değerleridir. URL, tam yol ve başlıklar listelenmez. `action` için `pause`, `resume`, `cancel` ve `remove` geçerlidir. Sonuncusu listeden kaldırır, geçmişi ve tamamlanmış hedef dosyayı korur. Etkin kayıt kaldırılırsa işlem durur ve parçalar temizlenir.
 
 - Chrome ve Edge kimliği `dedgkbcnjbhkjanolgffmdmjlamefpnc` olarak sabittir. [Manifest key](https://developer.chrome.com/docs/extensions/reference/manifest/key) alanında yalnız açık RSA anahtarı vardır. Bu alanı silmeyin. Dosya konumundan bağımsız kimlik ile yerel aracın tek izinli kaynağını eşleştirir. Firefox’un tek izinli kimliği `idmlite@idmlite.local` değeridir.
 
@@ -142,7 +153,7 @@ finally { $rsa.Dispose() }
 
 ### Eklentiyi kaldırma ve güncelleme
 
-Önce tarayıcıdaki uzantılar sayfasından idmLite’ı kaldırın. Sonra **Araçlar → Eklentiyi kaldır** seçeneğini onaylayın. Uygulama kendi yerel aracı ile Windows kayıtlarını temizler. İndirmeler ve geçmiş korunur. Taşınabilir sürümü taşımadan önce bu işlemi eski klasörde yapın. Yeni klasörden yeniden kaydedin. Başka bir kopyanın sahip olduğu kaydın üzerine yazılmaz.
+Kaldırmak için tarayıcıdaki uzantılar sayfasından idmLite’ı kaldırıp uygulamada **Araçlar → Eklentiyi kaldır** seçeneğini onaylayın. Bu işlem uygulamanın kendi yardımcı dosyalarını ve kayıtlarını temizler. İndirmeler korunur. Aynı uygulama konumundaki güncellemelerde eklenti klasörü yenilenir. Tarayıcıda eklentiyi yeniden yükleyin. 0.11 sürümünden geçiyorsanız eski ZIP’in içinden yüklenen uzantıyı bir kez kaldırıp yeni sabit klasörü seçin. Uygulamayı taşıyorsanız önce eski kopyadan kaydı kaldırın, sonra yeni klasörden tekrar kurun.
 
 ### Elle tarayıcı testi
 
@@ -213,6 +224,8 @@ Temiz bir çalışma dizininde, Release derlemesinden sonra aşağıdaki komutla
 
 ```powershell
 ./scripts/test-windows.ps1 -Configuration Release
+# İsteğe bağlı. İlk çalıştırmada video araçlarını indirir, yerel HLS örneğini sınar.
+./scripts/test-video.ps1
 ./scripts/package-portable.ps1
 ./scripts/test-manual-portable.ps1
 ./scripts/test-manual-portable.ps1 -WithoutBrowser
@@ -232,7 +245,7 @@ GitHub Pages bağlantısı, doğrulanmış ZIP’i `idmLite.zip` adıyla sunar. 
 - Tek dağıtım biçimi taşınabilir ZIP’tir. Bu şekilde kurucu çalıştırmak gerekmez. `scripts/check-app-control.ps1` erişilebilen Windows olaylarını `TestResults/app-control.json` dosyasına yazar.
 - Aktarım için kullanıcıya özel Windows pipe kullanılır. Tarayıcı, WPF formunun açıldığına dair yanıtı almadan kendi indirmesini iptal etmez. Böylece bağlantı hatasında dosya tarayıcıda kalır.
 - Çerezlerin otomatik aktarımı kapalıdır. Eklenti isteğe bağlı kaynak adresi ve dosya bilgilerini iletir. Adresin içindeki özel sorgu parametrelerini günlüklerde paylaşmayın.
-- HTTP isteklerini `HttpClient` yürütür. Segmentler, kuyruk, hız sınırları ve birleştirme C# ile uygulanır. Arayüz WPF ve WPF-UI kullanır.
+- HTTP isteklerini `HttpClient` yürütür. C# motoru segmentleri aynı `download.part` dosyasındaki ayrı konumlara yazar. Diske yazılan konumlar SQLite’a kaydedilir. Devam sırasında eski parça dosyaları içeri alınır. SHA-256 hesaplanır ve aynı diskte yeniden adlandırma yapılır. Destekleyen dosya sistemlerinde Windows İnternet bölgesi işareti (`ZoneId=3`) eklenir. Arayüz WPF ve WPF-UI kullanır.
 - Çalışma zamanı pakete dahildir. WPF kaynaklarını korumak için kırpma kapalıdır. ReadyToRun açık olduğundan paket boyutu daha büyüktür.
 - Tek indirme kaydı hem ana listede hem geçmişte kullanılır. Başarılı yeniden deneme ana listede kalır ve geçmişten çıkar. Toplu silme onay anında gösterilen kayıtlar ve dosya yollarıyla sınırlıdır.
 - Geri bildirim, indirme oturumundan ayrı bir HTTP istemcisi kullanır. Çerezler aktarılmaz. Hata durumunda kendiliğinden tekrar gönderim yapılmaz.
@@ -243,8 +256,8 @@ GitHub Pages bağlantısı, doğrulanmış ZIP’i `idmLite.zip` adıyla sunar. 
 - **Smart App Control** ana programı veya zorunlu bir bileşeni engellerse program açılamaz. Bu durumda güvenlik ayarlarını değiştirmeyin. İmzasız test bileşenleri de engellenirse Windows xUnit testleri çalışamayabilir.
 - Giriş gerektiren sitelerde **URL ekle → İstek başlıkları** bölümünden çerezi elle girebilirsiniz. Çerezler hesap erişimi sağlayabilir. Yalnızca güvendiğiniz doğru hedefle kullanın. Bazı siteler yine 403 döndürebilir.
 - Zamanlayıcı uygulama açıkken çalışır. Bilgisayarı uyandırmaz. Aralık veya boyut bilgisi sunmayan kaynaklarda kesinti sonrası indirme baştan başlayabilir.
-- Birleştirme sırasında dosya boyutunun yaklaşık iki katı boş alan gerekebilir. Devam eden işlerin mutlak hedef yolları taşınabilir dizin değiştiğinde otomatik olarak güncellenmez.
-- Site tarama, video yakalama, torrent ve mağaza yayını kapsam dışındadır.
+- Eski parçaların taşınması ve video birleştirme işlemleri ek disk alanı gerektirebilir. Devam eden işlerin mutlak hedef yolları taşınabilir dizin değiştiğinde otomatik olarak güncellenmez.
+- Site tarama ve torrent desteklenmez. Video indirme oturum, ödeme, DRM veya canlı yayın gerektiren kaynakları desteklemez. Site değişiklikleri ve Windows denetimleri engel olabilir. Araçlar sayfa oturumunu kullanmaz. Video duraklatıldıktan sonra baştan başlar. Hız sınırı iş başlangıcında işlem başına uygulanır, ayrı ses ve görüntü indirilirken gösterge yeni akışa geçer.
 - Firefox’ta küçük dosyalar yakalanmadan bitebilir. Tarayıcının iptal ettiği geçici dosyaları temizlemesi kendi sürümüne ve ayarlarına bağlıdır. Eklenti Downloads dizininden doğrudan dosya silmez.
 - Araç için azami bağlantı süresi 5 saniyedir. İletiler 8 KiB’ı aşarsa, aynı anda sekiz URL penceresi açıksa veya uygulama yanıt vermezse otomatik yakalama başarısız olabilir. Birden fazla taşınabilir kurulumdan yalnız biri kayıtlı olabilir.
 

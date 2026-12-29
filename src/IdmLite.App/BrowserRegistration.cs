@@ -10,13 +10,15 @@ namespace IdmLite.App;
 
 internal static class BrowserRegistration
 {
-    public static string ExtensionDirectory => Path.Combine(AppContext.BaseDirectory, "extension", "chrome");
+    public static string ExtensionDirectory => Current.Extensions.Chrome;
+    public static string FirefoxDirectory => Current.Extensions.Firefox;
     public static string InstalledHostPath => Current.HostPath;
 
     private static readonly BrowserInstall Current = new(Registry.CurrentUser,
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "idmLite", "native"));
 
     public static bool IsRegistered() => Current.IsRegistered();
+    public static bool RefreshOwned() => Current.RefreshOwned();
     public static void Install() => Current.Install();
     public static void Uninstall() => Current.Uninstall();
 }
@@ -33,7 +35,8 @@ internal sealed class BrowserInstall(RegistryKey root, string directory)
     private const string HostExe = "IdmLite.NativeHost.exe";
     private static readonly string AppPath = Path.Combine(AppContext.BaseDirectory, "idmLite.exe");
     private static readonly string Payload = Path.Combine(AppContext.BaseDirectory, "native-host");
-    private static readonly string Command = $"\"{AppPath}\" --browser-setup \"%1\"";
+    private static string HandlerFor(string path) => $"\"{path}\" --browser-setup \"%1\"";
+    private static readonly string Command = HandlerFor(AppPath);
     private static readonly string[] Metadata = ["app.json", "chrome.json", "firefox.json"];
     private static readonly Dictionary<string, string> Browsers = new()
     {
@@ -44,6 +47,8 @@ internal sealed class BrowserInstall(RegistryKey root, string directory)
     internal string HostPath => Path.Combine(directory, HostExe);
     internal static string ShippedHostPath => Path.Combine(Payload, HostExe);
     private string Config => Path.Combine(directory, "app.json");
+    internal BrowserExtensionFiles Extensions { get; } = new(Path.Combine(AppContext.BaseDirectory, "extension"),
+        Path.Combine(Path.GetDirectoryName(directory)!, "BrowserExtension"));
 
     private string? Value(string path)
     {
@@ -51,13 +56,15 @@ internal sealed class BrowserInstall(RegistryKey root, string directory)
         return key?.GetValue("") as string;
     }
 
-    private bool OwnsConfig()
+    private string? ConfigPath()
     {
-        if (!File.Exists(Config)) return false;
+        BrowserExtensionFiles.RejectLink(Config);
+        if (!File.Exists(Config)) return null;
         using var json = JsonDocument.Parse(File.ReadAllBytes(Config));
-        return json.RootElement.TryGetProperty("appPath", out var path) &&
-            string.Equals(path.GetString(), AppPath, StringComparison.OrdinalIgnoreCase);
+        return json.RootElement.TryGetProperty("appPath", out var path) ? path.GetString() : null;
     }
+
+    private bool OwnsConfig() => string.Equals(ConfigPath(), AppPath, StringComparison.OrdinalIgnoreCase);
 
     public bool IsRegistered()
     {
@@ -77,26 +84,47 @@ internal sealed class BrowserInstall(RegistryKey root, string directory)
             throw new IOException("Unexpected directory link: " + path);
     }
 
-    private void CheckOwnership()
+    private string CheckOwnership()
     {
         CheckDirectory(Path.GetDirectoryName(directory)!);
         CheckDirectory(directory);
+        string expectedCommand = Command;
         if (Directory.Exists(directory) && Directory.EnumerateFileSystemEntries(directory).Any() && !OwnsConfig())
-            throw new IOException("Another idmLite installation owns " + directory);
+        {
+            // Only an explicit install may rebind a moved ZIP. Never take over a live
+            // installation, a disconnected drive or a third-party URI handler.
+            if (ConfigPath() is not { } old || !Path.IsPathFullyQualified(old) || old.StartsWith(@"\\") ||
+                !string.Equals(Path.GetFileName(old), "idmLite.exe", StringComparison.OrdinalIgnoreCase) ||
+                !Directory.Exists(Path.GetPathRoot(old)) || File.Exists(old) ||
+                Value(Scheme) != Owner || Value(Handler) != HandlerFor(old))
+                throw new IOException("Another idmLite installation owns " + directory);
+            expectedCommand = HandlerFor(old);
+        }
         foreach (var (key, file) in Browsers)
             if (Value(key) is { } value && value != Path.Combine(directory, file)) throw new IOException(key);
         using var scheme = root.OpenSubKey(Scheme);
-        if (scheme != null && (Value(Scheme) != Owner || Value(Handler) != Command))
+        if (scheme != null && (Value(Scheme) != Owner || Value(Handler) != expectedCommand))
             throw new IOException("idmlite:// is already registered.");
+        return expectedCommand;
+    }
+
+    internal bool RefreshOwned()
+    {
+        if (!IsRegistered()) return false;
+        CheckOwnership();
+        if (BrowserExtensionFiles.FilesEqual(ShippedHostPath, HostPath)) return Extensions.Sync();
+        Install();
+        return true;
     }
 
     public void Install()
     {
         if (!File.Exists(Path.Combine(Payload, HostExe)) ||
-            !File.Exists(Path.Combine(BrowserRegistration.ExtensionDirectory, "manifest.json")) ||
             !File.Exists(AppPath)) throw new FileNotFoundException("Missing idmLite browser package: " + Payload);
-        CheckOwnership();
-        if (OwnsConfig()) Uninstall();
+        var ownerCommand = CheckOwnership();
+        BrowserExtensionFiles.RejectLink(ShippedHostPath);
+        Extensions.Sync();
+        if (File.Exists(Config)) RemoveNative(ownerCommand);
         if (Directory.Exists(directory) && Directory.EnumerateFileSystemEntries(directory).Any())
             throw new IOException(directory);
         Directory.CreateDirectory(directory);
@@ -123,7 +151,7 @@ internal sealed class BrowserInstall(RegistryKey root, string directory)
         }
         catch
         {
-            if (OwnsConfig()) Uninstall();
+            if (OwnsConfig()) RemoveNative(Command);
             throw;
         }
     }
@@ -140,9 +168,15 @@ internal sealed class BrowserInstall(RegistryKey root, string directory)
         CheckDirectory(directory);
         if (File.Exists(Config) && !OwnsConfig()) return;
         if (!File.Exists(Config) && Value(Handler) != Command) return;
+        Extensions.Remove();
+        RemoveNative(Command);
+    }
+
+    private void RemoveNative(string expectedCommand)
+    {
         foreach (var (key, file) in Browsers)
             if (Value(key) == Path.Combine(directory, file)) root.DeleteSubKey(key, false);
-        if (Value(Scheme) == Owner && (Value(Handler) is null || Value(Handler) == Command))
+        if (Value(Scheme) == Owner && (Value(Handler) is null || Value(Handler) == expectedCommand))
             root.DeleteSubKeyTree(Scheme, false);
         if (!Directory.Exists(directory)) return;
 

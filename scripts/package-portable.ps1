@@ -51,7 +51,8 @@ try {
                 if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Unexpected link $($file.Name)" }
                 $base = if ($file.FullName.StartsWith($root + '\', [StringComparison]::OrdinalIgnoreCase)) { $root } else { $PWD.Path }
                 $name = [IO.Path]::GetRelativePath($base, $file.FullName).Replace('\','/')
-                [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $name)
+                [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $name,
+                    [IO.Compression.CompressionLevel]::SmallestSize)
                 $sums.Add(('{0}  {1}' -f (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $name))
             }
             Add-IdmZipText $zip 'config.json' $config

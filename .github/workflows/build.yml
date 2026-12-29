@@ -46,6 +46,8 @@ jobs:
           ./scripts/test-manual-portable.ps1 -WithoutBrowser
       - run: ./scripts/test-portable.ps1 -RequireManifest
       - run: ./scripts/test-native-host.ps1
+      - name: Verify best quality using a local two-resolution video
+        run: ./scripts/test-video.ps1
       - name: Collect Windows verification evidence
         if: always()
         uses: actions/upload-artifact@v7

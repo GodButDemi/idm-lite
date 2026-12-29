@@ -38,6 +38,7 @@ public sealed record AppSettings
     public int GlobalLimitKBps { get; init; }
     public bool LightTheme { get; init; }
     public bool MonitorClipboard { get; init; }
+    public bool CheckForUpdates { get; init; } = true;
     [System.Text.Json.Serialization.JsonPropertyName("onboardingShownVersion")]
     public string? OnboardingShownVersion { get; init; }
     [System.Text.Json.Serialization.JsonPropertyName("onboardingPingVersion")]

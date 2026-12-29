@@ -5,6 +5,7 @@
   <title>idmLite</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="formats.js"></script>
+  <script defer src="video-list.js"></script>
   <script defer src="popup.js"></script>
 </head>
 <body class="popup">
@@ -18,6 +19,13 @@
       <p>Yerel bağlantı başlatılamadı. Uygulamada Araçlar → Eklenti kurulumu’nu aç. Windows bağlantı programını engellediyse URL ekle ile devam edebilirsin.</p>
       <button id="hostSetup" class="plain" type="button">Eklenti kurulumunu aç ↗</button>
     </div>
+    <section id="media" aria-labelledby="videoHeading" hidden>
+      <div class="toolbar">
+        <h2 id="videoHeading" role="status">Videolar aranıyor…</h2>
+        <button type="button" class="plain" id="rescan">Yenile</button>
+      </div>
+      <ul id="videos"></ul>
+    </section>
     <section class="controls">
       <label class="master">İndirmeleri yakala<input type="checkbox" role="switch" id="enabled"></label>
       <label><span>Bu sitede yakala<small id="hostname"></small></span><input type="checkbox" role="switch" id="site"></label>
@@ -39,11 +47,11 @@
         <small id="formatResult" role="status"></small>
       </form>
     </details>
-    <button id="links" class="primary">
+    <button id="links" class="secondary">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
         <path d="M9 15l6-6m-3-3 1.5-1.5a4.95 4.95 0 1 1 7 7L17 15a5 5 0 0 1-6 1M12 18l-1.5 1.5a4.95 4.95 0 1 1-7-7L7 9a5 5 0 0 1 6-1"/>
       </svg>
-      Sayfadaki linkleri listele
+      Dosyaları ve videoları göster
     </button>
     <h2 id="heading">Son 5 indirme</h2>
     <p id="actionError" role="alert" hidden></p>

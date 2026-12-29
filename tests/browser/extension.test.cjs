@@ -21,12 +21,12 @@ test("stable Chromium key, Gecko ID, host access and matching portable files", (
   assert.equal(firefoxManifest.browser_specific_settings.gecko.id, "idmlite@idmlite.local");
   assert.equal(manifest.background.service_worker, "background.js");
   assert.deepEqual(firefoxManifest.background.scripts, ["formats.js", "background.js"]);
-  assert.equal(manifest.version, "0.11.0");
+  assert.equal(manifest.version, "0.12.0");
   const common = ["contextMenus", "downloads", "nativeMessaging", "storage", "activeTab", "notifications"];
   for (const m of [manifest, firefoxManifest]) {
     assert.equal(m.manifest_version, 3);
     assert.equal(m.version, manifest.version);
-    assert.deepEqual(m.content_scripts[0].js, ["formats.js", "content.js"]);
+    assert.deepEqual(m.content_scripts[0].js, ["formats.js", "media.js", "content.js"]);
     assert.deepEqual(m.host_permissions, ["<all_urls>"]);
     assert.deepEqual([...m.permissions].sort(), [...common].sort());
     assert.deepEqual(m.optional_permissions ?? [], []);
@@ -517,7 +517,14 @@ test("popup renders live progress, refreshes after a command and saves or resets
         return true;
       }
     },
-    tabs: { query: async () => [{ id: 1, url: sample.referrer }] },
+    tabs: {
+      query: async () => [{ id: 1, url: sample.referrer }],
+      sendMessage: async (tab, message) => {
+        assert.equal(tab, 1);
+        assert.equal(message.action, "videos");
+        return [{ title: "Klip", url: sample.url, source: "example.org", playing: true }];
+      }
+    },
     storage: {
       onChanged: event(),
       local: {
@@ -526,7 +533,7 @@ test("popup renders live progress, refreshes after a command and saves or resets
       }
     }
   };
-  vm.runInNewContext(formatScript + "\n" + read("chrome", "popup.js"), {
+  vm.runInNewContext(formatScript + "\n" + read("chrome", "video-list.js") + "\n" + read("chrome", "popup.js"), {
     chrome, URL, document: { getElementById: get, createElement: element },
     setTimeout(fn) { refresh = fn; }, clearTimeout() {}
   });
@@ -557,4 +564,161 @@ test("popup renders live progress, refreshes after a command and saves or resets
   await refresh();
   assert.equal(get("hostWarning").hidden, true);
   assert.equal(get("status").textContent, "Uygulama kapalı");
+  const [videoButton] = get("videos").querySelectorAll("button");
+  assert.equal(videoButton.textContent, "En iyi kalitede indir");
+  assert.equal(requests.some(item => item.action === "video"), false);
+  await videoButton.onclick();
+  assert.deepEqual(structuredClone(requests.at(-1)), { action: "video", url: sample.url, title: "Klip" });
+  assert.equal(videoButton.disabled, true);
+});
+
+// Exercise the manifest's actual content scripts, including their isolated message listener.
+async function pageFixture(href, { links = [], players = [], extensions = undefined } = {}) {
+  const events = {};
+  const node = () => ({
+    style: {}, remove() {}, addEventListener() {}, attachShadow: () => ({ append() {} })
+  });
+  const document = {
+    title: "Örnek klip", links, createElement: node,
+    addEventListener(name, handler) { events[name] = handler; },
+    querySelectorAll(selector) { return selector === "video" ? players : []; }
+  };
+  const runtime = { id: "id", onMessage: event() };
+  const context = vm.createContext({
+    URL, document, location: new URL(href), innerWidth: 1024, innerHeight: 768,
+    window: { addEventListener() {} }, clearTimeout, setTimeout,
+    chrome: {
+      runtime, storage: { onChanged: event(), local: {
+        get: async defaults => ({ ...defaults, extensions: extensions ?? defaults.extensions })
+      } }
+    }
+  });
+  for (const script of manifest.content_scripts[0].js) vm.runInContext(read("chrome", script), context);
+  await flush();
+  return {
+    location: context.location,
+    play(target) { events.playing({ target }); },
+    collect(action = "collect") {
+      let response;
+      runtime.onMessage.emit({ action }, { id: "id" }, value => response = structuredClone(value));
+      return response;
+    }
+  };
+}
+
+function player({ url = "blob:https://example.org/temp", top = 0, paused = false, post, title } = {}) {
+  const card = {
+    querySelector: selector => selector === "time" ? { closest: () => ({ href: post }) } : null,
+    querySelectorAll: () => [{ href: "https://x.com/other/status/567" }]
+  };
+  return {
+    localName: "video", currentSrc: url, title, paused, top, currentTime: 0,
+    getBoundingClientRect() { return { left: 0, right: 640, top: this.top, bottom: this.top + 360 }; },
+    getAttribute: () => null, querySelectorAll: () => [],
+    closest: selector => post && selector.startsWith("article") ? card : null
+  };
+}
+
+test("file selection removes navigation, recommendation URLs, fragments and duplicates before the cap", async () => {
+  const link = (href, download = "") => ({ href, textContent: "Bağlantı", download });
+  const links = Array.from({ length: 620 }, (_, i) => link("https://youtube.com/watch?v=" + i));
+  links.push(link("https://example.org/terms"), link("javascript:alert(0)"),
+    link("https://example.org/a.zip#first"), link("https://example.org/a.zip#second"),
+    link("https://example.org/fetch?id=7", "Örnek.pdf"), link("https://name:password@example.org/skip.zip"));
+  const page = await pageFixture("https://www.youtube.com/", { links });
+  assert.deepEqual(page.collect().links.map(l => l.url), ["https://example.org/a.zip", "https://example.org/fetch?id=7"]);
+  assert.deepEqual(page.collect().videos, []);
+  const custom = await pageFixture("https://example.org/", { links, extensions: ["pdf"] });
+  assert.deepEqual(custom.collect().links.map(l => l.label), ["Örnek.pdf"]);
+});
+
+test("SPA navigation resolves the current public clip and strips tracking, playlist and temporary blob URLs", async () => {
+  const page = await pageFixture("https://www.youtube.com/watch?v=AbCdEF01234&list=playlist", { players: [player()] });
+  const target = "https://www.youtube.com/watch?v=AbCdEF01234";
+  assert.deepEqual(page.collect("videos"), [{ url: target, title: "Örnek klip", source: "YouTube", playing: true }]);
+  for (const [input, expected] of [
+    ["https://m.youtube.com/shorts/123456789_a?si=test", "https://www.youtube.com/watch?v=123456789_a"],
+    ["https://youtu.be/AbCdEF01234?t=50", target],
+    ["https://twitter.com/Example/status/987/video/1?ref=test", "https://x.com/Example/status/987"],
+    ["https://www.instagram.com/reels/Example_1/?share=123", "https://www.instagram.com/reel/Example_1/"],
+    ["https://www.tiktok.com/@someone/video/123456789?lang=tr", "https://www.tiktok.com/@someone/video/123456789"]
+  ]) {
+    page.location.href = input;
+    assert.equal(page.collect("videos")[0].url, expected);
+  }
+});
+
+test("feed clips follow visible playback, timestamps and most recently played paused video", async () => {
+  const a = player({ post: "https://x.com/author/status/100", top: -600 });
+  const b = player({ post: "https://x.com/author/status/200", top: 100 });
+  const page = await pageFixture("https://x.com/home", { players: [a, b] });
+  assert.deepEqual(page.collect("videos").map(v => v.url), ["https://x.com/author/status/200"]);
+  a.top = 0;
+  page.play(b);
+  page.play(a);
+  a.paused = true;
+  assert.equal(page.collect("videos")[0].url, "https://x.com/author/status/200");
+  b.paused = true;
+  assert.equal(page.collect("videos")[0].url, "https://x.com/author/status/100");
+  b.top = 1200;
+  assert.equal(page.collect("videos").length, 1);
+});
+
+test("direct video picks a labelled high-quality source once and skips protected, hidden or unplayed players", async () => {
+  const clip = player({ url: "https://cdn.example.org/low.mp4" });
+  clip.querySelectorAll = () => [480, 1080, 720].map(n => ({
+    src: "https://cdn.example.org/" + n + ".mp4", getAttribute: () => n + "p"
+  }));
+  const protectedClip = player();
+  protectedClip.mediaKeys = {};
+  const hidden = player({ url: "https://cdn.example.org/hidden.mp4" });
+  hidden.checkVisibility = () => false;
+  const url = "https://cdn.example.org/1080.mp4";
+  const page = await pageFixture("https://example.org/article", {
+    players: [clip, clip, player({ paused: true }), protectedClip, hidden],
+    links: [{ href: url, textContent: "duplicate" }]
+  });
+  const result = page.collect();
+  assert.deepEqual(result.videos.map(v => v.url), [url]);
+  assert.deepEqual(result.links, []);
+});
+
+test("unrecognized feeds and authentication-bearing source URLs are never emitted as clips", async () => {
+  const clip = player({ url: "https://cdn.example.org/clip?token=private" });
+  const page = await pageFixture("https://x.com/home", { players: [clip] });
+  assert.deepEqual(page.collect("videos"), []);
+  page.location.href = "https://example.org/watch?session=private";
+  assert.deepEqual(page.collect("videos"), []);
+  page.location.href = "https://example.org/watch";
+  assert.equal(page.collect("videos")[0].url, page.location.href);
+});
+
+test("video handoff accepts only extension UIs and does not include private fields on either browser", async () => {
+  const request = {
+    action: "video", url: "https://x.com/author/status/100#tracking", title: "Başlık",
+    referrer: "https://example.org/watch", userAgent: "fake", cookieHeader: "secret"
+  };
+  for (const firefox of [false, true]) {
+    const x = start({ firefox });
+    x.reply(x.requests[0], true, false);
+    for (const sender of [sample.referrer, base + "setup.html", base + "links.html-fake"]) {
+      assert.equal(await x.message(request, sender), false);
+    }
+    for (const url of ["blob:opaque", "data:video/mp4,a", "https://u:p@example.org/a.mp4"]) {
+      assert.equal(await x.message({ ...request, url }), false);
+    }
+    assert.equal(x.requests.length, 1);
+    const pending = x.message(request, base + (firefox ? "links.html?tab=3" : "popup.html"));
+    await flush();
+    const msg = x.requests.at(-1);
+    const url = "https://x.com/author/status/100";
+    assert.deepEqual(structuredClone(msg), {
+      type: "addDownload", url, finalUrl: url, video: true, suggestedFilename: "Başlık",
+      protocolVersion: 2, requestId: msg.requestId
+    });
+    x.reply(msg);
+    assert.equal(await pending, true);
+    assert.equal(x.actions.length, 0);
+    assert.equal(JSON.stringify(x.local).includes("secret"), false);
+  }
 });

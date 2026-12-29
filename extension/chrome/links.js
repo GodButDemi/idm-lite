@@ -4,9 +4,11 @@ const get = id => document.getElementById(id);
 
 async function list() {
   const id = Number(new URL(location.href).searchParams.get("tab"));
-  const { referrer, links } = await api.tabs.sendMessage(id, { action: "collect" });
+  const { referrer, links, videos = [] } = await api.tabs.sendMessage(id, { action: "collect" });
   const source = new URL(referrer).hostname;
-  const rows = links.map(({ url, label, file }) => {
+  get("media").hidden = !videos.length;
+  get("videos").replaceChildren(...videos.map(videoRow));
+  const rows = links.map(({ url, label }) => {
     const row = document.createElement("li");
     const name = document.createElement("span");
     const address = document.createElement("small");
@@ -22,18 +24,18 @@ async function list() {
       button.disabled = !!ok;
     };
     row.append(name, button);
-    return { row, file, text: (url + " " + label).toLocaleLowerCase("tr") };
+    return { row, text: (url + " " + label).toLocaleLowerCase("tr") };
   });
 
   function render() {
     const query = get("search").value.trim().toLocaleLowerCase("tr");
-    const files = get("files").checked;
-    const matches = rows.filter(item => (!files || item.file) && item.text.includes(query));
-    get("count").textContent = source + " · " + matches.length + " bağlantı" +
-      (links.length >= 500 ? " · İlk 500 bağlantı listelendi." : "");
+    const matches = rows.filter(item => item.text.includes(query));
+    get("count").textContent = !links.length ?
+      "Bu sayfada seçili uzantılarla eşleşen dosya yok." :
+      source + " · " + matches.length + " dosya" + (links.length >= 500 ? " · İlk 500 dosya listelendi." : "");
     get("results").replaceChildren(...matches.map(item => item.row));
   }
-  get("search").oninput = get("files").onchange = render;
+  get("search").oninput = render;
   render();
 }
 

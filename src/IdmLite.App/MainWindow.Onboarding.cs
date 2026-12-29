@@ -48,12 +48,14 @@ public partial class MainWindow
 
     private void OpenBrowserGuide()
     {
+        OptionalSetup.Visibility = Visibility.Collapsed;
         Onboarding.Request();
         UpdateOnboarding(_manager.GetAll().Any(Active));
     }
 
     internal void OnExtensionPing(bool openSetup = false)
     {
+        OptionalSetup.Visibility = Visibility.Collapsed;
         Onboarding.Ping(DateTimeOffset.UtcNow);
         if (openSetup) Onboarding.Request();
         UpdateOnboarding(_manager.GetAll().Any(Active));
@@ -72,8 +74,18 @@ public partial class MainWindow
 
         if (show)
         {
-            if (_setup == null) ShowBrowserSetup();
-            else if (Onboarding.Requested && !downloading) _setup.Activate();
+            var prompt = SetupInvitation.Select(Onboarding.Requested, _items.Count == 0 && !InHistory,
+                Onboarding.Status(false, DateTimeOffset.UtcNow).PingReceived);
+            if (prompt == SetupPrompt.Window)
+            {
+                if (_setup == null) ShowBrowserSetup();
+                else if (!downloading) _setup.Activate();
+            }
+            else if (prompt == SetupPrompt.Hint)
+            {
+                // The initial invitation belongs below Add URL. A heartbeat never opens a window.
+                OptionalSetup.Visibility = Visibility.Visible;
+            }
             Onboarding.MarkShown();
             SaveOnboarding();
         }
@@ -146,6 +158,36 @@ public partial class MainWindow
         await ChangeRegistrationAsync(install: true);
     }
 
+    // Only maintain an existing registration for this exact portable copy.
+    // A missing host, denied registry read or locked file must not delay Add URL.
+    private async void RefreshInstalledExtensions()
+    {
+        _changingRegistration = true;
+        InstallExtension.IsEnabled = UninstallExtension.IsEnabled = false;
+        var refresh = Task.Run(BrowserRegistration.RefreshOwned);
+        _registrationTask = refresh;
+        try
+        {
+            if (await refresh && !_stopping) ShowExtensionNotice("TxtExtensionRefreshed");
+        }
+        catch (Exception)
+        {
+            if (!_stopping) ShowExtensionNotice("TxtExtensionRefreshFailed");
+        }
+        finally
+        {
+            _changingRegistration = false;
+            InstallExtension.IsEnabled = UninstallExtension.IsEnabled = true;
+            if (_setup != null) _setup.InstallButton.IsEnabled = true;
+        }
+    }
+
+    private void ShowExtensionNotice(string key)
+    {
+        BrowserNotice.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, key);
+        BrowserNotice.Visibility = Visibility.Visible;
+    }
+
     private async void OnUninstallExtension(object sender, RoutedEventArgs e)
     {
         if (MessageBox.Show(this, Text("TxtUninstallPrompt"), Title, MessageBoxButton.YesNo,
@@ -166,6 +208,7 @@ public partial class MainWindow
             _registrationTask = Task.Run(operation);
             await _registrationTask;
             if (_stopping) return;
+            if (OptionalBrowser.Available) BrowserNotice.Visibility = Visibility.Collapsed;
             _openFolderPending = install;
             if (install) UpdateOnboarding(_manager.GetAll().Any(Active));
             else if (OptionalBrowser.Available) ResetOnboarding();

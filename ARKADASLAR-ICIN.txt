@@ -2,7 +2,7 @@ idmLite • Windows 10/11 için • Kurulum gerekmez
 
 1. Gönderdiğim ZIP dosyasına sağ tıkla ve “Tümünü ayıkla”yı seç.
 2. Açılan klasörde idmLite.exe’ye çift tıkla. Diğer dosyaları silme.
-   “Eklenti kurulumu” açılırsa kapatabilirsin.
+   Video için “Video indir”e basıp bağlantıyı yapıştır. Ayrıntılar Beni Oku.txt içinde.
 3. İndireceğin dosyanın bağlantısına sağ tıkla ve bağlantı adresini kopyala.
 4. idmLite’ta sol üstteki “URL ekle”ye bas. Bağlantıyı yapıştır (Ctrl+V).
    Açılan pencerede tekrar “URL ekle”ye bas.

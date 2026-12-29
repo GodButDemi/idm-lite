@@ -1,33 +1,29 @@
-﻿idmLite 0.11.0  |  Windows 10 ve 11 • 64 bit
+idmLite 0.12.0  |  Windows 10 ve 11 • 64 bit
 
-İlk kez kullanıyorsan
+1. ZIP’e sağ tıklayıp “Tümünü ayıkla”yı seç.
+2. Açılan klasörde idmLite.exe’ye çift tıkla. Yanındaki dosyaları silme.
+3. Dosya bağlantısını kopyala, “URL ekle”ye bas, yapıştır ve onayla.
+   İnenler bu klasördeki Downloads klasörüne kaydedilir.
 
-1. ZIP dosyasını açtıysan önce “Tümünü ayıkla”ya bas.
-2. Çıkardığın klasörde idmLite.exe’ye çift tıkla.
-   Windows dosya uzantılarını gizliyorsa adı “idmLite” olarak görünebilir.
-3. “Eklenti kurulumu” penceresi açılırsa kapatabilirsin.
-   Dosya indirmek için eklenti gerekmez.
+Video indirmek için
 
-Bir dosya nasıl indirilir?
+“Video indir”e bas ve izlediğin videonun bağlantısını yapıştır.
+İlk seferinde izin verirsen yaklaşık 187 MB yardımcı araç indirilir.
+Sana ait ya da indirme iznin olan herkese açık videolarda kullan.
+Kilitli, giriş isteyen veya canlı videolar desteklenmez.
 
-1. Tarayıcıda indirmek istediğin dosyanın bağlantısına sağ tıkla.
-   “Bağlantı adresini kopyala”yı seç.
-2. idmLite’ta sol üstte “URL ekle”ye bas.
-3. Bağlantıyı Ctrl + V ile yapıştır ve tekrar “URL ekle”ye bas.
-4. “Tamamlandı” yazınca dosyayı seç ve “Klasörü aç”a bas.
+Tarayıcıdan tek tıkla seçmek istersen
 
-Dosyalarım nerede?
+Araçlar > Tarayıcı eklentisini kur seçeneğini aç. Rehberde gösterilen
+klasörü tarayıcına ekle. Açık sayfayı yenile. Videoyu oynat, idmLite
+simgesine tıkla, başlığı kontrol et ve “En iyi kalitede indir”e bas.
+Uygulamadaki indirme penceresini onayla.
 
-İlk ayarda dosyaların idmLite’ın yanındaki Downloads klasörüne kaydedilir.
-Programı taşırken klasörün tamamını taşı. İçindeki diğer dosyaları silme.
-Klasörü silmeden önce indirdiğin dosyaları başka yere kopyala.
+Windows izin vermezse
 
-Windows izin vermiyorsa
+Program imzasızdır. Sadece eklenti engellendiyse bağlantıyı elle yapıştır.
+Güvenlik ayarlarını kapatma. Hangi adımda takıldığını ve uyarının ekran
+görüntüsünü programı gönderen kişiye ilet. Kişisel bilgilerini gizle.
 
-Yalnız eklenti engellendiyse “URL ekle” ile devam edebilirsin.
-Program imzasızdır. Windows programın açılmasına izin vermiyorsa
-güvenlik ayarlarını kapatma. Uyarının ekran görüntüsünü ve hangi adımda
-takıldığını programı gönderen kişiye ilet. Kişisel bilgilerini gizle.
-
-Proje ve yardım
-https://github.com/GodButDemi/idm-lite
+Programı taşırken klasörün tamamını taşı. Silmeden önce indirdiklerini yedekle.
+Proje ve yardım https://github.com/GodButDemi/idm-lite

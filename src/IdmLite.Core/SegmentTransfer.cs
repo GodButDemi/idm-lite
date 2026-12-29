@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Diagnostics;
 using System.Runtime.ExceptionServices;
+using Microsoft.Win32.SafeHandles;
 
 namespace IdmLite.Core;
 
@@ -10,8 +11,15 @@ internal sealed class SegmentTransfer(StateStore store, BandwidthLimiter global)
     {
         var info = job.Info;
         Directory.CreateDirectory(job.PartDirectory);
-        if (info.TotalBytes is long size)
-            FileLayout.CheckSpace(info.Root, checked(size + (size - job.Received)));
+        using var file = File.OpenHandle(job.PayloadPath, FileMode.OpenOrCreate, FileAccess.ReadWrite,
+            FileShare.Read, FileOptions.Asynchronous | FileOptions.RandomAccess);
+        long allocated = RandomAccess.GetLength(file);
+        if (job.Parts.Any(p => p.Offset > 0 && p.Start + p.Offset > allocated))
+            throw new IOException("Geçici dosya indirme başlamadan değiştirildi. Yeniden deneyin.");
+        if (info.TotalBytes is long size && size > allocated)
+            FileLayout.CheckSpace(info.Root, size - allocated);
+        RandomAccess.SetLength(file, info.TotalBytes ?? 0);
+        if (info.Ranges) await ImportLegacyPartsAsync(job, file, token);
 
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
         Exception? firstError = null;
@@ -19,7 +27,7 @@ internal sealed class SegmentTransfer(StateStore store, BandwidthLimiter global)
         {
             try
             {
-                if (part.Offset == part.Length && File.Exists(job.PartPath(part))) return;
+                if (part.Offset > 0 && part.Offset == part.Length) return;
                 part.State = ConnectionState.Waiting;
                 await session.RetryAsync(async denials =>
                 {
@@ -27,14 +35,14 @@ internal sealed class SegmentTransfer(StateStore store, BandwidthLimiter global)
                     // A non-range stream has to be restarted in its entirety after disconnect.
                     if (!info.Ranges && part.Offset > 0)
                     {
-                        File.Delete(job.PartPath(part));
+                        if (!info.TotalBytes.HasValue) RandomAccess.SetLength(file, 0);
                         part.Offset = 0;
                         store.Checkpoint(info.Id, part);
                     }
                     using var response = await session.GetAsync(info, part, denials, stop.Token);
                     part.State = ConnectionState.Downloading;
                     await using var input = await HttpSession.OpenBodyAsync(response.Content, stop.Token);
-                    await AppendAsync(job, part, input, HttpSession.DecodedLength(response.Content.Headers), stop.Token);
+                    await WriteSegmentAsync(job, part, file, input, HttpSession.DecodedLength(response.Content.Headers), stop.Token);
                     return true;
                 }, stop.Token, () => part.State = ConnectionState.Retrying);
                 part.State = ConnectionState.Completed;
@@ -51,19 +59,65 @@ internal sealed class SegmentTransfer(StateStore store, BandwidthLimiter global)
         if (firstError != null) ExceptionDispatchInfo.Capture(firstError).Throw();
     }
 
-    private async Task AppendAsync(Job job, Segment part, Stream input, long? responseLength, CancellationToken token)
+    // An interrupted upgrade can replay the same writes. Remove each old append-only
+    // file only after both its bytes and the corresponding SQL offset are durable.
+    private async Task ImportLegacyPartsAsync(Job job, SafeFileHandle file, CancellationToken token)
     {
-        await using var file = new FileStream(job.PartPath(part), FileMode.Append, FileAccess.Write,
-            FileShare.Read, 1, FileOptions.Asynchronous | FileOptions.SequentialScan);
-        if (file.Length != part.Offset) throw new IOException("Parça diskte değiştirildi.");
+        byte[]? buffer = null;
+        foreach (var part in job.Parts)
+        {
+            token.ThrowIfCancellationRequested();
+            var legacy = new FileInfo(job.LegacyPartPath(part));
+            if (!legacy.Exists) continue;
+            if (legacy.Length > part.Offset && legacy.Length <= part.Length)
+            {
+                await using var input = new FileStream(legacy.FullName, FileMode.Open, FileAccess.Read,
+                    FileShare.Read, 1, FileOptions.Asynchronous | FileOptions.SequentialScan);
+                if (input.Length != legacy.Length) throw new IOException("Eski parça diskte değiştirildi.");
+                buffer ??= new byte[64 * 1024];
+                long copied = 0;
+                while (copied < legacy.Length)
+                {
+                    var block = buffer.AsMemory(0, (int)Math.Min(buffer.Length, legacy.Length - copied));
+                    await input.ReadExactlyAsync(block, token);
+                    await RandomAccess.WriteAsync(file, block, part.Start + copied, token);
+                    copied += block.Length;
+                }
+                RandomAccess.FlushToDisk(file);
+                part.Offset = copied;
+                store.Checkpoint(job.Info.Id, part);
+            }
+            legacy.Delete();
+        }
+    }
+
+    private async Task WriteSegmentAsync(Job job, Segment part, SafeFileHandle file,
+        Stream input, long? responseLength, CancellationToken token)
+    {
         long? expected = part.Length ?? responseLength;
         if (part.Length == null && expected.HasValue)
-            FileLayout.CheckSpace(job.Info.Root, checked(expected.Value * 2));
+            FileLayout.CheckSpace(job.Info.Root, expected.Value);
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         var buffer = ArrayPool<byte>.Shared.Rent(64 * 1024);
         long saved = part.Offset;
         long tick = Stopwatch.GetTimestamp();
+        void Checkpoint()
+        {
+            if (saved == part.Offset) return;
+            try
+            {
+                RandomAccess.FlushToDisk(file);
+                store.Checkpoint(job.Info.Id, part);
+                saved = part.Offset;
+            }
+            catch
+            {
+                // Interrupt() also persists the plan, so it must see the last safe offset.
+                part.Offset = saved;
+                throw;
+            }
+        }
         try
         {
             async Task VerifyEndAsync()
@@ -96,15 +150,13 @@ internal sealed class SegmentTransfer(StateStore store, BandwidthLimiter global)
                     if (expected is not null) throw new HttpRequestException("Beklenmeyen veri sonu.");
                     break;
                 }
-                // Once a block has arrived, finish appending before honoring pause/cancel.
-                await file.WriteAsync(buffer.AsMemory(0, read), CancellationToken.None);
+                // Workers share a handle, never a seek cursor. Finish the current block before pausing.
+                await RandomAccess.WriteAsync(file, buffer.AsMemory(0, read),
+                    checked(part.Start + part.Offset), CancellationToken.None);
                 part.Offset += read;
                 if (part.Offset - saved >= FileLayout.MiB || Stopwatch.GetElapsedTime(tick).TotalSeconds >= 1)
                 {
-                    if (expected is null) FileLayout.CheckSpace(job.Info.Root, part.Offset);
-                    file.Flush(true);
-                    store.Checkpoint(job.Info.Id, part);
-                    saved = part.Offset;
+                    Checkpoint();
                     tick = Stopwatch.GetTimestamp();
                 }
             }
@@ -112,8 +164,7 @@ internal sealed class SegmentTransfer(StateStore store, BandwidthLimiter global)
         finally
         {
             ArrayPool<byte>.Shared.Return(buffer);
-            file.Flush(true);
-            store.Checkpoint(job.Info.Id, part);
+            Checkpoint();
         }
     }
 }

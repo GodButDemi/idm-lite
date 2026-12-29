@@ -1,6 +1,14 @@
 # Üçüncü taraf bileşenleri
 
-Bu liste idmLite 0.11.0 Windows x64 adayı ve geliştirme bağımlılıklarını kapsar. idmLite'ın kendi kodu [MIT](LICENSE) lisanslıdır. Aşağıdaki bileşenlerin her biri kendi lisansını korur. Dağıtım paketlerinde bu dosya ve [lisans metinleri](licenses/) birlikte yer alır.
+Bu liste idmLite 0.12.0 Windows x64 ve geliştirme bağımlılıklarını kapsar. idmLite'ın kendi kodu [MIT](LICENSE) lisanslıdır. Aşağıdaki bileşenlerin her biri kendi lisansını korur. Dağıtım paketlerinde bu dosya ve [lisans metinleri](licenses/) birlikte yer alır.
+
+## İsteğe bağlı video araçları
+
+Bu araçlar ZIP içinde dağıtılmaz. Video indirmeyi seçen kullanıcı, ilk kullanımda GitHub üzerinden ayrı olarak alır. Her aracın kendi lisans koşulları geçerlidir. Sabit sürüm ve SHA-256 değerleri `src/IdmLite.Core/VideoTools.cs` içindedir.
+
+- [yt-dlp 2026.12.12](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12) ve [dağıtım lisansları](https://github.com/yt-dlp/yt-dlp#licensing)
+- [Gyan FFmpeg 9.1 essentials, FFmpeg ve FFprobe](https://github.com/GyanD/codexffmpeg/releases/tag/9.1) ve [FFmpeg lisansları](https://ffmpeg.org/legal.html)
+- [Deno 2.9.10](https://github.com/denoland/deno/releases/tag/v2.9.10) ve [lisansı](https://github.com/denoland/deno/blob/v2.9.10/LICENSE.md)
 
 ## Uygulama bağımlılıkları
 

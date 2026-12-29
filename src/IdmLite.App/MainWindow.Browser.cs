@@ -56,9 +56,10 @@ public partial class MainWindow
                 return true;
             }
             if (message.Type != "addDownload" || !IsEnabled ||
-                OwnedWindows.OfType<AddDialog>().Count() >= 8) return false;
+                OwnedWindows.Cast<System.Windows.Window>().Count(w => w is AddDialog or VideoDialog) >= 8) return false;
 
             if (!_smoke) Restore();
+            if (message.Video) return ShowVideo(message.Url!, message.SuggestedFilename);
             var dialog = new AddDialog(this, _settings, new AddDialog.Suggestion(message.Url, message.FinalUrl,
                 message.SuggestedFilename, message.ContentType, message.TotalBytes, message.Referrer,
                 message.UserAgent, message.CookieHeader));
@@ -115,6 +116,14 @@ public partial class MainWindow
         form.Addresses.Text = "https://another.invalid/test";
         if (form.Cookie.Password.Length != 0) throw new InvalidOperationException("Header retained after edit.");
         form.Close();
+        sample = sample with { Url = "https://example.invalid/clip", FinalUrl = null, Video = true,
+            SuggestedFilename = "Deneme", CookieHeader = null };
+        if (installation != null) await VerifyHostProcessAsync(installation.HostPath, sample);
+        else if (!await PipeClient.SendAsync(pipe, sample)) throw new InvalidOperationException("No video dialog ACK.");
+        var video = OwnedWindows.OfType<VideoDialog>().Single();
+        if (!video.IsVisible || video.Address.Text != sample.Url || video.Caption.Text != "Deneme")
+            throw new InvalidOperationException("Incorrect video fields.");
+        video.Close();
         if (_manager.GetAll().Any()) throw new InvalidOperationException("Unexpected automatic download.");
     }
 }

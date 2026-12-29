@@ -100,6 +100,18 @@
         <TextBlock Name="BrowserNotice" Visibility="Collapsed" TextWrapping="Wrap" Padding="16,8"
                    Background="{DynamicResource Selected}" Foreground="{DynamicResource Ink}"
                    AutomationProperties.LiveSetting="Polite" />
+        <DockPanel Name="UpdateBanner" Visibility="Collapsed" Background="{DynamicResource Selected}">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Action}" Click="OnDismissUpdate"
+                    ToolTip="{DynamicResource TxtClose}" AutomationProperties.Name="{DynamicResource TxtClose}">
+                <ui:SymbolIcon Symbol="Dismiss20" FontSize="16" />
+            </Button>
+            <Button HorizontalAlignment="Left" Style="{StaticResource Action}" Click="OnViewUpdate" Margin="4,0">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{DynamicResource TxtUpdateAvailable}" />
+                    <TextBlock Name="UpdateVersion" Margin="8,0,0,0" FontWeight="SemiBold" />
+                </StackPanel>
+            </Button>
+        </DockPanel>
         </StackPanel>
         <Border Grid.Row="2" Padding="14,10" Background="{DynamicResource Rail}"
                 BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
@@ -110,7 +122,9 @@
                         <TextBlock Text="{DynamicResource TxtAdd}" Style="{StaticResource ToolbarLabel}" />
                     </StackPanel>
                 </Button>
-                <Border Background="{DynamicResource Line}" Width="1" Height="22" Margin="14,0,5,0" />
+                <Button Name="VideoButton" Style="{StaticResource Action}" Click="OnVideoClick" Margin="6,0,0,0"
+                        Content="{DynamicResource TxtDownloadVideo}" />
+                <Border Background="{DynamicResource Line}" Width="1" Height="22" Margin="6,0,5,0" />
                 <Button Name="PauseButton" Style="{StaticResource Action}" Click="OnPause">
                     <StackPanel Orientation="Horizontal">
                         <ui:SymbolIcon Symbol="Pause20" Style="{StaticResource ToolbarIcon}" />
@@ -151,6 +165,7 @@
                     <Button.ContextMenu>
                         <ContextMenu Placement="Bottom">
                             <MenuItem Header="{DynamicResource TxtFeedback}" Click="OnFeedback" />
+                            <MenuItem Name="CheckUpdates" Header="{DynamicResource TxtCheckUpdates}" Click="OnCheckUpdates" />
                             <MenuItem Header="{DynamicResource TxtAbout}" Click="OnAbout" />
                         </ContextMenu>
                     </Button.ContextMenu>
@@ -163,6 +178,7 @@
                         AutomationProperties.Name="{DynamicResource TxtTools}">
                     <Button.ContextMenu>
                         <ContextMenu Placement="Bottom">
+                            <MenuItem Header="{DynamicResource TxtDownloadVideo}" Click="OnVideoClick" />
                             <MenuItem Header="{DynamicResource TxtSetup}" Click="OnSetup" />
                             <Separator />
                             <MenuItem Name="InstallExtension" Header="{DynamicResource TxtInstallExtension}" Click="OnInstallExtension" />
@@ -340,6 +356,8 @@
                                HorizontalAlignment="Center" Foreground="{DynamicResource Ink}" />
                     <TextBlock Name="EmptyHint" Margin="0,7,0,18" Text="{DynamicResource TxtEmptyHint}" Style="{StaticResource Hint}" />
                     <Button Name="EmptyAction" HorizontalAlignment="Center" Style="{StaticResource Secondary}" Click="OnEmptyAction" />
+                    <Button Name="OptionalSetup" Visibility="Collapsed" HorizontalAlignment="Center" Margin="0,8,0,0"
+                            Style="{StaticResource Action}" Content="{DynamicResource TxtOptionalSetup}" Click="OnSetup" />
                 </StackPanel>
                 <Border Grid.Row="3" Name="SelectionPanel" Padding="14,6" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}">
                     <DockPanel>

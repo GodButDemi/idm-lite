@@ -21,6 +21,7 @@ internal sealed record JobInfo(Guid Id, string Url, string Root, string UserAgen
     public string? Sha256 { get; init; }
     public bool HiddenFromList { get; init; }
     public bool Retried { get; init; }
+    public bool IsVideo { get; init; }
 }
 
 internal sealed class Segment(int index, long start, long? end, long offset = 0)
@@ -77,8 +78,9 @@ internal sealed class Job(JobInfo info, Segment[] parts)
     public HttpSession? Session { get; set; }
     public string? SessionCookie { get; set; }
     public string PartDirectory { get; } = FileLayout.Long(Path.Combine(info.Root, ".idmLite", info.Id.ToString("N")));
-    public string PartPath(Segment part) => Path.Combine(PartDirectory, $"{part.Index:D2}.part");
-    public string MergePath => Path.Combine(PartDirectory, "merged.tmp");
+    public string PayloadPath => Path.Combine(PartDirectory, "download.part");
+    public string LegacyPartPath(Segment part) => Path.Combine(PartDirectory, $"{part.Index:D2}.part");
+    public string LegacyMergePath => Path.Combine(PartDirectory, "merged.tmp");
 
     private long _lastBytes;
     private long _lastTime = Stopwatch.GetTimestamp();

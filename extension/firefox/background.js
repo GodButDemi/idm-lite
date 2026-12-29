@@ -160,20 +160,25 @@ function remember(name, hostname) {
   }).catch(() => {});
 }
 
-function submit(item) {
+function submit(item, video = false) {
   const url = address(item.url);
   const target = address(item.finalUrl || item.url);
   if (!target || !url) return Promise.resolve(false);
   // The same URL can redirect to a different short-lived link on every click.
-  const previous = recent.get(url.href) || recent.get(target.href);
+  const prefix = video ? "video:" : "";
+  const previous = recent.get(prefix + url.href) || recent.get(prefix + target.href);
   if (previous) return previous;
   function forget() {
-    recent.delete(url.href);
-    recent.delete(target.href);
+    recent.delete(prefix + url.href);
+    recent.delete(prefix + target.href);
   }
-  const filename = (item.filename || "").split(/[\\/]/).pop().slice(0, 512);
+  const filename = video ?
+    String(item.filename || "Video").replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, " ").trim().slice(0, 220) :
+    (item.filename || "").split(/[\\/]/).pop().slice(0, 512);
   connect();
-  const task = sendNative({
+  const task = sendNative(video ? {
+    type: "addDownload", video: true, url: url.href, finalUrl: target.href, suggestedFilename: filename
+  } : {
     type: "addDownload",
     url: url.href,
     finalUrl: target.href,
@@ -193,8 +198,8 @@ function submit(item) {
     }
     return ok;
   });
-  recent.set(url.href, task);
-  recent.set(target.href, task);
+  recent.set(prefix + url.href, task);
+  recent.set(prefix + target.href, task);
   return task;
 }
 
@@ -237,7 +242,7 @@ api.runtime.onInstalled.addListener(() => {
   api.contextMenus.removeAll().then(() => {
     api.contextMenus.create({ id: "download", title: "idm-lite ile indir", contexts: ["link"],
       targetUrlPatterns: ["http://*/*", "https://*/*"] });
-    api.contextMenus.create({ id: "links", title: "Sayfadaki linkleri listele", contexts: ["page"] });
+    api.contextMenus.create({ id: "links", title: "Sayfadaki dosyaları ve videoları göster", contexts: ["page"] });
   });
 });
 
@@ -292,6 +297,11 @@ async function handle(message, sender) {
     case "status": return status;
     case "setup": await openSetup(); return true;
     case "links": await showLinks(message.tabId); return true;
+    case "video":
+      if (sender.url !== api.runtime.getURL("popup.html") &&
+          sender.url.split("?")[0] !== api.runtime.getURL("links.html")) return false;
+      if (typeof message.url !== "string" || message.url.length > 3000) return false;
+      return submit({ url: message.url, filename: message.title }, true);
     case "download": return submit({ url: message.url, referrer: message.referrer });
     default: return false;
   }

@@ -107,6 +107,8 @@
                 <TextBlock Text="{DynamicResource TxtSetupWarning}" Foreground="{DynamicResource Waiting}"
                            Style="{StaticResource StepText}" FontWeight="SemiBold" />
                 <TextBlock Text="{DynamicResource TxtSetupOther}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
+                <Button HorizontalAlignment="Left" Margin="0,8,0,0" Style="{StaticResource Secondary}"
+                        Name="FirefoxFolder" Content="{DynamicResource TxtFirefoxFolder}" Click="OnFolder" />
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

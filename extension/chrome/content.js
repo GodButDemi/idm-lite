@@ -17,19 +17,28 @@
 
   // Collect links only after the user asks for the current page. Never fetch linked pages.
   api.runtime.onMessage.addListener((message, sender, respond) => {
-    if (sender.id !== api.runtime.id || message.action !== "collect") return;
+    if (sender.id !== api.runtime.id) return;
+    if (message.action === "videos") {
+      respond(videoSources.scan());
+      return;
+    }
+    if (message.action !== "collect") return;
+    const videos = videoSources.scan();
+    const shown = new Set(videos.map(item => item.url));
     const links = new Map();
     for (const link of document.links) {
       const url = address(link.href);
-      if (!url || links.has(url.href) || url.href.length > 4000) continue;
+      if (!url || url.href.length > 4000 ||
+          !formats.matches(settings?.extensions ?? formats.defaults, url, link.download)) continue;
+      url.hash = "";
+      if (links.has(url.href) || shown.has(url.href)) continue;
       links.set(url.href, {
         url: url.href,
-        label: link.textContent.trim().slice(0, 150),
-        file: formats.matches(settings?.extensions ?? formats.defaults, url, link.download)
+        label: (link.download || link.textContent.trim() || url.pathname.split("/").pop()).slice(0, 150)
       });
       if (links.size === 500) break;
     }
-    respond({ referrer: location.href, links: [...links.values()] });
+    respond({ referrer: location.href, videos, links: [...links.values()] });
   });
 
   const container = document.createElement("div");
