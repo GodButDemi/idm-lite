@@ -34,7 +34,7 @@ public partial class VideoDialog : Window
             "Erişilebilen en yüksek çözünürlük seçilir. Ayrı ses ve görüntü birleştirilir. Yalnızca indirme izniniz olan herkese açık videoları kullanın. Canlı yayınlar, özel ve korumalı içerikler desteklenmez.",
             "Selects the highest available resolution and combines separate video and audio. Only use public videos you have permission to download. No live, private or protected content.");
         Repair.Content = T("Araçları onar", "Repair tools");
-        Configure(!VideoTools.Default.Installed);
+        Configure(!OptionalVideo.Provider!.Installed);
         Closed += (_, _) => _stop.Cancel();
     }
 
@@ -74,7 +74,7 @@ public partial class VideoDialog : Window
                     Meter.Value = n;
                     Status.Text = T($"Video araçları hazırlanıyor · %{n}", $"Preparing video tools · {n}%");
                 });
-                await VideoTools.Default.InstallAsync(progress, _stop.Token);
+                await OptionalVideo.Provider!.InstallAsync(progress, _stop.Token);
                 if (_stop.IsCancellationRequested) return;
                 Configure(false);
             }
@@ -93,11 +93,19 @@ public partial class VideoDialog : Window
 
 public partial class MainWindow
 {
-    private void OnVideoClick(object sender, RoutedEventArgs e) => ShowVideo("", null);
+    private void OnVideoClick(object sender, RoutedEventArgs e)
+    {
+        if (!OptionalVideo.Available)
+        {
+            MessageBox.Show(this, OptionalVideo.Error, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        ShowVideo("", null);
+    }
 
     private bool ShowVideo(string url, string? title)
     {
-        if (_stopping) return false;
+        if (_stopping || !OptionalVideo.Available) return false;
         if (OwnedWindows.OfType<VideoDialog>().FirstOrDefault(d => d.Address.Text == url) is { } opened)
         {
             opened.Activate();

@@ -1,12 +1,30 @@
 using System.Text;
 using IdmLite.Browser;
 using IdmLite.Core;
+using IdmLite.Video;
+using IdmLite.App;
 using Xunit;
 
 namespace IdmLite.Tests;
 
 public sealed class VideoTests
 {
+    [Fact]
+    public void HttpCoreHasNoReferenceToTheOptionalMediaAssembly()
+    {
+        Assert.DoesNotContain(typeof(DownloadManager).Assembly.GetReferencedAssemblies(),
+            reference => reference.Name == "IdmLite.Video");
+    }
+
+    [Fact]
+    public void PolicyDenialIsNotMistakenForMissingVideoFiles()
+    {
+        var denial = new IOException("policy", unchecked((int)0x800711C7));
+        var nested = new TypeInitializationException("IdmLite.Video.VideoTools", denial);
+        Assert.Contains("engelledi", VideoLoadError.Reason(nested));
+        Assert.Contains("eksik", VideoLoadError.Reason(new FileNotFoundException()));
+    }
+
     [Fact]
     public void AllDownloadAndExecutablePinsAreValidSha256()
     {
@@ -36,7 +54,7 @@ public sealed class VideoTests
     public void OnlyOneVideoAndNoCredentialsOrShell()
     {
         const string url = "https://example.org/watch?v=111&list=222";
-        var start = VideoFiles.Command(VideoTools.Default, Path.GetTempPath(), url, 256);
+        var start = VideoTools.Default.Command(Path.GetTempPath(), url, 256);
         Assert.False(start.UseShellExecute);
         Assert.True(Path.IsPathFullyQualified(start.FileName));
         Assert.Contains("--no-playlist", start.ArgumentList);
@@ -59,7 +77,7 @@ public sealed class VideoTests
     [InlineData("media.exe", false)]
     [InlineData("media.html", false)]
     public void OnlyFinalVideoContainersQualify(string file, bool allowed) =>
-        Assert.Equal(allowed, VideoFiles.IsOutput(file));
+        Assert.Equal(allowed, VideoResult.IsVideoFile(file));
 
     [Fact]
     public async Task TamperedHelperFailsBeforeExecution()
@@ -80,8 +98,8 @@ public sealed class VideoTests
         var dir = Directory.CreateTempSubdirectory();
         try
         {
-            await using var manager = new DownloadManager(dir.FullName, new AppSettings { DownloadDirectory = dir.FullName })
-                { Tools = new VideoTools(dir.FullName) };
+            await using var manager = new DownloadManager(dir.FullName, new AppSettings { DownloadDirectory = dir.FullName },
+                new VideoTools(dir.FullName));
             Assert.Throws<ArgumentException>(() => manager.AddVideo("file:///tmp/movie"));
             Assert.Throws<ArgumentException>(() => manager.AddVideo("https://user:secret@example.org"));
             var id = manager.AddVideo("https://example.invalid/clip", "a/b");

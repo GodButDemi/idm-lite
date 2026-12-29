@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using IdmLite.Core;
+using IdmLite.Video;
 
 var temp = Directory.CreateTempSubdirectory("idmLite-video-");
 var tools = new VideoTools(args.Length == 0 ? temp.CreateSubdirectory("tools").FullName : args[0]);
@@ -50,7 +51,7 @@ try
     {
         var settings = new AppSettings { DownloadDirectory = temp.CreateSubdirectory("downloads").FullName };
         string stateDir = temp.CreateSubdirectory("state").FullName;
-        await using var manager = new DownloadManager(stateDir, settings) { Tools = tools };
+        await using var manager = new DownloadManager(stateDir, settings, tools);
         var id = manager.AddVideo(prefix + "master.m3u8", "Örnek");
         Console.WriteLine("Yerel HLS yayını indiriliyor. 320×180 ve 640×360 seçenekleri sunuldu.");
         DownloadSnapshot item;

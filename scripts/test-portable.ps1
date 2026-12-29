@@ -36,7 +36,7 @@ try {
     } elseif ($RequireManifest) { throw 'The portable archive must include SHA256SUMS.txt.' }
     if ($RequireManifest) {
         foreach ($required in 'Beni Oku.txt','ARKADASLAR-ICIN.txt','LICENSE','THIRD-PARTY-NOTICES.md','config.json',
-                'idmLite.exe','idmLite.dll','coreclr.dll','native-host/IdmLite.NativeHost.exe',
+                'idmLite.exe','idmLite.dll','IdmLite.Core.dll','IdmLite.Video.dll','coreclr.dll','native-host/IdmLite.NativeHost.exe',
                 'extension/chrome/manifest.json','extension/firefox/manifest.json') {
             if (!$hashes.ContainsKey($required)) { throw "Missing portable file $required." }
         }

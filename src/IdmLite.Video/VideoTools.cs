@@ -1,11 +1,12 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
+using IdmLite.Core;
 
-namespace IdmLite.Core;
+namespace IdmLite.Video;
 
 // Pin both the upstream archives and the files we execute. Never search PATH, use
 // a command shell, execute a page-supplied file, or accept update URLs from a page.
-public sealed class VideoTools
+public sealed partial class VideoTools : IVideoProvider
 {
     private sealed record Binary(string Name, string Digest);
     private sealed record Asset(string Source, int Size, string Digest, params Binary[] Files);

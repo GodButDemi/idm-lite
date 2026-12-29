@@ -59,7 +59,15 @@ public partial class MainWindow
                 OwnedWindows.Cast<System.Windows.Window>().Count(w => w is AddDialog or VideoDialog) >= 8) return false;
 
             if (!_smoke) Restore();
-            if (message.Video) return ShowVideo(message.Url!, message.SuggestedFilename);
+            if (message.Video)
+            {
+                if (!OptionalVideo.Available)
+                {
+                    if (!_smoke) Dispatcher.BeginInvoke(() => OnVideoClick(this, new System.Windows.RoutedEventArgs()));
+                    return false;
+                }
+                return ShowVideo(message.Url!, message.SuggestedFilename);
+            }
             var dialog = new AddDialog(this, _settings, new AddDialog.Suggestion(message.Url, message.FinalUrl,
                 message.SuggestedFilename, message.ContentType, message.TotalBytes, message.Referrer,
                 message.UserAgent, message.CookieHeader));

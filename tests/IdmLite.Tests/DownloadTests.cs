@@ -16,6 +16,18 @@ public sealed class DownloadTests : IDisposable
         { RecurseSubdirectories = true, AttributesToSkip = 0, IgnoreInaccessible = false });
 
     [Fact]
+    public async Task HttpStillWorksWhenVideoProviderIsUnavailable()
+    {
+        await using var server = new LocalServer(128 * 1024);
+        await using var manager = new DownloadManager(State, Settings, video: null);
+        Assert.Throws<InvalidOperationException>(() => manager.AddVideo(server.Url));
+        Assert.Empty(manager.GetAll());
+        Assert.Empty(server.Requests);
+        var id = manager.Add(new DownloadRequest(server.Url));
+        await VerifyAsync(server, await WaitForAsync(manager, id, DownloadStatus.Completed));
+    }
+
+    [Fact]
     public async Task EightSimultaneousConnectionsReconstruct100MiB()
     {
         const int length = 100 * MiB;

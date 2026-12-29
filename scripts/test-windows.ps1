@@ -15,7 +15,7 @@ try {
     [xml]$trx = Get-Content -LiteralPath $report -Raw
     $rows = @($trx.TestRun.Results.UnitTestResult | Where-Object { $_ })
     $ok = @($rows | Where-Object outcome -eq 'Passed').Count
-    $minimum = 215
+    $minimum = 218
     $checks = [ordered]@{
         'FeedbackTests\.OnlyAnExplicitAcceptanceIsSuccessful' = 5
         'FeedbackTests\.ThirtySecondCooldownAppliesEvenAfterFailedAttempt' = 2
@@ -35,7 +35,8 @@ try {
         'OptionalBrowserTests\.' = 5
         'DesktopPreferencesTests\.' = 8
         'BrowserExtensionFileTests\.' = 4
-        'VideoTests\.' = 16
+        'VideoTests\.' = 18
+        'HttpStillWorksWhenVideoProviderIsUnavailable' = 1
     }
     $uniqueTests = @($rows.testId | Where-Object { $_ } | Sort-Object -Unique).Count
     $missing = $uniqueTests -ne $rows.Count

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "idmLite",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Oynatılan videoları ve dosya bağlantılarını idmLite’a aktarın.",
   "icons": {
     "16": "icon16.png",

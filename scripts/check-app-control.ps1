@@ -8,7 +8,7 @@ if ([Environment]::OSVersion.Platform -ne 'Win32NT') { throw 'Native Windows is 
 $root = Split-Path -Parent $PSScriptRoot
 $results = Join-Path $root 'TestResults'
 $log = 'Microsoft-Windows-CodeIntegrity/Operational'
-$owned = [regex]::new('^(?:(?:idmLite(?:\.(?:NativeHost|Core|Browser|Tests))?|CrashWorker)\.(?:exe|dll)|idmLite-\d+\.\d+\.\d+-win-x64-setup\.exe)$', 'CultureInvariant,IgnoreCase')
+$owned = [regex]::new('^(?:(?:idmLite(?:\.(?:NativeHost|Core|Browser|Video|Tests))?|CrashWorker)\.(?:exe|dll)|idmLite-\d+\.\d+\.\d+-win-x64-setup\.exe)$', 'CultureInvariant,IgnoreCase')
 
 function Get-IdmEventFields($Xml) {
     $fields = @{}

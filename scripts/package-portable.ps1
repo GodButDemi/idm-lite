@@ -31,6 +31,7 @@ try {
     }
     $published = @(Get-ChildItem -LiteralPath $root -File -Force -Recurse)
     if (!(Test-Path -LiteralPath "$root\coreclr.dll") -or !(Test-Path -LiteralPath "$root\idmLite.dll") -or
+        !(Test-Path -LiteralPath "$root\IdmLite.Video.dll") -or !(Test-Path -LiteralPath "$root\IdmLite.Core.dll") -or
         @(Get-ChildItem -LiteralPath "$root\native-host" -File -Force -Recurse).Count -ne 1 -or
         $published.Name -match '^(CrashWorker\.|IdmLite\.Tests\.|config\.json|state\.db|SHA256SUMS\.txt)|\.(part|pdb|log|pfx|key|pem|cer|zip)$') {
         throw 'Expected a clean self-contained folder publication with one native host.'

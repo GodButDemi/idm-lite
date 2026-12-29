@@ -15,8 +15,11 @@ public sealed partial class DownloadManager : IAsyncDisposable
     private AppSettings _settings;
     private bool _closing;
 
-    public DownloadManager(string stateDirectory, AppSettings settings)
+    private readonly IVideoProvider? _video;
+
+    public DownloadManager(string stateDirectory, AppSettings settings, IVideoProvider? video = null)
     {
+        _video = video;
         _settings = settings.Normalize();
         _global = new(_settings.GlobalLimitKBps);
         _store = new StateStore(stateDirectory);
