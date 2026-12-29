@@ -35,16 +35,34 @@ public partial class MainWindow
         string url = FormattableString.Invariant($"http://127.0.0.1:{port}/master.m3u8");
         ShowInTaskbar = false;
         ShowActivated = false;
-        Width = Math.Max(Width, 1150);
         Show();
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        if (!IsLoaded || !IsVisible || !VideoButton.IsVisible || !VideoButton.IsEnabled ||
-            SmartAppControlBanner.IsVisible != App.SmartAppControlEnabled)
-            throw new InvalidOperationException("Video controls or startup notice missing.");
+        if (!IsLoaded || !IsVisible) throw new InvalidOperationException("Main window did not open.");
+        if (SmartAppControlBanner.IsVisible != App.SmartAppControlEnabled)
+            throw new InvalidOperationException("Unexpected Smart App Control startup notice.");
 
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(8));
         var token = timeout.Token;
-        VideoButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        bool viaTools = ActualWidth < 1060;
+        if (viaTools)
+        {
+            if (!ToolsButton.IsVisible || !ToolsButton.IsEnabled)
+                throw new InvalidOperationException("Tools menu unavailable on narrow screen.");
+            ToolsButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var menu = ToolsButton.ContextMenu;
+            var command = menu.Items.OfType<MenuItem>().Single(x => Equals(x.Header, VideoButton.Content));
+            if (!menu.IsOpen || !command.IsVisible || !command.IsEnabled)
+                throw new InvalidOperationException("Video command missing from the Tools menu.");
+            menu.IsOpen = false;
+            command.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        }
+        else
+        {
+            if (!VideoButton.IsVisible || !VideoButton.IsEnabled)
+                throw new InvalidOperationException("Video button missing from toolbar.");
+            VideoButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
         var dialog = OwnedWindows.OfType<VideoDialog>().Single();
         try
         {
@@ -97,6 +115,7 @@ public partial class MainWindow
             JsonSerializer.Serialize(output, new
             {
                 windowVisible = IsVisible,
+                windowWidth = ActualWidth, viaTools,
                 smartAppControlBanner = SmartAppControlBanner.IsVisible,
                 commit = AboutDialog.ShortCommit, version = AboutDialog.AppVersion,
                 filename = item.FileName, proofFile = proof, url,
