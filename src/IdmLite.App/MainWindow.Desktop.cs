@@ -180,6 +180,12 @@ public partial class MainWindow
             if (Transfers.Items.Count != 1 || !PauseButton.IsEnabled ||
                 Heading.Text != (light ? "All downloads" : "Tüm indirmeler"))
                 throw new InvalidOperationException("Window smoke check failed.");
+            if (RowFolderColumn.GetCellContent(row) is not System.Windows.Controls.ContentPresenter cell ||
+                System.Windows.Media.VisualTreeHelper.GetChildrenCount(cell) != 1 ||
+                System.Windows.Media.VisualTreeHelper.GetChild(cell, 0) is not System.Windows.Controls.Button
+                    { IsVisible: true, IsEnabled: true } folder ||
+                folder.DataContext != row || !Equals(folder.ToolTip, Text("TxtOpenFolder")))
+                throw new InvalidOperationException("Row folder button missing or bound to the wrong item.");
             if (!SmartAppControlBanner.IsVisible || SmartAppControlBannerMessage.Text != Text("TxtSmartAppControlBanner"))
                 throw new InvalidOperationException("Missing localized Smart App Control notice.");
             CloseSmartAppControlBanner.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));

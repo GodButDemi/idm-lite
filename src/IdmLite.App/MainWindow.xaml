@@ -305,7 +305,7 @@
                         </Style>
                     </DataGrid.CellStyle>
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Width="2.5*" MinWidth="170" SortMemberPath="Item.FileName">
+                        <DataGridTemplateColumn Width="2.5*" MinWidth="155" SortMemberPath="Item.FileName">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <DockPanel>
@@ -321,9 +321,9 @@
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Width="1*" MinWidth="85" Binding="{Binding Size}"
                                             SortMemberPath="Item.TotalBytes" ElementStyle="{StaticResource CellText}" />
-                        <DataGridTextColumn Width="1.1*" MinWidth="96" Binding="{Binding Speed}"
+                        <DataGridTextColumn Width="1.1*" MinWidth="82" Binding="{Binding Speed}"
                                             SortMemberPath="Item.BytesPerSecond" ElementStyle="{StaticResource CellText}" />
-                        <DataGridTextColumn Width="1*" MinWidth="91" Binding="{Binding Eta}"
+                        <DataGridTextColumn Width="1*" MinWidth="83" Binding="{Binding Eta}"
                                             SortMemberPath="Seconds" ElementStyle="{StaticResource CellText}" />
                         <DataGridTemplateColumn Width="1.6*" MinWidth="106" SortMemberPath="Progress">
                             <DataGridTemplateColumn.CellTemplate>
@@ -345,6 +345,20 @@
                                         <Ellipse Fill="{Binding StatusBrush}" Width="6" Height="6" Margin="0,0,7,0" />
                                         <TextBlock Text="{Binding Status}" Style="{StaticResource CellText}" />
                                     </DockPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn x:Name="RowFolderColumn" Width="52" CanUserResize="False" CanUserSort="False">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource Action}" Padding="0" MinWidth="32" Height="32"
+                                            HorizontalContentAlignment="Center" IsEnabled="{Binding HasTarget}"
+                                            ToolTip="{DynamicResource TxtOpenFolder}" Foreground="{DynamicResource Muted}"
+                                            AutomationProperties.Name="{DynamicResource TxtOpenFolder}"
+                                            AutomationProperties.HelpText="{Binding Item.FileName}"
+                                            PreviewMouseLeftButtonDown="OnFolderPress" Click="OnRowFolder">
+                                        <ui:SymbolIcon Symbol="FolderOpen20" FontSize="19" />
+                                    </Button>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>

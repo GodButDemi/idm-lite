@@ -25,7 +25,7 @@ public partial class MainWindow
         void Example(string name, Category category, DownloadStatus status, int mib, int percent, double speed = 0)
         {
             long size = mib * 1048576L;
-            var item = new DownloadSnapshot(Guid.NewGuid(), "https://files.example.org/" + name, name, "",
+            var item = new DownloadSnapshot(Guid.NewGuid(), "https://files.example.org/" + name, name, Path.Combine(_settings.DownloadDirectory, name),
                 category, status, size, size * percent / 100, speed * 1048576, 0,
                 status == DownloadStatus.Scheduled ? DateTimeOffset.Now.AddHours(1) : null,
                 null, null, 8, null, [], DateTimeOffset.Now);
@@ -36,7 +36,7 @@ public partial class MainWindow
         Example("Saha kayıtları.flac", Category.Music, DownloadStatus.Paused, 256, 54);
         Example("Arşiv - Aralık.zip", Category.Other, DownloadStatus.Queued, 855, 0);
         Example("Belgesel - Kıyılar.mp4", Category.Video, DownloadStatus.Scheduled, 2140, 0);
-        Example("Fotoğrafçılık rehberi.pdf", Category.Document, DownloadStatus.Completed, 36, 100);
+        Example("Kıyı yürüyüşü.mkv", Category.Video, DownloadStatus.Completed, 36, 100);
         Example("Editör-x64.msi", Category.Program, DownloadStatus.Completed, 94, 100);
         Example("Akustik oturum.wav", Category.Music, DownloadStatus.Completed, 124, 100);
         foreach (var nav in _nav.Values)

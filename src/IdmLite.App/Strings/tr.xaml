@@ -91,6 +91,7 @@
     <sys:String x:Key="TxtQuit">Çıkış</sys:String>
     <sys:String x:Key="TxtCancelPrompt">“{0}” iptal edilsin mi? İndirilen parçalar silinecek.</sys:String>
     <sys:String x:Key="TxtAlreadyOpen">idmLite zaten çalışıyor. Bildirim alanından açabilirsiniz.</sys:String>
+    <sys:String x:Key="TxtVideoMissing">Video bulunamadı. Dosya taşınmış veya silinmiş olabilir.</sys:String>
     <sys:String x:Key="TxtNoFolder">Hedef klasör henüz oluşturulmadı.</sys:String>
     <sys:String x:Key="TxtAddTitle">İndirme ekle</sys:String>
     <sys:String x:Key="TxtUrls">URL’ler</sys:String>

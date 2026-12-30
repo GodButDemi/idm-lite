@@ -251,7 +251,7 @@ public partial class MainWindow : FluentWindow
         DetailsButton.IsEnabled = enabled;
         DetailsIcon.Symbol = finished ? SymbolRegular.Info20 : SymbolRegular.Gauge20;
         DetailsLabel.Text = Text(finished ? "TxtDetails" : "TxtSpeedLimit");
-        FolderButton.IsEnabled = enabled && !string.IsNullOrWhiteSpace(item!.TargetPath);
+        FolderButton.IsEnabled = enabled && Selected!.HasTarget;
         int count = Transfers.SelectedItems.Count;
         ClearHistoryButton.IsEnabled = InHistory && !_busy && _items.Any(r => r.Item.IsInHistory);
         SelectionPanel.Visibility = count == 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -362,22 +362,50 @@ public partial class MainWindow : FluentWindow
 
     private void OnDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (e.OriginalSource is DependencyObject source &&
-            ItemsControl.ContainerFromElement(Transfers, source) is System.Windows.Controls.DataGridRow
-                { Item: DownloadRow row })
+        if (_busy || _stopping || e.ChangedButton != MouseButton.Left ||
+            RowAt(e.OriginalSource) is not { Item: DownloadRow row } container ||
+            RowFolderColumn.GetCellContent(container)?.IsMouseOver == true) return;
+
+        e.Handled = true;
+        if (DownloadActions.PlayVideo(row.Item) is not { } player)
+        {
             OpenTransfer(row.Item);
+            return;
+        }
+        if (!File.Exists(player.FileName))
+        {
+            MessageBox.Show(this, Text("TxtVideoMissing"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        Run(() => Process.Start(player));
+    }
+
+    private void OnFolderPress(object sender, MouseButtonEventArgs e)
+    {
+        // A rapid second press on the folder must not open another window.
+        if (e.ClickCount > 1) e.Handled = true;
+    }
+
+    private void OnRowFolder(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is Button { DataContext: DownloadRow row }) ShowInFolder(row.Item);
     }
 
     private void OnFolder(object sender, RoutedEventArgs e)
     {
-        if (_busy || Selected is not { } row) return;
-        var path = Path.GetDirectoryName(row.Item.TargetPath);
-        if (!Directory.Exists(path))
+        if (Selected is { } row) ShowInFolder(row.Item);
+    }
+
+    private void ShowInFolder(DownloadSnapshot item)
+    {
+        if (_busy || _stopping) return;
+        if (DownloadActions.ShowInFolder(item) is not { } folder)
         {
             MessageBox.Show(this, Text("TxtNoFolder"), Title);
             return;
         }
-        Run(() => Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }));
+        Run(() => Process.Start(folder));
     }
 
     private void OnSettings(object sender, RoutedEventArgs e)
@@ -478,6 +506,7 @@ public partial class MainWindow : FluentWindow
 
     private void OnKey(object sender, KeyEventArgs e)
     {
+        if (e.OriginalSource is ButtonBase && e.Key is Key.Enter or Key.Space) return;
         if (Keyboard.Modifiers == ModifierKeys.Control)
         {
             switch (e.Key)

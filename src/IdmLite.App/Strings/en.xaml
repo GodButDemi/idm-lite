@@ -91,6 +91,7 @@
     <sys:String x:Key="TxtQuit">Exit</sys:String>
     <sys:String x:Key="TxtCancelPrompt">Cancel “{0}”? Downloaded parts will be deleted.</sys:String>
     <sys:String x:Key="TxtAlreadyOpen">idmLite is already running. Open it from the notification area.</sys:String>
+    <sys:String x:Key="TxtVideoMissing">Video not found. The file may have been moved or deleted.</sys:String>
     <sys:String x:Key="TxtNoFolder">The destination folder has not been created yet.</sys:String>
     <sys:String x:Key="TxtAddTitle">Add downloads</sys:String>
     <sys:String x:Key="TxtUrls">URLs</sys:String>

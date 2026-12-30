@@ -55,7 +55,8 @@ Video araçları yüklenemezse dosya aktarımı yine kurulabilir. Video yardımc
 
 - Birden çok adres için **Ctrl+N** ile formu açıp satır başına bir adres yapıştırın. İndirme başına hız sınırı veya başlangıç saati belirleyebilirsiniz. Zamanlayıcı uygulama açıkken çalışır.
 - Ayarlar’da genel hız, eşzamanlı indirme ve bağlantı sayısını belirleyin. Hız için `0` sınırsızdır. Varsayılan 8 bağlantı ve 3 eşzamanlı indirmedir.
-- Satıra çift tıklayarak bağlantı durumunu, ilerlemeyi ve hız grafiğini görün. Pencereyi kapatmak indirmeyi durdurmaz. **Özellikler** üzerinden tamamlanan dosyanın SHA-256 özetine ulaşın.
+- Devam eden indirmeye çift tıklayarak bağlantı durumunu, ilerlemeyi ve hız grafiğini görün. Pencereyi kapatmak indirmeyi durdurmaz. **Özellikler** üzerinden tamamlanan dosyanın SHA-256 özetine ulaşın.
+- Güncel kaynak koddan derlenen masaüstü uygulamasında tamamlanmış bir videoya çift tıklamak dosyayı varsayılan oynatıcıda açar. Satırın sağındaki klasör simgesi tamamlanmış dosyayı Explorer’da seçer. Dosya taşındıysa veya indirme sürüyorsa mevcut hedef klasörü açar. Bu kısayollar eski 0.13.1 masaüstü paketinde bulunmaz.
 - **Ctrl+F** ile arayın. **Ctrl** veya **Shift** ile çoklu seçim yapın. **Delete** ana listede kaydı geçmişe taşır, Geçmiş’te silme onayı açar. **Dosyayı da sil** varsayılan olarak kapalıdır.
 - Tamamen kapatmak için saatin yanındaki idmLite simgesine sağ tıklayıp **Çıkış**’ı seçin.
 

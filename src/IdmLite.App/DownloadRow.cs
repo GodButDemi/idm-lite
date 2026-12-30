@@ -10,6 +10,7 @@ internal sealed class DownloadRow(DownloadSnapshot item) : INotifyPropertyChange
 {
     public DownloadSnapshot Item { get; private set; } = item;
     public string Host { get; } = new Uri(item.Url).Host;
+    public bool HasTarget => !string.IsNullOrWhiteSpace(Item.TargetPath);
     public string Size => Item.TotalBytes is long n ? Presentation.Size(n) : "—";
     public string Speed => Item.BytesPerSecond > 0 ? Presentation.Speed(Item.BytesPerSecond) : "—";
     public string Status => Presentation.Text("Status" + Item.Status);
