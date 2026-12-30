@@ -39,8 +39,9 @@ class VideoJobTests(unittest.TestCase):
                 indir.transfer("abcdefg1234",1080,Path(root),lambda text:None)
 
     def test_stream_protocol_separates_warnings_from_results(self):
-        code = ('print("warning")\nprint(\'META:{"format_id":"1","filesize":100}\')\n'
-                'print(\'IDM:{"id":"1","done":25,"size":100,"speed":5}\')')
+        code = ('import sys\nprint("warning")\nprint(\'META:{"format_id":"1","filesize":100}\')\n'
+                'missing=sys.argv[sys.argv.index("--output-na-placeholder")+1]\n'
+                'print(\'IDM:{"id":"1","done":25,"size":100,"speed":5,"estimate":\'+missing+"}")')
         events = []
         with tempfile.TemporaryDirectory() as root:
             run = indir.stream_transfer([sys.executable, "-c",code, "--print","{}", "--","url"],root,events.append,0)

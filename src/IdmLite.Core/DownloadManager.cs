@@ -194,10 +194,12 @@ public sealed partial class DownloadManager : IAsyncDisposable
             if (job.Removal != null) return job.Removal;
             if (job.Info.Status is DownloadStatus.Completed or DownloadStatus.Cancelled) return Task.CompletedTask;
             job.CancelRequested |= cancel;
-            if (job.Run != null)
+            if (job.Run is { } running)
             {
+                // Cancel can finish a provider synchronously. RunAsync then
+                // re-enters this lock and clears job.Run before Cancel returns.
                 job.Stop!.Cancel();
-                return job.Run;
+                return running;
             }
             StopSession(job);
             Interrupt(job, null, false);

@@ -1,5 +1,9 @@
 idmLite 0.13.0 • Windows 10/11, 64 bit
 
+Test sürümüdür. Windows imzasız programı engelleyebilir. Güvenliği kapatma.
+Masaüstü açılamazsa dosyalar Chrome'da kalır. Video yardımcısı ayrı çalışabilir.
+Yardım ve geri bildirim için https://godbutdemi.github.io/idm-lite/feedback/
+
 1. ZIP’e sağ tıkla, Tümünü ayıkla’yı seç. İçindeki dosyaları bir arada tut.
 2. Sadece dosya indirmek istiyorsan idmLite.exe’yi aç. URL ekle’ye bas,
    bağlantıyı yapıştır ve onayla. İndirmelerini Downloads klasöründe bul.

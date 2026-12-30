@@ -152,7 +152,7 @@ async function refresh() {
   status.textContent = live ? "Masaüstü bağlı" : info?.connected ? "Masaüstü hazır" : "Masaüstü bağlı değil";
   el("desktopNotice").className = info?.connected ? "" : "offline";
   message("desktopNotice", !info?.connected ?
-    "Dosyalar Chrome’da kalır. Masaüstüne bağlamak için tam paketteki KUR.cmd dosyasını çalıştırın." :
+    "Dosyalar Chrome’da kalır. KUR.cmd ile bağlantıyı onarın. Windows engelliyorsa güvenliği açık tutun. Video yardımcısı bağımsız çalışabilir." :
     live || !settings.enabled ? "" : "Desteklenen bir dosya indirirken idmLite açılır ve onayınızı bekler.");
   el("recent").hidden = !live;
   if (!live || !el("recent").open) return;

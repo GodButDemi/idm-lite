@@ -187,7 +187,9 @@ def stream_transfer(argv, folder, progress, limit):
                 '"done":%(progress.downloaded_bytes)j,'
                 '"size":%(progress.total_bytes)j,"estimate":%(progress.total_bytes_estimate)j,'
                 '"speed":%(progress.speed)j}')
-    flags = ["--progress", "--newline", "--progress-delta", "0.4", "--progress-template", template]
+    # Missing fields are otherwise rendered as bare NA, which is invalid JSON.
+    flags = ["--progress", "--newline", "--progress-delta", "0.4", "--output-na-placeholder", "null",
+             "--progress-template", template]
     if limit:
         flags += ["--limit-rate", str(limit * 1024)]
     args = argv[:-2] + flags + argv[-2:]
