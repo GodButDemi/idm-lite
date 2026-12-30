@@ -4,19 +4,14 @@ using System.Text.Json;
 
 namespace IdmLite.Core;
 
-// BURAYI DOLDUR — FormSubmit için alıcı adresi yeterlidir. İsteğe bağlı ApiKey
-// alanına yalnızca herkese açık form kimliğini yazın. Gizli anahtar kullanmayın.
+// Public FormSubmit form identifier. Do not put an email or a private credential here.
 public static class FeedbackConfig
 {
-    public const string Recipient = "mucahithoscan@gmail.com";
-    public const string ApiKey = "";
-
-    internal static Uri Endpoint => new("https://formsubmit.co/ajax/" +
-        (string.IsNullOrWhiteSpace(ApiKey) ? Recipient : Uri.EscapeDataString(ApiKey)));
+    internal static Uri Endpoint => new("https://formsubmit.co/ajax/dd4eb762cc0619b3822a9aa042d8168f");
 }
 
-// The UI freezes one immutable message before sending. Preview, JSON and both
-// fallback actions use this snapshot, including the same optional log excerpt.
+// The UI freezes one immutable message before sending. Preview, JSON and the
+// clipboard fallback use this snapshot, including the same optional log excerpt.
 public sealed record FeedbackMessage(string Category, string Description, string? Email = null,
     string? Version = null, string? Windows = null, string? Log = null)
 {
@@ -25,7 +20,7 @@ public sealed record FeedbackMessage(string Category, string Description, string
         (string.IsNullOrWhiteSpace(Email) || (Email.Trim().Length <= 254 && !Email.Any(char.IsControl)
             && MailAddress.TryCreate(Email.Trim(), out var parsed) && parsed.Address == Email.Trim()));
 
-    private const string Subject = "idmLite feedback";
+    private const string Subject = "[idmLite] Geri bildirim · Windows";
 
     internal Dictionary<string, string> Fields()
     {
@@ -60,12 +55,6 @@ public sealed record FeedbackMessage(string Category, string Description, string
         return string.Join("\r\n", Fields().Select(pair => $"{Label(pair.Key, english)}: {pair.Value}"));
     }
 
-    public string Mailto => GetMailto(false);
-
-    public string GetMailto(bool english) =>
-        $"mailto:{FeedbackConfig.Recipient}?subject={Uri.EscapeDataString(Subject)}&body=" +
-        Uri.EscapeDataString(FormatSummary(english));
-
     public void CopyTo(Action<string> setText, bool english = false) => setText(FormatSummary(english));
 }
 
@@ -84,7 +73,7 @@ public sealed class FormSubmitSender : IFeedbackSender
         PooledConnectionLifetime = TimeSpan.FromMinutes(5)
     })
     {
-        Timeout = TimeSpan.FromSeconds(20),
+        Timeout = TimeSpan.FromSeconds(120),
         MaxResponseContentBufferSize = 64 * 1024
     };
 
@@ -98,6 +87,7 @@ public sealed class FormSubmitSender : IFeedbackSender
         {
             Content = new StringContent(JsonSerializer.Serialize(message.Fields()), Encoding.UTF8, "application/json")
         };
+        request.Headers.Referrer = new Uri("https://godbutdemi.github.io/idm-lite/");
         request.Headers.Accept.ParseAdd("application/json");
         using var response = await _client.SendAsync(request, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode) return false;

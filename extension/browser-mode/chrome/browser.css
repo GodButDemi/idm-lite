@@ -52,7 +52,12 @@ body.popup {width:392px}
 #transfer .toolbar {margin:8px 0 0}
 #rate {margin:2px 0;font-variant-numeric:tabular-nums}
 #stop {color:#ffb8b8}
-footer {display:flex;justify-content:space-between;padding:12px 17px}
+footer {display:flex;flex-wrap:wrap;justify-content:space-between;padding:12px 17px}
+#updateResult {flex-basis:100%;white-space:normal}
+#session p {font-size:12px;margin:6px 0}
+#session li {font-size:12px;overflow-wrap:anywhere}
+#session small {white-space:normal}
+#sessionSite {white-space:normal;overflow-wrap:anywhere}
 #download {justify-content:center;min-height:38px}
 #lookup #find {flex:0 0 auto;justify-content:center;min-width:54px;padding:0 12px;font-size:13px}
 #download {font-size:14px} #transfer small{max-width:100%}

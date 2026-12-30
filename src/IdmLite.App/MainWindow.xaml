@@ -379,6 +379,8 @@
                 <ui:SymbolIcon Symbol="ArrowDown20" FontSize="16" Foreground="{DynamicResource Accent}" Margin="0,0,6,0" />
                 <TextBlock Name="SpeedText" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" Style="{StaticResource CellText}" />
                 <TextBlock Name="CountText" Margin="21,0" Style="{StaticResource SmallText}" />
+                <Button DockPanel.Dock="Right" Click="OnFeedback" Style="{StaticResource Action}" Margin="14,0,0,0"
+                        Padding="7,2" FontSize="12" Content="{DynamicResource TxtGiveFeedback}" />
                 <TextBlock Name="LimitText" DockPanel.Dock="Right" Style="{StaticResource SmallText}" />
                 <TextBlock Name="SetupPending" Visibility="Collapsed" Text="{DynamicResource TxtSetupPending}"
                            Foreground="{DynamicResource Waiting}" Style="{StaticResource SmallText}" />

@@ -28,6 +28,10 @@ public sealed record DownloadSnapshot(Guid Id, string Url, string FileName, stri
     string[] Redirects, DateTimeOffset CreatedAt)
 {
     public bool HiddenFromList { get; init; }
+    public VideoDetails? Media { get; init; }
+    public string? BrowserError { get; init; }
+    public double? ElapsedSeconds { get; init; }
+    public double? EtaSeconds { get; init; }
     internal bool Retried { get; init; }
     public bool IsInHistory => HistoryRules.Includes(Status, Retried);
 }

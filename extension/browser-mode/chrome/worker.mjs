@@ -1,7 +1,8 @@
 import "./badge.js";
 import {publicVideo,videoId} from "./sources.mjs";
 import {socialVideo} from "./social.mjs";
-import {installDesktop} from "./desktop.mjs";
+import {installDesktop,exchange,validId as guid} from "./desktop.mjs";
+import {measurements,refreshQueue} from "./video-queue.mjs";
 
 const videoNames = new Map();
 installDesktop(chrome,videoNames);
@@ -11,6 +12,43 @@ const host="com.idmlite.video.portable";
 const help="Chrome yardımcıya bağlanamadı. ZIP’i ayıklayın, KUR.cmd dosyasını çalıştırın ve gösterilen chrome klasörünü yükleyin.";
 const validId=id=>typeof id==="string" && /^[\w-]{11}$/.test(id);
 const page=path=>chrome.runtime.getURL(path);
+
+// MV3 may suspend this worker between status requests. Save only the
+// desktop job handle and display metadata in extension-only session storage.
+function remember(job) {
+  if (!job.queueId || !chrome.storage?.session) return;
+  const {id,key,platform,queueId,tabId,minimum}=job;
+  const {title,label}=job.status;
+  void chrome.storage.session.set({["video:"+key]:{id,key,platform,queueId,tabId,minimum,title,label}}).catch(()=>{});
+}
+async function restore() {
+  if (!chrome.storage?.session) return;
+  const stored=await chrome.storage.session.get(null);
+  for (const [name,item] of Object.entries(stored)) {
+    if (!name.startsWith("video:") || !guid(item?.key) || !guid(item.queueId)) continue;
+    const {id,key,platform,queueId,tabId,minimum,title,label}=item;
+    jobs.set(key,{id,key,platform,queueId,tabId,minimum,
+      status:{id,label,title,desktop:true,height:minimum,state:"queued",message:"Durum kontrol ediliyor…"}});
+  }
+}
+const restored=restore().catch(()=>{});
+
+async function show(job) {
+  if (job.opening) return job.opening;
+  job.opening=(async()=>{
+    if (job.tabId) {
+      try {
+        const tab=await chrome.tabs.update(job.tabId,{active:true});
+        if (tab?.windowId && chrome.windows) await chrome.windows.update(tab.windowId,{focused:true});
+        return;
+      } catch { delete job.tabId; }
+    }
+    const tab=await chrome.tabs.create({url:page("result.html#"+job.key)});
+    job.tabId=tab.id;
+    remember(job);
+  })();
+  try {await job.opening;} finally {delete job.opening;}
+}
 
 async function options(tab) {
   // A declared default popup would suppress the actual toolbar click event.
@@ -32,9 +70,10 @@ function failure(job,message) {
 
 async function receive(job,msg) {
   if(job.finished || job.delivering) return;
-  if(msg?.state==="running" || msg?.state==="error") {
-    const text=String(msg.message||help).slice(0,250);
+  if(msg?.state==="running" || msg?.state==="error" || msg?.type==="progress") {
+    const text=String(msg.message||job.status.message||help).replace(/https?:\/\/\S+/gi,"[bağlantı]").slice(0,250);
     if(msg.state==="error") return failure(job,text);
+    if(msg.type==="progress" || msg.bytes!=null) Object.assign(job.status,measurements(msg));
     job.status.message=text;
     return;
   }
@@ -82,18 +121,18 @@ chrome.downloads.onChanged.addListener(({id,state})=>{
 
 async function start(id,social) {
   if(!social && !validId(id)) return false;
+  await restored;
   const platform=social?.platform??"youtube";
   const label=social?.label??"YouTube";
   for(const other of jobs.values()) if(other.platform===platform && other.id===id && !other.finished) {
-    if(other.tabId) await chrome.tabs.update(other.tabId,{active:true}).catch(()=>{});
+    await show(other);
     return true;
   }
   const key=crypto.randomUUID();
-  const job={id,platform,status:{id,label,state:"running",message:"En yüksek çözünürlük belirleniyor…"}};
+  const job={id,key,platform,status:{id,label,state:"running",message:"En yüksek çözünürlük belirleniyor…"}};
   jobs.set(key,job);
   try {
-    const tab=await chrome.tabs.create({url:page("result.html#"+key)});
-    job.tabId=tab.id;
+    await show(job);
     await chrome.action.setBadgeText({text:"…"});
     let request;
     if(social) {
@@ -109,12 +148,33 @@ async function start(id,social) {
         return true;
       }
     }
+    const url=social?.url ?? ("https://www.youtube.com/watch?v="+id);
+    const title=(job.status.title || label+" "+id).replace(/[\x00-\x1f\x7f-\x9f]/g," ");
+    job.status.message="Masaüstü kuyruğuna bağlanılıyor…";
+    const ack=await exchange(chrome,{type:"queueVideo",url,suggestedFilename:title,
+      ...(request.height ? {height:request.height} : {})});
+    if (!ack) {
+      failure(job,"Kuyruktan onay alınamadı. Çift indirmemek için önce idmLite listesini kontrol edin.");
+      return true;
+    }
+    if (ack.rejected) {
+      failure(job,"Masaüstü isteği reddetti. idmLite’ı ve yardımcı kurulumunu kontrol edin.");
+      return true;
+    }
+    if (ack.id) {
+      job.queueId=ack.id;
+      job.minimum=request.height;
+      Object.assign(job.status,{desktop:true,state:"queued",message:"Masaüstü kuyruğuna eklendi."});
+      remember(job);
+      return true;
+    }
     job.status.message="Yerel yardımcı başlatılıyor…";
+    job.status.direct=true;
     const port=job.port=chrome.runtime.connectNative(host);
     port.onMessage.addListener(msg=>void receive(job,msg));
     port.onDisconnect.addListener(()=>{
-      const error=chrome.runtime.lastError?.message;
-      if(!job.finished && !job.delivering) failure(job,help+(error?" "+error:""));
+      void chrome.runtime.lastError;
+      if(!job.finished && !job.delivering) failure(job,help);
     });
     port.postMessage(request);
     return true;
@@ -144,12 +204,42 @@ chrome.runtime.onMessage.addListener((m,sender,reply)=>{
     start(social?.id??m.id,social).then(reply,()=>reply(false));
     return true;
   }
-  if(m.type!=="status" || sender.url?.split("#")[0]!==page("result.html") || sender.frameId!==0) return;
-  const job=jobs.get(m.key);
-  if(job && sender.tab?.id===job.tabId) reply(job.status);
-  else reply(null);
+  if (!["status","videoAction"].includes(m.type) || !guid(m.key) ||
+      sender.url!==page("result.html#"+m.key) || sender.frameId!==0 || !sender.tab?.id) return;
+  const report=()=>{
+    const job=jobs.get(m.key);
+    if (!job || sender.tab.id!==job.tabId) return reply(null);
+    if (m.type==="status") {
+      if (job.queueId && !job.finished) return refreshQueue(job).then(reply,()=>reply(null));
+      return reply(job.status);
+    }
+    if (job.finished || job.delivering || !["pause","resume","cancel"].includes(m.action)) return reply(false);
+    if (job.queueId) {
+      return exchange(chrome,{type:"action",id:job.queueId,action:m.action}).then(result=>reply(!!result));
+    }
+    if (job.port && m.action==="cancel") {
+      job.finished=true;
+      job.status.state="cancelled";
+      job.status.message="İndirme iptal edildi.";
+      job.port.disconnect();
+      void chrome.action.setBadgeText({text:""});
+      return reply(true);
+    }
+    reply(false);
+  };
+  if (jobs.has(m.key)) void report();
+  else void restored.then(report);
+  return true;
 });
 
 chrome.tabs.onRemoved.addListener(tabId=>{
-  for(const [key,job] of jobs) if(job.tabId===tabId && job.finished) jobs.delete(key);
+  void restored.then(()=>{
+    for(const [key,job] of jobs) if(job.tabId===tabId) {
+      delete job.tabId;
+      if(job.finished) {
+        jobs.delete(key);
+        if (job.queueId) void chrome.storage?.session?.remove("video:"+key);
+      } else remember(job);
+    }
+  });
 });

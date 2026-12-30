@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from threading import Lock, Thread
+from threading import Lock, Thread, Timer
 from time import monotonic
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote
@@ -86,7 +86,7 @@ def command(key, height, route=None):
         "--fragment-retries", "2", "--match-filter", filters,
         "-S", "res,fps,vbr,abr,acodec:aac,vcodec:h264", "-f", formats,
         "--merge-output-format", "mp4/webm/mkv", "-o", "media.%(ext)s",
-        "--print", "%(.{id,display_id,extractor_key,title,duration,width,height,availability,live_status,is_live,is_drm,format_id,protocol})j",
+        "--print", "%(.{id,display_id,extractor_key,title,duration,width,height,availability,live_status,is_live,is_drm,format_id,protocol,filesize,filesize_approx})j",
         "--", url]
 
 
@@ -140,7 +140,93 @@ def accepted(key, info):
             and not info.get("is_drm") and info.get("live_status") in ("not_live", "was_live"))
 
 
-def transfer(key, height, folder, update):
+class Progress:
+    """Combine per-track counters. Never estimate completion from just one track."""
+    def __init__(self):
+        self.tracks = {}
+        self.last = -1
+        self.expected = 0
+        self.count = 1
+
+    def metadata(self, line):
+        record = json.loads(line)
+        self.count = len(str(record.get("format_id")).split("+"))
+        size = record.get("filesize") or record.get("filesize_approx")
+        if isinstance(size, (int, float)) and 0 < size <= 2**53:
+            self.expected = int(size)
+
+    def read(self, line):
+        data = json.loads(line)
+        def number(value):
+            return int(value) if type(value) in (float, int) and math.isfinite(value) and 0 <= value <= 2**53 else 0
+        key = str(data["id"])
+        current = number(data.get("done"))
+        total = number(data.get("size")) or number(data.get("estimate"))
+        if data.get("status") == "finished":
+            total = current
+        self.tracks[key] = (current, max(total, current) if total else 0)
+        done = sum(pair[0] for pair in self.tracks.values())
+        sizes = [pair[1] for pair in self.tracks.values()]
+        size = sum(sizes) if all(sizes) and len(sizes) == self.count else self.expected
+        if done > size:
+            size = 0
+        speed = number(data.get("speed"))
+        if self.last == done and data.get("status") != "finished":
+            return None
+        self.last = done
+        result = dict(bytes=done, speed=speed)
+        if size:
+            result["total"] = size
+            if speed:
+                result["eta"] = math.ceil((size - done) / speed)
+        return result
+
+
+def stream_transfer(argv, folder, progress, limit):
+    template = ('download:IDM:{"id":%(info.format_id)j,"status":%(progress.status)j,'
+                '"done":%(progress.downloaded_bytes)j,'
+                '"size":%(progress.total_bytes)j,"estimate":%(progress.total_bytes_estimate)j,'
+                '"speed":%(progress.speed)j}')
+    flags = ["--progress", "--newline", "--progress-delta", "0.4", "--progress-template", template]
+    if limit:
+        flags += ["--limit-rate", str(limit * 1024)]
+    args = argv[:-2] + flags + argv[-2:]
+    counters = Progress()
+    # yt-dlp writes progress to stderr when --print is enabled. Use one pipe
+    # and mark metadata, so a full second pipe cannot stall the download.
+    index = args.index("--print") + 1
+    args[index] = "META:" + args[index]
+    with subprocess.Popen(args, cwd=folder, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as proc:
+        timer = Timer(7200, proc.kill)
+        timer.start()
+        messages, records = "", []
+        try:
+            for line in proc.stdout:
+                if line.startswith("META:"):
+                    records.append(line[5:])
+                    counters.metadata(line[5:])
+                elif line.startswith("IDM:"):
+                    try:
+                        event = counters.read(line[4:])
+                    except (ValueError, AttributeError, TypeError, KeyError):
+                        continue
+                    if event:
+                        progress(event)
+                else:
+                    messages = (messages + line)[-32768:]
+            code = proc.wait()
+            if not timer.is_alive():
+                raise Problem("İndirme iki saatte tamamlanamadı. Bağlantınızı kontrol edin.")
+            return subprocess.CompletedProcess(args, code, "".join(records), messages)
+        finally:
+            timer.cancel()
+            if proc.poll() is None:
+                proc.kill()
+
+
+def transfer(key, height, folder, update, progress=None, limit=0):
     social = isinstance(key, Post)
     label = key.label if social else "YouTube"
     route = None
@@ -148,7 +234,16 @@ def transfer(key, height, folder, update):
         # Keep partial tracks from a denied transfer out of the new merge.
         target = folder / f"transfer-{attempt}"
         target.mkdir()
-        result = run(command(key, height, route), target, 7200)
+        args = command(key, height, route)
+        result = stream_transfer(args, target, progress, limit) if progress else run(args, target, 7200)
+        if re.search(r"no space left|disk full|winerror 112", result.stderr, re.I):
+            raise Problem("Disk alanı yetersiz. Yer açıp yeniden deneyin.")
+        if result.returncode and re.search(r"permission denied|access is denied|winerror 5\b", result.stderr, re.I):
+            raise Problem("Klasöre yazılamadı. Kayıt konumunu ve Windows izinlerini kontrol edin.")
+        if result.returncode and re.search(r"HTTP (?:Error )?429\b", result.stderr, re.I):
+            raise Problem(f"{label} istekleri geçici olarak sınırladı. Bir süre bekleyip tekrar deneyin.")
+        if result.returncode and re.search(r"timed out|name resolution|connection reset|getaddrinfo failed", result.stderr, re.I):
+            raise Problem(f"{label} bağlantısı kesildi. İnternet bağlantınızı kontrol edip tekrar deneyin.")
         if "No module named yt_dlp" in result.stderr:
             raise Problem("Bu Python kurulumunda yt-dlp bulunamadı.")
         if re.search(r"login required|sign in to|members.only|requires? authentication|private video|DRM protected",
@@ -169,14 +264,16 @@ def transfer(key, height, folder, update):
             route = "direct" if all(p.startswith("m3u8") for p in protocols) else "hls"
             update(f"YouTube ilk aktarımı reddetti. Aynı kalitede başka bir {height}p kaynağı deneniyor.")
             continue
-        if denied or route:
+        if denied:
             raise Problem(f"{label} erişimi reddetti (HTTP 403). İstenen kalitede sesli aktarım tamamlanamadı.")
+        if "requested format is not available" in result.stderr.lower():
+            raise Problem(f"{label} istenen çözünürlükte sesli video sunmadı. Sekmeyi yenileyip yeniden deneyin.")
         raise Problem(f"{label} üzerinden indirilebilir bir sesli video bulunamadı. Herkese açık tek bir video bağlantısı seçin.")
 
 
-def download(key, height, folder, update):
+def download(key, height, folder, update, progress=None, limit=0):
     started = monotonic()
-    folder, info = transfer(key, height, folder, update)
+    folder, info = transfer(key, height, folder, update, progress, limit)
     transfer_seconds = round(monotonic()-started,2)
     paths = [folder / ("media."+ext) for ext in ("mp4", "webm", "mkv")]
     files = [p for p in paths if p.is_file() and not p.is_symlink()]
@@ -371,7 +468,7 @@ if __name__=="__main__":
         app=Service(once=args.once)
     except OSError:
         sys.exit("Yerel port kullanılamıyor. Başka bir yardımcı açıksa onu kontrol edin.")
-    print("idmLite 0.12.13",app.origin,"ready",flush=True)
+    print("idmLite 0.13.0",app.origin,"ready",flush=True)
     try:
         with app:
             app.serve_forever()

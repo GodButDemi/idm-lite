@@ -174,7 +174,7 @@ public sealed partial class DownloadManager : IAsyncDisposable
             job.CancelRequested = false;
             job.Info = previous with
             {
-                Status = DownloadStatus.Queued, StartAt = null, Error = null, HiddenFromList = false,
+                Status = DownloadStatus.Queued, StartAt = null, Error = null, BrowserError = null, HiddenFromList = false,
                 Retried = previous.Retried || previous.Error != null ||
                     previous.Status is DownloadStatus.Failed or DownloadStatus.Cancelled
             };
@@ -350,9 +350,11 @@ public sealed partial class DownloadManager : IAsyncDisposable
     private void Prepare(Job job, RemoteFile remote)
     {
         var previous = job.Info;
+        // Size and URL alone cannot distinguish two revisions. Never assemble
+        // a stale checkpoint with new bytes without an ETag or Last-Modified.
         bool resume = job.Parts.Length > 0 && previous.Ranges && remote.Ranges &&
-            previous.TotalBytes == remote.Length && previous.Validator == remote.Validator &&
-            (previous.Validator != null || previous.Redirects.LastOrDefault() == remote.Redirects.LastOrDefault());
+            previous.TotalBytes == remote.Length && previous.Validator != null &&
+            previous.Validator == remote.Validator;
         if (!resume)
         {
             FileLayout.Clean(job);
@@ -388,8 +390,11 @@ public sealed partial class DownloadManager : IAsyncDisposable
         job.Info = job.Info with
         {
             Status = job.CancelRequested ? DownloadStatus.Cancelled :
-                permanent && probe ? DownloadStatus.Failed : DownloadStatus.Paused,
+                (permanent && probe || job.Info.QueuedVideo && error != null) ? DownloadStatus.Failed : DownloadStatus.Paused,
             Error = job.CancelRequested ? null : error?.Message,
+            BrowserError = job.CancelRequested || !job.Info.QueuedVideo || error == null ? null
+                : error is VideoQueueException ? error.Message : "Video indirilemedi. Ayrıntılar için idmLite’ı açın.",
+            Media = null,
             ProtectedCookie = job.CancelRequested ? null : job.Info.ProtectedCookie,
             Sha256 = null
         };

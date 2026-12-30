@@ -21,7 +21,7 @@ test("stable Chromium key, Gecko ID, host access and matching portable files", (
   assert.equal(firefoxManifest.browser_specific_settings.gecko.id, "idmlite@idmlite.local");
   assert.equal(manifest.background.service_worker, "background.js");
   assert.deepEqual(firefoxManifest.background.scripts, ["formats.js", "background.js"]);
-  assert.equal(manifest.version, "0.12.1");
+  assert.equal(manifest.version, "0.13.0");
   const common = ["contextMenus", "downloads", "nativeMessaging", "storage", "activeTab", "notifications"];
   for (const m of [manifest, firefoxManifest]) {
     assert.equal(m.manifest_version, 3);

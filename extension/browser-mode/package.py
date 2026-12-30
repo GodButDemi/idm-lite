@@ -2,13 +2,13 @@
 import argparse
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import shutil
 import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-WIN_SHA = "51a443795f0a495f2d592a9ace964ef8824b8419972b2d08e34082e101e4b637"
+VERSION = "0.13.0"
 PINS = [
     {
         "name": "python-3.14.11-embed-amd64.zip",
@@ -56,6 +56,12 @@ def video(cache):
                 if f.suffix == ".cmd":
                     raw = raw.replace(b"\n",b"\r\n")
             files[sub+"/"+f.name] = raw
+    for required in ("chrome/popup.html", "chrome/version.mjs", "chrome/video-queue.mjs",
+                     "yerel/video_job.py", "chrome/worker.mjs", "yerel/kur.py"):
+        if not files.get(required):
+            raise ValueError("Missing bundle file " + required)
+    if json.loads(files["chrome/manifest.json"])["version"] != VERSION:
+        raise ValueError("Wrong extension version")
     with zipfile.ZipFile(dependency(cache, PINS[0])) as runtime:
         for name in runtime.namelist():
             if Path(name).name != name or "\\" in name:
@@ -76,21 +82,37 @@ def video(cache):
     return result
 
 
-def windows(path, additions):
-    if sha(path.read_bytes()) != WIN_SHA:
+def windows(path, additions, desktop_sha256):
+    if sha(path.read_bytes()) != desktop_sha256.lower():
         raise ValueError("Unknown desktop archive")
+    base = {}
+    seen = set()
     with zipfile.ZipFile(path) as z:
-        base = {i.filename:z.read(i) for i in z.infolist() if not i.is_dir()}
-    del base["SHA256SUMS.txt"]
-    # Ship one Chrome extension. Keep the verified binaries and the separate Firefox platform intact.
+        for entry in z.infolist():
+            name = entry.filename
+            rel = PurePosixPath(name)
+            if (entry.is_dir() or rel.is_absolute() or ".." in rel.parts or str(rel) != name
+                    or ":" in name or "\\" in name or name.casefold() in seen):
+                raise ValueError("Unexpected desktop archive path " + name)
+            seen.add(name.casefold())
+            base[name] = z.read(entry)
+    sums = base.pop("SHA256SUMS.txt").decode("utf-8-sig").splitlines()
+    if sorted(sums) != sorted(sha(data) + "  " + key for key, data in base.items()):
+        raise ValueError("Invalid desktop file checksums")
+    if ("idmLite/" + VERSION not in json.loads(base["idmLite.deps.json"])["libraries"]
+            or json.loads(base["extension/firefox/manifest.json"])["version"] != VERSION):
+        raise ValueError("Desktop version mismatch")
+    # Pin this build's loadable files, excluding editable settings and user data.
+    pins = {k: sha(v) for k, v in base.items() if k.lower().endswith((".exe", ".dll",
+                                                                     ".deps.json", ".runtimeconfig.json"))}
+    required = {"idmLite.exe", "idmLite.dll", "IdmLite.Core.dll", "IdmLite.Video.dll",
+                "IdmLite.Browser.dll", "idmLite.deps.json", "idmLite.runtimeconfig.json",
+                "native-host/IdmLite.NativeHost.exe"}
+    if not required.issubset(pins) or sum(k.startswith("native-host/") for k in base) != 1:
+        raise ValueError("Expected a complete desktop build and a single native host")
+    base["Video/desktop.json"] = json.dumps({"version": VERSION, "sha256": pins}, sort_keys=True).encode()
+    # Only one unpacked Chrome extension. Keep independent Firefox support.
     base = {k:v for k,v in base.items() if not k.startswith("extension/chrome/")}
-    original = b"async function capture(item, firefox) {\r\n"
-    guard = b'  if (item.byExtensionId && address(item.url)?.hostname === "127.0.0.1") return;\r\n'
-    for browser in ("firefox",):
-        key = "extension/"+browser+"/background.js"
-        if base[key].count(original) != 1:
-            raise ValueError(key)
-        base[key] = base[key].replace(original,original+guard)
     base.update({k:v for k,v in additions.items() if k!="LICENSE"})
     if [key for key in base if key.endswith("/chrome/manifest.json")] != ["extension/chrome/manifest.json"]:
         raise ValueError("Expected a single Chrome extension")
@@ -115,11 +137,11 @@ def save(folder, filename, files):
     return sha(path.read_bytes())+"  "+filename+"\n"
 
 
-def build(desktop, cache, output):
+def build(desktop, cache, output, desktop_sha256):
     cache.mkdir(parents=True,exist_ok=True)
     output.mkdir(parents=True,exist_ok=True)
     files = video(cache)
-    combined = windows(desktop,files)
+    combined = windows(desktop,files,desktop_sha256)
     checksums = save(output,"idmLite.zip",combined)
     (output/"SHA256SUMS.txt").write_bytes(checksums.encode())
     print(checksums,end="")
@@ -129,5 +151,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     for arg in ("desktop","cache","output"):
         p.add_argument("--"+arg, required=True, type=Path)
+    p.add_argument("--desktop-sha256", required=True)
     args = p.parse_args()
-    build(args.desktop,args.cache,args.output)
+    build(args.desktop,args.cache,args.output,args.desktop_sha256)

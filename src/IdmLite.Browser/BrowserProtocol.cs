@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using IdmLite.Shared;
 
 namespace IdmLite.Browser;
 
@@ -24,6 +25,7 @@ public sealed record BrowserMessage
     public string? SuggestedFilename { get; init; }
     public string? ContentType { get; init; }
     public long? TotalBytes { get; init; }
+    public int? Height { get; init; }
 
     // Never include URLs, headers or file names in diagnostics.
     public override string ToString() => $"BrowserMessage ({Type}, v{ProtocolVersion})";
@@ -31,12 +33,27 @@ public sealed record BrowserMessage
 
 // An explicit allowlist keeps paths, URLs and credentials out of list responses.
 public sealed record BrowserDownload(Guid Id, string Filename, string State, double Progress,
-    long Speed, long? TotalBytes);
+    long Speed, long? TotalBytes)
+{
+    public long DownloadedBytes { get; init; }
+    public double? ElapsedSeconds { get; init; }
+    public double? EtaSeconds { get; init; }
+    public string? Error { get; init; }
+    public string? Sha256 { get; init; }
+    public int? Width { get; init; }
+    public int? Height { get; init; }
+    public string? Audio { get; init; }
+    public string? Video { get; init; }
+    public double? Duration { get; init; }
+    public int? Channels { get; init; }
+}
 
 public sealed record BrowserReply(bool Ok, bool AppRunning, string? RequestId,
     IReadOnlyList<BrowserDownload>? Downloads = null)
 {
     public int ProtocolVersion { get; init; } = BrowserProtocol.Version;
+    public Guid? Id { get; init; }
+    public string? Error { get; init; }
 }
 
 public static class BrowserProtocol
@@ -84,6 +101,9 @@ public static class BrowserProtocol
             // Optional v2 extension. Even false or null must not appear on control or video messages.
             if (fields.Contains("cookieTruncated") && (parsed.Type != "addDownload" || parsed.Video ||
                 parsed.CookieTruncated is null || parsed.CookieHeader is null)) return false;
+            if (fields.Contains("height") && (parsed.Type != "queueVideo" || parsed.Height is null)) return false;
+            if (parsed.Type == "queueVideo" && fields.Any(name => name is not ("type" or "protocolVersion"
+                or "requestId" or "openSetup" or "url" or "suggestedFilename" or "height"))) return false;
             message = parsed;
             return true;
         }
@@ -103,6 +123,8 @@ public static class BrowserProtocol
         "list" => !m.OpenSetup && m.Id is null && m.Action is null && NoDownloadFields(m),
         "action" => !m.OpenSetup && m.Id is { } id && id != Guid.Empty
                     && m.Action is "pause" or "resume" or "cancel" or "remove" && NoDownloadFields(m),
+        "queueVideo" => !m.OpenSetup && QueueVideoUrl.Accepts(m.Url, m.Height)
+                        && ValidText(m.SuggestedFilename, 512),
         "addDownload" => !m.OpenSetup && m.Id is null && m.Action is null && HttpUrl(m.Url)
                          && (!m.Video || (string.IsNullOrEmpty(m.CookieHeader) &&
                              (string.IsNullOrEmpty(m.FinalUrl) || m.Url == m.FinalUrl)))
@@ -131,7 +153,13 @@ public static class BrowserProtocol
             var safe = row with
             {
                 State = row.State.ToLowerInvariant(), Progress = Math.Clamp(row.Progress, 0, 100),
-                Speed = Math.Max(0, row.Speed), TotalBytes = row.TotalBytes is < 0 ? null : row.TotalBytes
+                Speed = Math.Max(0, row.Speed), TotalBytes = row.TotalBytes is < 0 ? null : row.TotalBytes,
+                DownloadedBytes = Math.Max(0, row.DownloadedBytes),
+                Error = ValidText(row.Error, 320) && row.Error?.IndexOfAny(['/', '\\', '@', '=']) < 0
+                    ? row.Error : null,
+                Sha256 = row.Sha256 is { Length: 64 } hash && hash.All(char.IsAsciiHexDigit) ? hash : null,
+                Audio = Codec(row.Audio), Video = Codec(row.Video),
+                Duration = row.Duration is > 0 and < double.PositiveInfinity ? row.Duration : null
             };
             remaining -= JsonSerializer.SerializeToUtf8Bytes(safe, Json).Length + (rows.Count == 0 ? 0 : 1);
             if (remaining < 0) break;
@@ -142,6 +170,9 @@ public static class BrowserProtocol
 
     private static bool ValidText(string? value, int limit) =>
         value is null || (value.Length <= limit && !value.Any(char.IsControl));
+
+    private static string? Codec(string? value) => value is { Length: > 0 and <= 64 } &&
+        value.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_') ? value : null;
 
     private static bool HttpUrl(string? value) =>
         value is { Length: > 0 } && !value.Any(char.IsControl)

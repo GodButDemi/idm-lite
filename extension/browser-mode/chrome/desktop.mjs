@@ -7,8 +7,8 @@ const states = new Set(["queued", "probing", "scheduled", "downloading", "mergin
   "paused", "completed", "failed", "cancelled"]);
 
 export const defaultExtensions = Object.freeze([
-  "7z", "avi", "apk", "bz2", "csv", "doc", "docx", "epub", "exe", "flac", "gz", "iso", "m4a",
-  "mkv", "mov", "mp3", "mp4", "msi", "msix", "ogg", "pdf", "ppt", "pptx", "rar", "tar", "tgz",
+  "7z", "avi", "apk", "bz2", "csv", "doc", "docx", "epub", "flac", "gz", "m4a",
+  "mkv", "mov", "mp3", "mp4", "ogg", "pdf", "ppt", "pptx", "rar", "tar", "tgz",
   "wav", "webm", "wmv", "xls", "xlsx", "xz", "zip"
 ]);
 
@@ -37,7 +37,7 @@ function localDelivery(url) {
   return url.hostname === "127.0.0.1" && /^\/[a-f0-9]{64}$/i.test(url.pathname);
 }
 
-function validId(id) {
+export function validId(id) {
   return typeof id === "string" && id !== "00000000-0000-0000-0000-000000000000" &&
     /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
 }
@@ -54,30 +54,47 @@ function cleanItems(downloads) {
 }
 
 // One short-lived port per operation. A passive ping/list must not open the app.
-// The status operation can issue one list request on its original ping port.
-function exchange(api, payload) {
+// A video preflight uses the same port as the eventual queue request.
+// No URL is sent until the desktop bridge answers its passive ping.
+export function exchange(api, payload) {
   return new Promise(resolve => {
-    let port, requestId, type, settled = false;
-    const timeout = setTimeout(() => finish(null), TIMEOUT);
+    let port, requestId, type, timeout, settled = false;
+    const queue = payload.type === "queueVideo";
     function finish(result) {
       if (settled) return;
       settled = true;
       clearTimeout(timeout);
       try { port?.disconnect(); } catch { /* already disconnected */ }
-      resolve(result);
+      // Before the handoff, even a blocked or unresponsive bridge is safe
+      // to skip. Once submitted, a missing ACK must not start a second job.
+      resolve(queue && type === "ping" ? {unavailable:true} : result);
     }
     function send(fields) {
       type = fields.type;
+      clearTimeout(timeout);
+      timeout = setTimeout(() => finish(null), type === "queueVideo" ? 15000 : TIMEOUT);
       requestId = crypto.randomUUID();
       const message = {...fields, protocolVersion: VERSION, requestId};
-      if (new TextEncoder().encode(JSON.stringify(message)).length > MAX_FRAME) return finish(null);
+      if (wireSize(message) > MAX_FRAME) return finish(null);
       try {
         if (!port) {
           port = api.runtime.connectNative(HOST);
-          port.onDisconnect.addListener(() => { void api.runtime.lastError; finish(null); });
+          port.onDisconnect.addListener(() => {
+            void api.runtime.lastError;
+            finish(null);
+          });
           port.onMessage.addListener(reply => {
             if (settled || reply?.requestId !== requestId) return;
-            if (reply.protocolVersion !== VERSION || reply.ok !== true) return finish(null);
+            if (reply.protocolVersion !== VERSION) return finish(null);
+            if (queue) {
+              if (type === "ping") return reply.ok === true ? send(payload) : finish(null);
+              if (reply.ok === false && reply.error === "unsupported" && reply.id == null)
+                return finish({unavailable:true});
+              if (reply.ok === false) return finish({rejected:true});
+              return finish(reply.ok === true && reply.appRunning === true && validId(reply.id)
+                ? {id:reply.id} : null);
+            }
+            if (reply.ok !== true) return finish(null);
             if (type === "ping" && reply.appRunning === true) return send({type:"list"});
             finish(reply);
           });
@@ -85,23 +102,116 @@ function exchange(api, payload) {
         port.postMessage(message);
       } catch { finish(null); }
     }
-    send(payload);
+    send(queue ? {type:"ping"} : payload);
   });
+}
+
+const wireSize = frame => new TextEncoder().encode(JSON.stringify(frame)).length;
+
+// Use one read-only host process across active video tabs. Each list request
+// has its own deadline and correlation ID. Close the port after polling stops.
+export function createListReader(api) {
+  let port, request, timer;
+  function close() {
+    clearTimeout(timer);
+    const old = port;
+    port = null;
+    request?.resolve(null);
+    request = null;
+    try { old?.disconnect(); } catch { /* already disconnected */ }
+  }
+  function connect() {
+    const active = port = api.runtime.connectNative(HOST);
+    active.onDisconnect.addListener(() => {
+      void api.runtime.lastError;
+      if (active === port) close();
+    });
+    active.onMessage.addListener(reply => {
+      if (active !== port || !request || reply?.requestId !== request.id) return;
+      if (reply.protocolVersion !== VERSION || reply.ok !== true) return close();
+      clearTimeout(timer);
+      request.resolve(reply);
+      request = null;
+      timer = setTimeout(close, 8500);
+      timer.unref?.();
+    });
+  }
+  return function read() {
+    if (request) return request.promise;
+    clearTimeout(timer);
+    const id = crypto.randomUUID();
+    let resolve;
+    const promise = new Promise(done => { resolve=done; });
+    request = {id,promise,resolve};
+    try {
+      if (!port) connect();
+      timer = setTimeout(close,TIMEOUT);
+      port.postMessage({type:"list",protocolVersion:VERSION,requestId:id});
+    } catch { close(); }
+    return promise;
+  };
+}
+
+// Never request wildcard site access at runtime. The user opts in separately
+// for each HTTPS origin, even if Chrome has already granted host access.
+export function sitePermission(origin) {
+  const site = webAddress(origin);
+  if (!site || site.protocol !== "https:" || site.origin !== origin || site.port ||
+      site.hostname.includes("*")) return null;
+  return {permissions:["cookies"],origins:[origin+"/*"]};
+}
+
+export async function fileSession(api, fields, allowed) {
+  const source = webAddress(fields.url), target = webAddress(fields.finalUrl);
+  if (!target || source?.origin !== target.origin || !Array.isArray(allowed) ||
+      !allowed.includes(target.origin)) return {};
+  const permission = sitePermission(target.origin);
+  if (!permission) return {};
+  try {
+    if (!await api.permissions.contains(permission)) return {};
+    const cookies = await api.cookies.getAll({url:target.href});
+    if (!cookies?.length) return {};
+    // Drop complete, shortest-lived cookies first. Keep Chrome's path order
+    // for the surviving entries (several cookies may have the same name).
+    const parts = cookies.map(c => c.name + "=" + c.value);
+    const frame = {...fields, protocolVersion:VERSION, requestId:crypto.randomUUID()};
+    function fits(cookieHeader, truncated) {
+      return cookieHeader.length <= 8000 && wireSize({...frame,cookieHeader,
+        ...(truncated ? {cookieTruncated:true} : {})}) <= MAX_FRAME;
+    }
+    const header = parts.join("; ");
+    if (!/[\x00-\x1f\x7f]/.test(header) && fits(header, false)) return {cookieHeader:header};
+    const order = cookies.map((c,index) => ({index,expires:c.expirationDate ?? Infinity}))
+      .sort((a,b) => b.expires - a.expires);
+    const keep = new Set();
+    let remaining = MAX_FRAME - wireSize({...frame,cookieTruncated:true,cookieHeader:""});
+    for (const {index} of order) {
+      const part = parts[index];
+      if (/[\x00-\x1f\x7f]/.test(part)) continue;
+      const bytes = wireSize(part) - 2 + (keep.size ? 2 : 0);
+      if (bytes > remaining) break;
+      remaining -= bytes;
+      keep.add(index);
+    }
+    const cookieHeader = parts.filter((_,i) => keep.has(i)).join("; ");
+    return {cookieHeader:fits(cookieHeader,true) ? cookieHeader : "", cookieTruncated:true};
+  } catch {
+    return {}; // No values, URLs or API errors in logs.
+  }
 }
 
 export function installDesktop(api, videoNames = new Map()) {
   const recent = new Map();
 
-  function submit(fields) {
-    const keys = [fields.url, fields.finalUrl];
-    for (const key of keys) {
-      const previous = recent.get(key);
-      if (previous) return previous;
-    }
-    const pending = exchange(api, fields).then(reply => reply?.appRunning === true);
-    for (const key of keys) recent.set(key, pending);
+  function submit(fields, allowed) {
+    const key = JSON.stringify([fields.url, fields.finalUrl, fields.suggestedFilename]);
+    if (recent.has(key)) return recent.get(key);
+    const pending = fileSession(api, fields, allowed)
+      .then(session => exchange(api, {...fields,...session}))
+      .then(reply => reply?.appRunning === true);
+    recent.set(key, pending);
     function forget() {
-      for (const key of keys) if (recent.get(key) === pending) recent.delete(key);
+      if (recent.get(key) === pending) recent.delete(key);
     }
     pending.then(ok => { if (ok) setTimeout(forget, 2000); else forget(); });
     return pending;
@@ -113,7 +223,7 @@ export function installDesktop(api, videoNames = new Map()) {
     const source = webAddress(item.url), target = webAddress(item.finalUrl || item.url);
     if (!source || !target || localDelivery(source) || localDelivery(target)) return;
     const referrer = webAddress(item.referrer);
-    const settings = await api.storage.local.get({enabled:true, excluded:[], extensions:defaultExtensions});
+    const settings = await api.storage.local.get({enabled:true, excluded:[], extensions:defaultExtensions, sessionOrigins:[]});
     if (!settings.enabled || !Array.isArray(settings.excluded) || !Array.isArray(settings.extensions)) return;
     if ([source,target,referrer].some(url => url && settings.excluded.some(domain =>
         url.hostname === domain || url.hostname.endsWith("." + domain)))) return;
@@ -125,7 +235,7 @@ export function installDesktop(api, videoNames = new Map()) {
       suggestedFilename:name.slice(0,512), cookieHeader:"", userAgent:navigator.userAgent.slice(0,1024),
       contentType:(item.mime || "").slice(0,256),
       totalBytes:Number.isSafeInteger(item.totalBytes) && item.totalBytes >= 0 ? item.totalBytes : -1
-    });
+    }, settings.sessionOrigins);
     if (accepted) await api.downloads.cancel(item.id);
   }
 

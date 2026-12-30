@@ -13,7 +13,6 @@ namespace IdmLite.App;
 
 public partial class FeedbackDialog : Window
 {
-    private const int MaxMailtoLength = 1800;
     private readonly FeedbackService _service;
     private readonly FeedbackLog _log;
     private readonly bool _english;
@@ -30,7 +29,7 @@ public partial class FeedbackDialog : Window
         _log = log;
         _service = service;
         _english = english;
-        Delivery.Text = string.Format(Text("TxtDelivery"), FeedbackConfig.Recipient);
+        Delivery.Text = Text("TxtDelivery");
         LogPath.Text = log.DirectoryPath;
         CategoryBox.ItemsSource = new[] { Text("TxtBug"), Text("TxtSuggestion"), Text("CatOther") };
         CategoryBox.SelectedIndex = 0;
@@ -75,7 +74,6 @@ public partial class FeedbackDialog : Window
         Summary.Text = _message.FormatSummary(_english);
         InvalidEmail.Visibility = !string.IsNullOrWhiteSpace(_message.Description) && !_message.IsValid
             ? Visibility.Visible : Visibility.Collapsed;
-        if (Fallback.Visibility == Visibility.Visible) RefreshMailLabel();
         RefreshSendButton();
     }
 
@@ -126,7 +124,6 @@ public partial class FeedbackDialog : Window
                 _log.Write(FeedbackEvent.FeedbackFailed);
                 SetStatus("TxtFeedbackFailed", "Problem");
                 Fallback.Visibility = Visibility.Visible;
-                RefreshMailLabel();
                 break;
             case FeedbackResult.Blocked:
                 SetStatus("TxtWaitSend", "Waiting");
@@ -160,22 +157,5 @@ public partial class FeedbackDialog : Window
             SetStatus("TxtCopyFailed", "Problem");
             return false;
         }
-    }
-
-    private void RefreshMailLabel() =>
-        MailButton.Content = Text(_message.GetMailto(_english).Length > MaxMailtoLength ? "TxtCopyAndMail" : "TxtMail");
-
-    private void OnMail(object sender, RoutedEventArgs e)
-    {
-        string uri = _message.GetMailto(_english);
-        // Long mailto URIs can be truncated by the mail client. Offer the full text via clipboard.
-        if (uri.Length > MaxMailtoLength)
-        {
-            if (!CopyMessage()) return;
-            uri = uri.Split("&body=", 2)[0];
-            SetStatus("TxtPasteMessage", "Accent");
-        }
-        try { Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true }); }
-        catch (Win32Exception) { SetStatus("TxtMailFailed", "Problem"); }
     }
 }

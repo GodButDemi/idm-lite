@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://formsubmit.co; form-action 'none'; object-src 'none'; base-uri 'none'">
+<title>Geri bildirim · idmLite</title>
+<link href="feedback.css" rel="stylesheet">
+<script src="feedback.js" defer></script>
+</head>
+<body><main>
+<header><img src="icon48.png" alt="" width="30" height="30"> idmLite <small id="source"></small></header>
+<h1>Geri bildirim verin</h1>
+<p>Mesajınız FormSubmit üzerinden doğrudan idmLite geliştiricisine iletilir. Parola, çerez veya özel bağlantı yazmayın.</p>
+<form id="feedback">
+<fieldset id="editor">
+<label for="category">Konu</label>
+<select id="category"><option>Hata</option><option>Öneri</option><option>Diğer</option></select>
+<label for="message">Mesajınız</label>
+<textarea id="message" rows="7" required maxlength="4000" placeholder="Ne yapmak istediniz, ne oldu?" autofocus></textarea>
+<label for="email">Yanıt için e-posta <span>· İsteğe bağlı</span></label>
+<input type="email" autocomplete="email" maxlength="254" id="email">
+</fieldset>
+<p class="note">Yalnızca yukarıdaki bilgiler ve eklenti sürümü gönderilir. Sekme adresi, indirmeler ve çerezler paylaşılmaz.</p>
+<div class="row"><button type="submit" id="send">Gönder</button><button id="copy" type="button" hidden>Mesajı kopyala</button></div>
+<p id="outcome" role="status"></p>
+</form>
+</main></body></html>

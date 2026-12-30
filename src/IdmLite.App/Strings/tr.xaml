@@ -47,7 +47,7 @@
     <sys:String x:Key="TxtCheckAtStartup">Açılışta yeni sürümü kontrol et</sys:String>
     <sys:String x:Key="TxtCheckUpdates">Güncellemeleri denetle</sys:String>
     <sys:String x:Key="TxtUpdateAvailable">Yeni sürümü incele</sys:String>
-    <sys:String x:Key="TxtUpdatePrompt">idmLite {0} hazır. İndirme sayfası tarayıcıda açılsın mı?&#10;&#10;ZIP dosyasının SHA-256 özeti&#10;{1}</sys:String>
+    <sys:String x:Key="TxtUpdatePrompt">idmLite {0} hazır. Yeni ZIP’i ayrı bir klasöre çıkarıp KUR.cmd’yi çalıştırın ve Chrome’da eklentiyi yeniden yükleyin. Eski indirmelerinizi saklayın. İndirme sayfası açılsın mı?&#10;&#10;ZIP SHA-256&#10;{1}</sys:String>
     <sys:String x:Key="TxtUpToDate">En güncel sürümü kullanıyorsunuz.</sys:String>
     <sys:String x:Key="TxtUpdateFailed">Sürüm bilgisi alınamadı. Daha sonra tekrar deneyin.</sys:String>
     <sys:String x:Key="StatusPaused">Duraklatıldı</sys:String>
@@ -161,20 +161,16 @@
     <sys:String x:Key="TxtNoLog">Bugünün günlüğü okunamadı veya boş. Mesaja günlük eklenmeyecek.</sys:String>
     <sys:String x:Key="TxtLogFolderMissing">Günlük klasörü açılamadı.</sys:String>
     <sys:String x:Key="TxtSummary">Gönderilecek veriler</sys:String>
-    <sys:String x:Key="TxtDelivery">Bu bilgiler FormSubmit aracılığıyla {0} adresine iletilir.</sys:String>
+    <sys:String x:Key="TxtDelivery">Önizlemedeki bilgiler FormSubmit üzerinden idmLite geliştiricisine iletilir.</sys:String>
     <sys:String x:Key="TxtSend">Gönder</sys:String>
     <sys:String x:Key="TxtSending">Gönderiliyor…</sys:String>
     <sys:String x:Key="TxtCooldown">{0} sn sonra tekrar gönderebilirsiniz.</sys:String>
     <sys:String x:Key="TxtWaitSend">Yeniden göndermek için lütfen bekleyin.</sys:String>
     <sys:String x:Key="TxtFeedbackAccepted">FormSubmit mesajınızı kabul etti. Teşekkürler.</sys:String>
-    <sys:String x:Key="TxtFeedbackFailed">Gönderim doğrulanamadı. Mesajınızı kopyalayabilir veya e-posta ile gönderebilirsiniz.</sys:String>
+    <sys:String x:Key="TxtFeedbackFailed">Gönderim doğrulanamadı. Mesajı kopyalayabilir veya biraz sonra yeniden deneyebilirsiniz.</sys:String>
     <sys:String x:Key="TxtCopyMessage">Panoya kopyala</sys:String>
     <sys:String x:Key="TxtMessageCopied">Mesaj panoya kopyalandı.</sys:String>
     <sys:String x:Key="TxtCopyFailed">Panoya erişilemedi. Mesajı yukarıdan seçip kopyalayın.</sys:String>
-    <sys:String x:Key="TxtMail">E-posta ile gönder</sys:String>
-    <sys:String x:Key="TxtCopyAndMail">Kopyala ve e-posta aç</sys:String>
-    <sys:String x:Key="TxtPasteMessage">Mesaj kopyalandı. E-posta penceresine yapıştırın.</sys:String>
-    <sys:String x:Key="TxtMailFailed">E-posta uygulaması açılamadı. Mesajı kopyalayıp yukarıdaki adrese gönderebilirsiniz.</sys:String>
     <sys:String x:Key="TxtTools">Araçlar</sys:String>
     <sys:String x:Key="TxtSetup">Eklenti kurulumu</sys:String>
     <sys:String x:Key="TxtInstallExtension">Tarayıcı eklentisini kur</sys:String>
@@ -231,4 +227,12 @@
     <sys:String x:Key="StatusRetrying">Yeniden deneniyor</sys:String>
     <sys:String x:Key="TxtSmartAppControlOn">Windows Akıllı Uygulama Denetimi açık</sys:String>
     <sys:String x:Key="TxtSmartAppControlNotice">Windows imzasız yerel aracı engellerse tarayıcı eklentisi bağlanamaz.</sys:String>
+    <sys:String x:Key="TxtGiveFeedback">Geri bildirim ver</sys:String>
+    <sys:String x:Key="TxtBundleFirst">“Kur veya onar”a tıklayın. KUR.cmd dosyalar ve video için tek bağlantı kurar.</sys:String>
+    <sys:String x:Key="TxtBundleFifth">Açılan chrome klasörünü seçin. Daha önce yüklediyseniz idmLite kartında Yeniden yükle’ye tıklayın.</sys:String>
+    <sys:String x:Key="TxtBundleOther">Eklentiyi sabitleyin. Bağlantıyı denemek için Chrome’da idmLite simgesine tıklayın. Klasörü taşıdıysanız kurulumu yeni konumdan tekrarlayın.</sys:String>
+    <sys:String x:Key="TxtBundleInstall">Kur veya onar</sys:String>
+    <sys:String x:Key="TxtBundleFailed">Kurulum tamamlanamadı. ZIP’i tamamen ayıklayın ve KUR.cmd ekranındaki açıklamayı kontrol edin.</sys:String>
+    <sys:String x:Key="TxtBundleRepair">Klasör veya sürüm değişti. Araçlar → Eklenti kurulumu → Kur veya onar ile bağlantıyı yenileyin.</sys:String>
+    <sys:String x:Key="TxtBundlePartial">Dosya bağlantısı hazır. Video araçları eksik. İnternet bağlantınızı kontrol edip kurulumu yeniden deneyin.</sys:String>
 </ResourceDictionary>

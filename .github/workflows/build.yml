@@ -43,6 +43,28 @@ jobs:
       - run: ./scripts/test-windows.ps1 -Configuration Release
       - name: Build unsigned portable ZIP only
         run: ./scripts/package-portable.ps1
+      - name: Exercise a fresh combined ZIP, folder move and removal on a clean Windows user
+        run: |
+          $desktop = (Get-Item 'artifacts/windows/*-portable.zip').FullName
+          $dir = Join-Path $env:RUNNER_TEMP "portable test"
+          $moved = Join-Path $env:RUNNER_TEMP "portable moved"
+          $installed = Join-Path $env:LOCALAPPDATA 'idmLiteVideo'
+          if (Test-Path -LiteralPath $installed) { throw 'Expected an empty user profile' }
+          python -B extension/browser-mode/package.py --desktop $desktop --desktop-sha256 (Get-FileHash $desktop).Hash --cache tools --output public
+          if ($LASTEXITCODE) { throw 'Combined packaging failed' }
+          [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path public/idmLite.zip).Path,$dir)
+          foreach ($target in @($dir,$moved)) {
+            if ($target -eq $moved) { Move-Item -LiteralPath $dir -Destination $moved }
+            & "$target\KUR.cmd" --no-open
+            if ($LASTEXITCODE) { throw 'Install failed' }
+            $state = Get-Content -Raw "$installed\setup.json" | ConvertFrom-Json
+            $hostInfo = Get-Content -Raw "$installed\native\app.json" | ConvertFrom-Json
+            if (!$state.filesReady -or !$state.videoReady -or $hostInfo.appPath -ne "$target\idmLite.exe") { throw 'Incomplete setup' }
+          }
+          & "$moved\KALDIR.cmd" --no-open
+          if ($LASTEXITCODE -or (Test-Path "$installed\native\app.json")) { throw 'Removal failed' }
+          ./scripts/test-manual-portable.ps1 -ArchivePath (Resolve-Path public/idmLite.zip).Path
+          Copy-Item TestResults/manual-full.json TestResults/combined.json
       - name: Download through the manual URL dialog with and without the browser module
         run: |
           ./scripts/test-manual-portable.ps1

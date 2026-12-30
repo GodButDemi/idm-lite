@@ -14,6 +14,7 @@ internal sealed class PipeClientIdentity : IDisposable
     private const uint Synchronize = 0x100000;
     private const uint WaitTimeout = 258;
     private readonly string _registered;
+    private readonly string? _portable;
     private readonly string _shipped;
     private readonly Dictionary<uint, SafeProcessHandle> _verified = [];
 
@@ -21,6 +22,11 @@ internal sealed class PipeClientIdentity : IDisposable
     {
         _registered = LocalPath(registered);
         _shipped = LocalPath(shipped);
+        // The unified extension has its own HKCU registration. Keep older
+        // browser installations isolated and require the shipped image for both.
+        if (production)
+            _portable = LocalPath(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "idmLiteVideo", "native", "IdmLite.NativeHost.exe"));
         if (production && (Equal(_registered, _shipped)
             || !Equal(Path.GetFileName(_registered), "IdmLite.NativeHost.exe")
             || !Equal(Path.GetFileName(_shipped), "IdmLite.NativeHost.exe")))
@@ -73,7 +79,7 @@ internal sealed class PipeClientIdentity : IDisposable
                 int size = 32768;
                 var path = new StringBuilder(size);
                 if (process.IsInvalid || !QueryFullProcessImageNameW(process, 0, path, ref size)
-                    || !Equal(LocalPath(path.ToString()), _registered) || !SameImage()
+                    || !SameImage(LocalPath(path.ToString()))
                     || WaitForSingleObject(process, 0) != WaitTimeout) return false;
                 _verified.Add(pid, process);
                 return true;
@@ -90,13 +96,15 @@ internal sealed class PipeClientIdentity : IDisposable
         }
     }
 
-    private bool SameImage()
+    private bool SameImage(string installedPath)
     {
-        if ((File.GetAttributes(_registered) & FileAttributes.ReparsePoint) != 0
+        if (!Equal(installedPath, _registered) && (_portable == null || !Equal(installedPath, _portable)))
+            return false;
+        if ((File.GetAttributes(installedPath) & FileAttributes.ReparsePoint) != 0
             || (File.GetAttributes(_shipped) & FileAttributes.ReparsePoint) != 0)
             return false;
         // A self-contained single-file host includes its managed payload in this comparison.
-        using var installed = File.OpenRead(_registered);
+        using var installed = File.OpenRead(installedPath);
         using var shipped = File.OpenRead(_shipped);
         return installed.Length > 0 && installed.Length == shipped.Length
             && SHA256.HashData(installed).AsSpan().SequenceEqual(SHA256.HashData(shipped));

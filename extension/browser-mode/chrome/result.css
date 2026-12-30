@@ -7,6 +7,15 @@ section{padding:28px 24px 22px}
 h1{font-size:23px;font-weight:600;margin:6px 0 12px;overflow-wrap:anywhere}
 #note{font-size:15px;color:#aadeff;overflow-wrap:anywhere}
 progress{width:100%;height:6px;accent-color:#60ddc6;margin-top:14px}
+#numbers{display:flex;justify-content:space-between;margin-top:6px;font-variant-numeric:tabular-nums}
+#percent{font-weight:600;color:#74e6c7}
+#speed{font-variant-numeric:tabular-nums;font-size:13px;color:#bdd0e1;margin-top:4px}
+#controls{display:flex;gap:12px}
+#cancel{background:transparent;color:#ffb4b4;border:1px solid #71424f}
+#problem{color:#ffb4b4;font-size:13px;margin-top:8px}
+@media (prefers-reduced-motion:no-preference) {
+  progress::-webkit-progress-value{transition:width .4s linear}
+}
 [data-state=complete] #badge,[data-state=complete] #note{color:#74e6c7}
 [data-state=error] #badge,[data-state=error] #note{color:#ffa6a6}
 dl{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:20px 0}
@@ -16,5 +25,5 @@ button{background:#60ddc6;color:#0d2724;margin-top:18px;padding:10px 18px}
 details{margin-top:16px}
 summary{cursor:pointer}
 #hash{overflow-wrap:anywhere;font:13px/1.65 Consolas,monospace;white-space:pre-line}
-footer{border-top:1px solid var(--line);padding:16px 24px;display:block}
+footer{border-top:1px solid var(--line);padding:16px 24px;display:flex;flex-wrap:wrap}
 [hidden]{display:none!important}

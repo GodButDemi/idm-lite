@@ -32,6 +32,7 @@ internal sealed class LocalServer : IAsyncDisposable
     public string Url { get; }
     public ReadOnlyMemory<byte> Content { get; private set; }
     public bool SupportsRanges { get; init; } = true;
+    public bool OmitValidator { get; init; }
     public bool IgnoreRangeHeader { get; init; }
     public bool ChunkedGet { get; init; }
     public int? HeadLength { get; init; }
@@ -158,7 +159,7 @@ internal sealed class LocalServer : IAsyncDisposable
             }
 
             response.ContentType = "application/octet-stream";
-            response.Headers["ETag"] = _etag;
+            if (!OmitValidator) response.Headers["ETag"] = _etag;
             var disposition = request.Method == "GET" ? GetDisposition ?? Disposition : Disposition;
             if (disposition != null) response.Headers["Content-Disposition"] = disposition;
             if (SupportsRanges) response.Headers["Accept-Ranges"] = "bytes";

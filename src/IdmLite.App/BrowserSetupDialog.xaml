@@ -81,7 +81,7 @@
                     <Label Content="1" Style="{StaticResource StepIndex}" />
                     <Button DockPanel.Dock="Right" Name="InstallButton" Style="{StaticResource Primary}" Margin="8,0,0,0"
                             Content="{DynamicResource TxtSetupInstall}" />
-                    <TextBlock Style="{StaticResource StepText}" Text="{DynamicResource TxtSetupFirst}" />
+                    <TextBlock Name="FirstStep" Style="{StaticResource StepText}" Text="{DynamicResource TxtSetupFirst}" />
                 </DockPanel>
                 <DockPanel>
                     <Label Content="2" Style="{StaticResource StepIndex}" />
@@ -97,7 +97,7 @@
                 </DockPanel>
                 <DockPanel>
                     <Label Content="5" Style="{StaticResource StepIndex}" />
-                    <TextBlock Style="{StaticResource StepText}" Text="{DynamicResource TxtSetupFifth}" />
+                    <TextBlock Name="LastStep" Style="{StaticResource StepText}" Text="{DynamicResource TxtSetupFifth}" />
                 </DockPanel>
                 <WrapPanel Margin="36,8,0,16">
                     <Button Name="CopyButton" Style="{StaticResource Secondary}" Content="{DynamicResource TxtSetupCopy}"
@@ -106,7 +106,7 @@
                 </WrapPanel>
                 <TextBlock Text="{DynamicResource TxtSetupWarning}" Foreground="{DynamicResource Waiting}"
                            Style="{StaticResource StepText}" FontWeight="SemiBold" />
-                <TextBlock Text="{DynamicResource TxtSetupOther}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
+                <TextBlock Name="OtherHint" Text="{DynamicResource TxtSetupOther}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
                 <Button HorizontalAlignment="Left" Margin="0,8,0,0" Style="{StaticResource Secondary}"
                         Name="FirefoxFolder" Content="{DynamicResource TxtFirefoxFolder}" Click="OnFolder" />
             </StackPanel>

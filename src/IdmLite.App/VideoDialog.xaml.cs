@@ -34,8 +34,17 @@ public partial class VideoDialog : Window
             "Erişilebilen en yüksek çözünürlük seçilir. Ayrı ses ve görüntü birleştirilir. Yalnızca indirme izniniz olan herkese açık videoları kullanın. Canlı yayınlar, özel ve korumalı içerikler desteklenmez.",
             "Selects the highest available resolution and combines separate video and audio. Only use public videos you have permission to download. No live, private or protected content.");
         Repair.Content = T("Araçları onar", "Repair tools");
-        Configure(!OptionalVideo.Provider!.Installed);
+        ConfigureForAddress();
+        Address.TextChanged += (_, _) => ConfigureForAddress();
         Closed += (_, _) => _stop.Cancel();
+    }
+
+    private void ConfigureForAddress()
+    {
+        var provider = OptionalVideo.Provider!;
+        bool portable = provider is IQueuedVideoProvider queue && queue.CanQueue(Address.Text.Trim(), null);
+        Configure(!portable && !provider.Installed);
+        if (portable) Repair.Visibility = Visibility.Collapsed;
     }
 
     private void Configure(bool install)
@@ -114,7 +123,7 @@ public partial class MainWindow
         var dialog = new VideoDialog(this, url, title, _settings.Language == "en", (address, caption) =>
         {
             if (_stopping) return;
-            var id = _manager.AddVideo(address, caption);
+            var id = _manager.QueueVideo(address, caption, null) ?? _manager.AddVideo(address, caption);
             ResetFilter();
             Refresh();
             if (_byId.TryGetValue(id, out var row))

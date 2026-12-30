@@ -47,7 +47,7 @@
     <sys:String x:Key="TxtCheckAtStartup">Check for updates on startup</sys:String>
     <sys:String x:Key="TxtCheckUpdates">Check for updates</sys:String>
     <sys:String x:Key="TxtUpdateAvailable">View new version</sys:String>
-    <sys:String x:Key="TxtUpdatePrompt">idmLite {0} is available. Open the download page in your browser?&#10;&#10;ZIP SHA-256 checksum&#10;{1}</sys:String>
+    <sys:String x:Key="TxtUpdatePrompt">idmLite {0} is available. Extract the new ZIP to a new folder, run KUR.cmd and reload the Chrome extension. Keep your old downloads. Open the download page?&#10;&#10;ZIP SHA-256&#10;{1}</sys:String>
     <sys:String x:Key="TxtUpToDate">You have the latest version.</sys:String>
     <sys:String x:Key="TxtUpdateFailed">Could not check for updates. Please try again later.</sys:String>
     <sys:String x:Key="StatusPaused">Paused</sys:String>
@@ -161,20 +161,16 @@
     <sys:String x:Key="TxtNoLog">Today’s log is empty or unavailable. No log will be included.</sys:String>
     <sys:String x:Key="TxtLogFolderMissing">The log folder could not be opened.</sys:String>
     <sys:String x:Key="TxtSummary">Data to be sent</sys:String>
-    <sys:String x:Key="TxtDelivery">This information is sent via FormSubmit to {0}.</sys:String>
+    <sys:String x:Key="TxtDelivery">FormSubmit sends the previewed information to the idmLite developer.</sys:String>
     <sys:String x:Key="TxtSend">Send</sys:String>
     <sys:String x:Key="TxtSending">Sending…</sys:String>
     <sys:String x:Key="TxtCooldown">You can send again in {0} s.</sys:String>
     <sys:String x:Key="TxtWaitSend">Please wait before sending again.</sys:String>
     <sys:String x:Key="TxtFeedbackAccepted">FormSubmit accepted your message. Thank you.</sys:String>
-    <sys:String x:Key="TxtFeedbackFailed">Submission could not be confirmed. Copy your message or send it by email.</sys:String>
+    <sys:String x:Key="TxtFeedbackFailed">We could not confirm delivery. Copy your message or try again later.</sys:String>
     <sys:String x:Key="TxtCopyMessage">Copy to clipboard</sys:String>
     <sys:String x:Key="TxtMessageCopied">Message copied to clipboard.</sys:String>
     <sys:String x:Key="TxtCopyFailed">Clipboard unavailable. Select and copy the message above.</sys:String>
-    <sys:String x:Key="TxtMail">Send by email</sys:String>
-    <sys:String x:Key="TxtCopyAndMail">Copy and open email</sys:String>
-    <sys:String x:Key="TxtPasteMessage">Message copied. Paste it into the email window.</sys:String>
-    <sys:String x:Key="TxtMailFailed">Could not open the email app. Copy the message and send it to the address above.</sys:String>
     <sys:String x:Key="TxtTools">Tools</sys:String>
     <sys:String x:Key="TxtSetup">Extension setup</sys:String>
     <sys:String x:Key="TxtInstallExtension">Install browser extension</sys:String>
@@ -231,4 +227,12 @@
     <sys:String x:Key="StatusRetrying">Retrying</sys:String>
     <sys:String x:Key="TxtSmartAppControlOn">Windows Smart App Control is on</sys:String>
     <sys:String x:Key="TxtSmartAppControlNotice">If Windows blocks the unsigned native host, the browser extension cannot connect.</sys:String>
+    <sys:String x:Key="TxtGiveFeedback">Give feedback</sys:String>
+    <sys:String x:Key="TxtBundleFirst">Click Install or repair. KUR.cmd sets up files and video together.</sys:String>
+    <sys:String x:Key="TxtBundleFifth">Choose the chrome folder that opens. Already installed? Click Reload on the idmLite card.</sys:String>
+    <sys:String x:Key="TxtBundleOther">Pin idmLite and click its icon in Chrome to check the connection. If you moved the ZIP folder, run setup again from its new location.</sys:String>
+    <sys:String x:Key="TxtBundleInstall">Install or repair</sys:String>
+    <sys:String x:Key="TxtBundleFailed">Setup did not finish. Extract the whole ZIP and check the message shown by KUR.cmd.</sys:String>
+    <sys:String x:Key="TxtBundleRepair">Folder or version changed. Use Tools → Extension setup → Install or repair to reconnect.</sys:String>
+    <sys:String x:Key="TxtBundlePartial">File transfer is set up. Video tools are missing. Check your connection and rerun setup.</sys:String>
 </ResourceDictionary>

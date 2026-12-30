@@ -43,7 +43,8 @@ public partial class MainWindow
 
     private async Task<BrowserReply> DispatchBrowserMessage(BrowserMessage message)
     {
-        if (message.Type is "list" or "action")
+        if (_stopping) return new BrowserReply(false, true, message.RequestId);
+        if (message.Type is "list" or "action" or "queueVideo")
             return await (_browserTransfers ??= new BrowserTransfers(_manager)).HandleAsync(message);
         var received = Environment.TickCount64;
         bool accepted = await Dispatcher.InvokeAsync(() =>

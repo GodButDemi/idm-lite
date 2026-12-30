@@ -94,7 +94,14 @@ public sealed class PipeServer : IAsyncDisposable
                     {
                         timeout.Token.ThrowIfCancellationRequested();
                         var result = await _onMessage(message).WaitAsync(timeout.Token).ConfigureAwait(false);
-                        if (result.Ok)
+                        if (message.Type == "queueVideo")
+                        {
+                            if (result.Ok && result.Id is Guid jobId && jobId != Guid.Empty)
+                                reply = new BrowserReply(true, true, id) { Id = jobId };
+                            else if (!result.Ok && result.Error == "unsupported")
+                                reply = reply with { Error = "unsupported" };
+                        }
+                        else if (result.Ok)
                             reply = new BrowserReply(true, true, id,
                                 message.Type == "list" ? result.Downloads ?? [] : null);
                     }
@@ -162,9 +169,14 @@ public static class PipeClient
         var response = await PipeLine.ReadAsync(pipe, token, message.Type == "list"
             ? BrowserProtocol.MaxReplyBytes : BrowserProtocol.MaxBytes).ConfigureAwait(false);
         var reply = JsonSerializer.Deserialize<BrowserReply>(response.Span, BrowserProtocol.Json);
-        if (reply is { Ok: true, AppRunning: true, ProtocolVersion: BrowserProtocol.Version }
+        if (reply is { AppRunning: true, ProtocolVersion: BrowserProtocol.Version }
             && reply.RequestId == message.RequestId && (message.Type == "list") == (reply.Downloads != null))
-            return reply;
+        {
+            if (message.Type == "queueVideo" && !reply.Ok && reply.Error == "unsupported" && reply.Id == null)
+                return reply;
+            if (reply.Ok && reply.Error == null && (message.Type == "queueVideo"
+                ? reply.Id is Guid id && id != Guid.Empty : reply.Id == null)) return reply;
+        }
         return new BrowserReply(false, true, message.RequestId);
     }
 }

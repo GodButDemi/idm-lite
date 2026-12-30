@@ -62,23 +62,28 @@ def registered_views(reg, path, key=KEY):
             except FileNotFoundError:
                 raise ValueError("Chrome kaydının varsayılan değeri yok.") from None
             if kind != reg.REG_SZ or Path(existing) != path:
-                raise ValueError("Başka bir Chrome kaydı var. Önce eski pakette kaydet.py --remove çalıştırın.")
+                raise ValueError("Başka bir Chrome kaydı var. Önce eski pakette KALDIR.cmd’yi açın.")
             views.append(view)
     return views
 
 
 def configure(reg, root, *, override=None, remove=False, dry_run=False, desktop=False):
     name,key = (FILES,FILES_KEY) if desktop else (NAME,KEY)
-    launcher = (root.parents[1] / "idmLite" / "native" / "IdmLite.NativeHost.exe"
+    launcher = (root.parent / "native" / "IdmLite.NativeHost.exe"
                 if desktop else root / "baslat.cmd")
     path = root / (name + ".json")
     views = registered_views(reg, path, key)
-    if path.is_symlink():
+    if any(p.is_symlink() or getattr(p, "is_junction", lambda: False)() for p in (path, root, root.parent)):
         raise ValueError("Simgesel bağlantı olan kayıt dosyasına dokunulmadı.")
     if path.exists():
         old = json.loads(path.read_text(encoding="utf-8-sig"))
+        # The previous portable manifest pointed at the desktop's shared host.
+        # Rebind the portable entry only. Leave the old app's host and keys untouched.
+        known = {str(launcher)}
+        if desktop:
+            known.add(str(root.parents[1] / "idmLite" / "native" / launcher.name))
         if (not isinstance(old, dict) or old.get("name") != name or old.get("type") != "stdio"
-                or old.get("path") != str(launcher)):
+                or not isinstance(old.get("path"), str) or old["path"] not in known):
             raise ValueError("Kayıt dosyası bu pakete ait görünmüyor.")
     if remove:
         if not dry_run:

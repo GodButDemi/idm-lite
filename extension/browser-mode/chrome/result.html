@@ -15,7 +15,14 @@
 <small id="source">Video</small>
 <h1 dir="auto" id="title">Sekmedeki video</h1>
 <p id="note" role="status" aria-live="polite">Bağlanıyor…</p>
-<progress id="bar" aria-label="İndirme"></progress>
+<progress id="bar" aria-label="İndirme" max="100"></progress>
+<div id="numbers"><span id="amount"></span><span id="percent"></span></div>
+<p id="speed"></p>
+<div id="controls">
+  <button id="toggle" hidden>Duraklat</button>
+  <button id="cancel" hidden>İptal et</button>
+</div>
+<p id="problem" role="alert" hidden></p>
 <div id="facts" hidden>
 <dl>
 <div><dt>Görüntü</dt><dd id="format"></dd></div>
@@ -28,7 +35,10 @@
 <details><summary>Teknik bilgiler</summary><p id="hash"></p></details>
 </div>
 </section>
-<footer>Video oynatılmaz. Yalnızca kaydetme hakkınız olan içerikleri indirin.</footer>
+<footer>
+  <a href="https://godbutdemi.github.io/idm-lite/feedback/" target="_blank" rel="noreferrer noopener">Geri bildirim ver</a>
+  <span>Yalnızca kaydetme hakkınız olan içerikleri indirin.</span>
+</footer>
 </main>
 </body>
 </html>

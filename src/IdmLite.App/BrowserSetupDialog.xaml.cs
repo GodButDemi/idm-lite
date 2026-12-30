@@ -23,6 +23,14 @@ public partial class BrowserSetupDialog : Window
         InitializeComponent();
         MaxHeight = SystemParameters.WorkArea.Height - 30;
         DoNotShow.IsChecked = hidden;
+        if (PortableSetup.Enabled)
+        {
+            FirstStep.Text = Text("TxtBundleFirst");
+            LastStep.Text = Text("TxtBundleFifth");
+            OtherHint.Text = Text("TxtBundleOther");
+            InstallButton.Content = Text("TxtBundleInstall");
+            FirefoxFolder.Visibility = Visibility.Collapsed;
+        }
         ShowSmartAppControlNotice(App.SmartAppControlEnabled);
         UpdateStatus(default);
         Closed += (_, _) => CancelProbe();
@@ -60,7 +68,8 @@ public partial class BrowserSetupDialog : Window
         HostHealth health;
         try
         {
-            health = await Task.Run(() => HostHealthProbe.CheckAsync(BrowserRegistration.InstalledHostPath,
+            health = await Task.Run(() => HostHealthProbe.CheckAsync(
+                PortableSetup.Enabled ? PortableSetup.Host : BrowserRegistration.InstalledHostPath,
                 BrowserInstall.ShippedHostPath, stop.Token));
         }
         catch (Exception)
@@ -97,7 +106,8 @@ public partial class BrowserSetupDialog : Window
     internal static void OpenFolder(bool firefox = false)
     {
         string folder = firefox ? BrowserRegistration.FirefoxDirectory : BrowserRegistration.ExtensionDirectory;
-        if (!Directory.Exists(folder)) throw new DirectoryNotFoundException(Text("TxtSetupFirst"));
+        if (PortableSetup.Enabled) folder = PortableSetup.ChromeDirectory;
+        if (!Directory.Exists(folder)) throw new DirectoryNotFoundException(Text(PortableSetup.Enabled ? "TxtBundleFirst" : "TxtSetupFirst"));
         Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
     }
 

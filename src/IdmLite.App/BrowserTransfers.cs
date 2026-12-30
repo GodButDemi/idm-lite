@@ -22,8 +22,22 @@ internal sealed class BrowserTransfers(DownloadManager manager)
                     item.Id, item.FileName, item.Status.ToString().ToLowerInvariant(),
                     item.Status == DownloadStatus.Completed ? 100 : item.TotalBytes is > 0
                         ? Math.Clamp(100d * item.DownloadedBytes / item.TotalBytes.Value, 0, 100) : 0,
-                    (long)item.BytesPerSecond, item.TotalBytes)).ToArray();
+                    (long)item.BytesPerSecond, item.TotalBytes)
+                {
+                    DownloadedBytes = item.DownloadedBytes, ElapsedSeconds = item.ElapsedSeconds,
+                    EtaSeconds = item.EtaSeconds, Error = item.BrowserError,
+                    Sha256 = item.Status == DownloadStatus.Completed ? item.Sha256 : null,
+                    Width = item.Media?.Width, Height = item.Media?.Height,
+                    Audio = item.Media?.Audio, Video = item.Media?.Video,
+                    Duration = item.Media?.Duration, Channels = item.Media?.Channels
+                }).ToArray();
             return new(true, true, request.RequestId, rows);
+        }
+        if (request.Type == "queueVideo" && request.Url != null)
+        {
+            var jobId = manager.QueueVideo(request.Url, request.SuggestedFilename, request.Height);
+            return jobId == null ? Reject() with { Error = "unsupported" }
+                : new BrowserReply(true, true, request.RequestId) { Id = jobId };
         }
         if (request.Type != "action" || request.Id is not Guid id ||
             !await _actions.WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false)) return Reject();

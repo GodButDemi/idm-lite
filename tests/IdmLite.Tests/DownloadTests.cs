@@ -289,6 +289,21 @@ public sealed class DownloadTests : IDisposable
     }
 
     [Fact]
+    public async Task NoValidatorRestartsInsteadOfCombiningEqualLengthVersions()
+    {
+        await using var server = new LocalServer(2 * MiB) { HoldAtPercent = 50, OmitValidator = true };
+        await using var manager = new DownloadManager(State, Settings with { Connections = 1 });
+        var id = manager.Add(new DownloadRequest(server.Url));
+        await WaitForAsync(manager, id, DownloadStatus.Downloading, MiB);
+        await manager.PauseAsync(id);
+        server.ReplaceContent();
+        server.Release();
+        manager.Resume(id);
+        await VerifyAsync(server, await WaitForAsync(manager, id, DownloadStatus.Completed));
+        Assert.Equal($"bytes=0-{2 * MiB - 1}", server.Gets[^1].Range);
+    }
+
+    [Fact]
     public async Task ChangedETagDiscardsOldOffsetsEvenWhenLengthIsIdentical()
     {
         await using var server = new LocalServer(4 * MiB) { HoldAtPercent = 50 };

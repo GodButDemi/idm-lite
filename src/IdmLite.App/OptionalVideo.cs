@@ -25,7 +25,7 @@ internal static class OptionalVideo
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static IVideoProvider Create() => IdmLite.Video.VideoTools.Default;
+    private static IVideoProvider Create() => IdmLite.Video.PortableVideoProvider.Default;
 }
 
 internal static class VideoLoadError

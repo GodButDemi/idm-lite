@@ -1,0 +1,20 @@
+:root { color-scheme: dark; color:#ebf1f6; background:#0e141d; font:16px/1.5 "Segoe UI",sans-serif; }
+body { margin:0; }
+main { max-width:510px; margin:clamp(16px,6vh,80px) auto; padding:clamp(20px,4vw,40px); background:#172130; border:1px solid #2b3c50; border-radius:20px; }
+header, .row { display:flex; gap:12px; align-items:center; }
+header { font-size:19px; font-weight:700; }
+small,span,p { color:#a9bdce; font-weight:400; }
+small { margin-left:auto; }
+h1 { font-size:28px; margin:22px 0 0; }
+fieldset { padding:0; margin:0; border:0; }
+label { display:block; font-weight:600; margin:14px 0 6px; }
+input,textarea,select,button { border-radius:8px; color:inherit; font:inherit; border:1px solid #40566b; background:#101924; padding:10px 12px; }
+input,textarea,select { display:block; box-sizing:border-box; width:100%; }
+textarea { resize:vertical; }
+button { cursor:pointer; font-weight:600; }
+:focus-visible { outline:2px solid #59dfc6; outline-offset:2px; }
+#send { background:#50e0bf; color:#08251e; padding-inline:25px; }
+:disabled { opacity:0.66; cursor:default; }
+.note { font-size:14px; }
+#outcome { color:#6ce7cb; margin-bottom:0; }
+#outcome.error { color:#ffbe93; }

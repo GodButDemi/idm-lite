@@ -22,6 +22,11 @@ internal sealed record JobInfo(Guid Id, string Url, string Root, string UserAgen
     public bool HiddenFromList { get; init; }
     public bool Retried { get; init; }
     public bool IsVideo { get; init; }
+    public bool QueuedVideo { get; init; }
+    public double? ElapsedSeconds { get; init; }
+    public int? MinimumHeight { get; init; }
+    public VideoDetails? Media { get; init; }
+    public string? BrowserError { get; init; }
     [System.Text.Json.Serialization.JsonIgnore]
     public bool BrowserCookie { get; init; }
 }
@@ -85,13 +90,25 @@ internal sealed class Job(JobInfo info, Segment[] parts)
     public string LegacyMergePath => Path.Combine(PartDirectory, "merged.tmp");
 
     private long _lastBytes;
+    private long _started = Stopwatch.GetTimestamp();
     private long _lastTime = Stopwatch.GetTimestamp();
     private double _speed;
+    private long _videoSample;
+    private double? _videoSpeed, _videoEta;
 
-    public void ResetMeter()
+    internal void VideoSample(VideoProgress progress)
+    {
+        _videoSample = Stopwatch.GetTimestamp();
+        _videoSpeed = progress.Speed is >= 0 and < long.MaxValue ? progress.Speed : null;
+        _videoEta = progress.Eta is >= 0 and < int.MaxValue ? progress.Eta : null;
+    }
+    public double ElapsedSeconds => Stopwatch.GetElapsedTime(_started).TotalSeconds;
+    public void ResetMeter(bool restartTimer = true)
     {
         _speed = 0;
         _lastTime = Stopwatch.GetTimestamp();
+        if (restartTimer) _started = _lastTime;
+        _videoSpeed = _videoEta = null;
         _lastBytes = Received;
     }
 
@@ -106,11 +123,18 @@ internal sealed class Job(JobInfo info, Segment[] parts)
             _lastBytes = count;
             _lastTime = Stopwatch.GetTimestamp();
         }
+        bool fresh = Info.Status == DownloadStatus.Downloading && Info.QueuedVideo &&
+            Stopwatch.GetElapsedTime(_videoSample).TotalSeconds < 4;
+        double speed = fresh ? _videoSpeed ?? _speed : _speed;
         return new(Info.Id, Info.Url, Info.FileName, Info.TargetPath, Info.Category, Info.Status,
-            Info.TotalBytes, count, Info.Status == DownloadStatus.Downloading ? _speed : 0, Info.LimitKBps,
+            Info.TotalBytes, count, Info.Status == DownloadStatus.Downloading ? speed : 0, Info.LimitKBps,
             Info.StartAt, Info.Error, Info.Sha256, Parts.Length, Info.ContentType, [..Info.Redirects], Info.CreatedAt)
         {
             HiddenFromList = Info.HiddenFromList,
+            Media = Info.Media,
+            BrowserError = Info.BrowserError,
+            ElapsedSeconds = Info.Status == DownloadStatus.Downloading ? ElapsedSeconds : Info.ElapsedSeconds,
+            EtaSeconds = fresh ? _videoEta : null,
             Retried = Info.Retried
         };
     }

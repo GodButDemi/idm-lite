@@ -109,7 +109,8 @@ def main():
         send(state="running", message=f"{label} · En yüksek kalitede ses ve görüntü indiriliyor.")
         started = monotonic()
         with tempfile.TemporaryDirectory(prefix="idmLite-video-") as folder:
-            path, facts = indir.download(key, height, Path(folder), lambda text: send(state="running", message=text))
+            path, facts = indir.download(key, height, Path(folder), lambda text: send(state="running", message=text),
+                                         lambda event: send(state="running", type="progress", **event))
             with Delivery(path, sys.argv[1]) as server:
                 send(state="ready", port=server.server_port, token=server.route[1:], ext=path.suffix[1:],
                      seconds=round(monotonic() - started, 2), **facts)

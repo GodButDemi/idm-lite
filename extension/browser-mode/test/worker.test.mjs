@@ -7,6 +7,7 @@ const sent=[],ports=[],tabs=[],downloads=[],menus=[];
 const id="HY_utC-hrjI";
 const tick=()=>new Promise(r=>setImmediate(r));
 runtime.connectNative=name=>{
+  if(name==="com.idmlite.files.portable") throw Error("Specified native messaging host not found.");
   assert.equal(name,"com.idmlite.video.portable");
   const port={postMessage:m=>sent.push(m),onMessage:event(),onDisconnect:event(),disconnect(){}};
   ports.push(port);
@@ -134,4 +135,143 @@ test("only the popup can dispatch a pasted post and the worker rejects mixed req
   await tick();
   assert.equal(status().state,"error");
   assert.equal(downloads.length,saved);
+});
+
+const guid="12345678-1234-1234-abcd-012345678901";
+function ask(type="status",action,override={}) {
+  const url=tabs.at(-1),key=url.split("#")[1];
+  return new Promise(resolve=>runtime.onMessage.fire({type,key,action,id:"not-the-id"},
+    {id:runtime.id,url,frameId:0,tab:{id:tabs.length},...override},resolve));
+}
+function bridge(t) {
+  const fallback=runtime.connectNative;
+  const frames=[];
+  t.mock.method(runtime,"connectNative",name=>{
+    if (name!=="com.idmlite.files.portable") return fallback(name);
+    const port={onMessage:event(),onDisconnect:event(),disconnect(){},
+      postMessage(data) {
+        if (data.type==="ping") {
+          port.onMessage.fire({ok:true,appRunning:false,protocolVersion:2,requestId:data.requestId});
+          return;
+        }
+        frames.push({data,port});
+      }};
+    return port;
+  });
+  function reply(fields={}) {
+    const {data,port}=frames.at(-1);
+    port.onMessage.fire({ok:true,appRunning:true,protocolVersion:2,requestId:data.requestId,...fields});
+  }
+  return {frames,reply};
+}
+
+test("v2 queues canonical video once, restores closed result, and binds controls to the matching row",async t=>{
+  const {frames,reply}=bridge(t);
+  const stored={};
+  chrome.storage={session:{set:async values=>Object.assign(stored,values),remove:async key=>delete stored[key]}};
+  const previous=sent.length;
+  chrome.action.onClicked.fire(current);
+  chrome.action.onClicked.fire(current);
+  await tick();
+  assert.equal(frames.length,1);
+  assert.deepEqual(frames[0].data,{type:"queueVideo",protocolVersion:2,requestId:frames[0].data.requestId,
+    url:"https://www.youtube.com/watch?v="+id,suggestedFilename:"Fixture",height:1080});
+  reply({id:guid});
+  await tick();
+  assert.equal(Object.keys(stored).length,1);
+  assert.doesNotMatch(JSON.stringify(stored),/https|cookie|private/i);
+  assert.equal(await ask("videoAction","pause",{tab:{id:500}}),null);
+  assert.equal(await ask("videoAction","remove"),false);
+  const tabCount=tabs.length;
+  const page=tabs.at(-1);
+  chrome.tabs.onRemoved.fire(tabCount);
+  await tick();
+  chrome.action.onClicked.fire(current);
+  await tick();
+  assert.equal(tabs.length,tabCount+1);
+  assert.equal(tabs.at(-1),page);
+  assert.equal(frames.length,1);
+  const row={id:guid,filename:"Fixture.mp4",state:"downloading",downloadedBytes:1200,
+    totalBytes:4000,progress:30,speed:100,etaSeconds:28};
+  const status=ask();
+  assert.equal(frames.at(-1).data.type,"list");
+  reply({downloads:[{...row,id:"other",progress:94},row]});
+  const result=await status;
+  assert.equal(result.progress,30);
+  assert.equal(result.eta,28);
+  assert.equal(result.bytes,1200);
+  assert.equal(result.speed,100);
+  assert.equal(result.desktop,true);
+  for (const action of ["pause","resume","cancel"]) {
+    const pending=ask("videoAction",action);
+    assert.deepEqual(frames.at(-1).data,{type:"action",id:guid,action,requestId:frames.at(-1).data.requestId,protocolVersion:2});
+    reply({ok:action!=="cancel"});
+    assert.equal(await pending,action!=="cancel");
+  }
+  const done=ask();
+  reply({downloads:[{...row,state:"completed",sha256:"e".repeat(64),height:2160,width:3840,audio:"aac",
+    video:"h264",duration:120,channels:2,downloadedBytes:4000}]});
+  const complete=await done;
+  assert.equal(complete.state,"complete");
+  assert.equal(complete.channels,2);
+  assert.equal(complete.height,2160);
+  assert.equal(complete.progress,100);
+  assert.equal(complete.downloadId,undefined);
+  assert.equal(sent.length,previous);
+  chrome.tabs.onRemoved.fire(tabs.length);
+  await tick();
+  assert.deepEqual(stored,{});
+});
+
+test("explicit unsupported response enables direct progress and cancellation, never on ambiguous disconnect",async t=>{
+  const {frames,reply}=bridge(t);
+  const previous=sent.length;
+  const post={id:50,url:"https://www.instagram.com/reel/test_1234/?private=ref"};
+  chrome.action.onClicked.fire(post);
+  await tick();
+  assert.equal(frames[0].data.url,"https://www.instagram.com/reel/test_1234/");
+  assert.equal(frames[0].data.height,undefined);
+  frames[0].port.onDisconnect.fire();
+  await tick();
+  assert.equal(status().state,"error");
+  assert.equal(sent.length,previous);
+  chrome.action.onClicked.fire(post);
+  await tick();
+  reply({ok:false,error:"unsupported"});
+  await tick();
+  assert.equal(sent.length,previous+1);
+  const port=ports.at(-1);
+  const disconnect=t.mock.method(port,"disconnect");
+  port.onMessage.fire({type:"progress",state:"running",bytes:16384,total:65536,speed:1024});
+  assert.equal(status().progress,25);
+  assert.equal(status().eta,48);
+  assert.equal(await ask("videoAction","pause"),false);
+  assert.equal(await ask("videoAction","cancel"),true);
+  assert.equal(disconnect.mock.callCount(),1);
+  assert.equal(status().state,"cancelled");
+});
+
+test("a blocked passive desktop ping goes straight to the local helper without submitting a queue request",async t=>{
+  const fallback=runtime.connectNative;
+  const observed=[];
+  t.mock.method(runtime,"connectNative",name=>{
+    if (name!=="com.idmlite.files.portable") return fallback(name);
+    const port={onMessage:event(),onDisconnect:event(),disconnect(){},
+      postMessage(message) {
+        observed.push(message);
+        runtime.lastError={message:"Failed to start native messaging host."};
+        port.onDisconnect.fire();
+        delete runtime.lastError;
+      }};
+    return port;
+  });
+  const previous=sent.length;
+  chrome.action.onClicked.fire(current);
+  await tick();
+  assert.equal(observed.length,1);
+  assert.deepEqual(observed[0],{type:"ping",protocolVersion:2,requestId:observed[0].requestId});
+  assert.equal(sent.length,previous+1);
+  assert.deepEqual(sent.at(-1),{id,height:1080});
+  assert.equal(status().direct,true);
+  assert.equal(await ask("videoAction","cancel"),true);
 });

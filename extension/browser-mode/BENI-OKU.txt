@@ -1,33 +1,37 @@
-Chrome için tek eklenti • idmLite 0.12.13
+Chrome’u bağla
 
-1. Eski bir idmLite açıksa indirmelerini bitir. Saatin yanındaki
-   simgesine sağ tıkla ve Çıkış’ı seç.
-   Tam ZIP’i kalıcı bir klasöre ayıkla. idmLite.exe ve yanındaki
-   dosyalar aynı yerde kalmalı. KUR.cmd dosyasına çift tıkla.
-   Windows uzantıları gizliyorsa adı KUR olarak görünür.
-   İlk kurulumda video araçları için yaklaşık 109 MB internet gerekir.
-2. Chrome’da chrome://extensions sayfasını aç. Geliştirici modu’nu aç.
-   Paketlenmemiş öğe yükle’ye bas. Kurulumun gösterdiği klasörü seç.
+• Açık indirmeleri bitir ve saatin yanındaki idmLite simgesinden Çıkış’ı seç.
+• Ayıkladığın klasörde KUR.cmd’ye çift tıkla. Uzantılar gizliyse adı KUR.
+  İlk seferde video araçları için yaklaşık 109 MB internet gerekir. Bunlar
+  yüklenemezse dosya aktarımını yine kullanabilirsin.
+• Chrome’da adres çubuğuna chrome://extensions yaz. Geliştirici modu’nu
+  aç ve Paketlenmemiş öğe yükle’ye bas. Açılan pencerede şu klasörü seç.
 
-   %LOCALAPPDATA%\idmLiteVideo\chrome
+  %LOCALAPPDATA%\idmLiteVideo\chrome
 
-3. Chrome’da yalnızca bu idmLite simgesini sabitle. Bu klasörden önceki
-   sürümü yüklediysen karttaki Yenile’ye tıkla. Başka bir klasörden eski
-   dosya veya video eklentisi yüklediysen o kartı kapat.
+• Eklentiyi sabitle. Bu klasörden zaten yüklüyse kartındaki Yenile’ye bas.
+  Başka bir klasörden kurduğun eski idmLite eklentilerini kapat.
 
-Dosya indirmek için bir ZIP, PDF veya desteklenen başka bir dosya
-bağlantısına tıkla. idmLite’ın URL ekle penceresinden onayla.
-Bağlantı kurulamazsa Chrome indirmeyi sürdürür. Diğer sayfalarda
-eklenti simgesinden yakalamayı açıp kapatabilir, dosya türlerini ve
-hariç tutacağın siteleri seçebilirsin.
+Nasıl kullanırım?
 
-YouTube, X, Instagram Reels veya TikTok’ta indirme hakkın olan
-herkese açık videonun kendi sayfasını aç. Videoyu başlatmadan
-aynı simgeye bir kez tıkla. Eklenti erişebildiği en yüksek kalitedeki
-görüntüyü sesle birlikte kaydeder. Sonucu Chrome’da Ctrl+J ile bul.
-Akış sayfasındaysan önce tek gönderiyi aç. Devam eden canlı yayınlar,
-özel ve korumalı videolar desteklenmez. Sunucu erişimi reddedebilir.
+• ZIP veya başka bir desteklenen dosyanın bağlantısına tıkla. idmLite’taki
+  URL ekle penceresinde onayla. Uygulamaya bağlanılamazsa Chrome devam eder.
+  Eklenti menüsünden dosya türlerini ve hariç tutacağın siteleri seçebilirsin.
+  Çerez iznini yalnız güvendiğin ve oturum gerektiren sitelere ver.
+• YouTube, X, Instagram Reels veya TikTok’ta indirme hakkın olan herkese açık
+  videonun kendi sayfasını aç. Oynatmadan idmLite simgesine tıkla. Erişilen
+  en yüksek kalitedeki görüntü ve ses indirilir. İlerlemeyi idmLite’tan izle.
+  Tarayıcı üzerinden kaydettiysen Chrome’da Ctrl+J ile bulabilirsin.
+  Canlı yayınlar, özel ve korumalı içerikler desteklenmez. Site erişimi
+  reddedebilir.
 
-Windows engellerse güvenliği kapatma. Hata metnini ve sürümünü bildir.
-Çerez veya özel bağlantı paylaşma. Kaldırmak için uzantıyı Chrome’dan
-kaldırıp KALDIR.cmd dosyasını çalıştır. İndirmelerin korunur.
+Güncelleme, sorun giderme ve kaldırma
+
+• Klasörü taşıdıysan KUR.cmd’yi yeni konumdan yeniden aç. Yeni sürümde ZIP’i
+  temiz bir klasöre ayıkla, KUR.cmd’yi çalıştır ve eklenti kartını yenile.
+  Eski klasördeki indirmelerini sakla.
+• Bu uygulama imzasızdır. Windows engellerse güvenlik ayarlarını kapatma.
+  Geri bildirim düğmesinden ne yaptığını ve gördüğün hatayı yaz.
+  Parola, çerez veya özel bağlantı paylaşma.
+• Kaldırmak için eklentiyi Chrome’dan kaldır. İndirmeleri bitir, idmLite’tan
+  çık ve KALDIR.cmd’yi çalıştır. İndirdiklerin korunur.

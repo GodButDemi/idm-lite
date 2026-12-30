@@ -1,8 +1,10 @@
 """One Chrome extension and two single-purpose native hosts."""
 import argparse
 import hashlib
+import http.client
 import json
 import os
+import re
 from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
@@ -41,7 +43,8 @@ def verified(path, expected):
 
 def safe_rel(name):
     path = PurePosixPath(name)
-    if (path.is_absolute() or ".." in path.parts or ":" in name or "\\" in name
+    if (path.is_absolute() or ".." in path.parts or ":" in name or "\\" in name or str(path) != name
+            or not re.fullmatch(r"[a-zA-Z0-9_.+-]+", path.name)
             or len(path.parts) != 2 or path.parts[0] not in ("chrome", "yerel", "runtime")):
         raise ValueError("Beklenmeyen paket yolu.")
     return Path(*path.parts)
@@ -60,10 +63,11 @@ def fetch_tools(stage, old):
     folder = stage / "tools"
     folder.mkdir()
     if all((old / "tools" / Path(name).name).is_file()
+           and not (old / "tools" / Path(name).name).is_symlink()
            and digest(old / "tools" / Path(name).name) == sha for name,sha in TOOLS.items()):
         for name, sha in TOOLS.items():
             dest = folder / Path(name).name
-            shutil.copyfile(old / "tools" / dest.name, dest)
+            shutil.copy2(old / "tools" / dest.name, dest)
             verified(dest, sha)
         return
     print("Video araçları indiriliyor. İlk kurulumda yaklaşık 109 MB gerekir.", flush=True)
@@ -83,11 +87,17 @@ def fetch_tools(stage, old):
             with z.open(ARCHIVE + "/" + member) as src, dest.open("xb") as out:
                 shutil.copyfileobj(src, out, length=1024*1024)
             verified(dest, sha)
+            if os.name == "nt" and dest.suffix.lower() == ".exe":
+                # Preserve the same Internet zone as downloads made by the desktop application.
+                try:
+                    Path(str(dest) + ":Zone.Identifier").write_bytes(b"[ZoneTransfer]\r\nZoneId=3\r\n")
+                except OSError:
+                    print(f"{dest.name} için Windows internet işareti kaydedilemedi.", flush=True)
     archive.unlink()
 
 
-def check_tools(stage):
-    py = stage / "runtime" / "python.exe"
+def check_tools(stage, runtime=None):
+    py = (runtime or stage / "runtime") / "python.exe"
     tools = stage / "tools"
     commands = [[py, "-I", "-B", "-m", "yt_dlp", "--ignore-config", "--version"],
                 [tools / "ffmpeg.exe", "-version"], [tools / "ffprobe.exe", "-version"]]
@@ -98,88 +108,183 @@ def check_tools(stage):
         print("  " + test.stdout.decode("utf-8", "replace").splitlines()[0][:65], flush=True)
 
 
-def install(reg, dst, existing_chrome=None):
-    marker = dst / ".idmlite-video"
-    if dst.is_symlink() or (hasattr(dst,"is_junction") and dst.is_junction()):
-        raise ValueError("Kurulum yolu bir bağlantı. İşlem iptal edildi.")
+MARKER = ".idmlite-video"
+SETUP_ERRORS = (OSError, ValueError, http.client.HTTPException, zipfile.BadZipFile, KeyError, subprocess.SubprocessError)
+
+
+def check_destination(dst):
+    marker = dst / MARKER
+    for child in (dst, marker, *[dst / name for name in
+                                ("chrome", "runtime", "tools", "yerel", "files.json", "setup.json")]):
+        masaustu.check_path(child)
     if dst.exists() and (not marker.is_file() or marker.read_text(encoding="ascii") != kaydet.NAME):
         raise ValueError("Hedef klasörde başka dosyalar var. Mevcut klasör korundu.")
-    kaydet.registered_views(reg, dst / "yerel" / (kaydet.NAME + ".json"))
-    files = json.loads((SRC / "files.json").read_text(encoding="utf-8"))
-    print("1/3   Paket denetleniyor…", flush=True)
-    with tempfile.TemporaryDirectory(prefix="idmLite-hazirlik-", dir=dst.parent) as tmp:
-        root = Path(tmp)
-        stage = root / "yeni"
-        stage.mkdir()
-        for key, sha in files.items():
-            rel = safe_rel(key)
-            target = stage / rel
-            target.parent.mkdir(exist_ok=True)
-            source = (SRC.parent / "extension" / rel) if rel.parts[0]=="chrome" else SRC / rel
-            shutil.copyfile(source, target)
-            verified(target, sha)
-            if existing_chrome is not None and rel.parts[0]=="chrome":
-                # In-place upgrade for an unpacked developer copy. Never authorize
-                # another extension just because its directory has a familiar name.
-                verified(existing_chrome / rel.name, sha)
-        kaydet.host_manifest(stage / "yerel")
-        print("2/3   Video araçları hazırlanıyor…", flush=True)
-        fetch_tools(stage, dst)
-        check_tools(stage)
-        print("3/3   Chrome bağlantısı kuruluyor…", flush=True)
-        (stage / marker.name).write_text(kaydet.NAME, encoding="ascii")
-        # Only replace known files. Keep any user-created or unrelated content.
-        if not dst.exists():
-            stage.rename(dst)
-        else:
-            for folder in ("chrome", "runtime", "tools", "yerel"):
-                sub = dst / folder
-                if sub.is_symlink() or (hasattr(sub,"is_junction") and sub.is_junction()):
-                    raise ValueError("Beklenmeyen kurulum dizini.")
-            for path in stage.glob("*/*"):
-                target = dst / path.relative_to(stage)
-                target.parent.mkdir(exist_ok=True)
-                if not target.is_file() or digest(path) != digest(target):
-                    path.replace(target)
-        chrome = existing_chrome or dst / "chrome"
-        extension_id = kaydet.unpacked_id(chrome)
-        kaydet.configure(reg, dst / "yerel", override=extension_id)
+
+
+def apply_files(stage, dst, files):
+    # Commit only verified package files. Roll back a partial update if a running app locks a file.
+    with tempfile.TemporaryDirectory(dir=stage.parent) as tmp:
+        backup = Path(tmp)
+        replaced = []
         try:
-            app = masaustu.prepare(SRC.parent, dst.parent)
-            if app:
-                kaydet.configure(reg,dst/"yerel",override=extension_id,desktop=True)
-                print("Masaüstü bağlantısı hazır.", flush=True)
-            else:
-                print("Dosya aktarımı için tam Windows paketindeki KUR.cmd dosyasını açın.")
-        except (OSError,ValueError) as exc:
-            print("Masaüstü bağlantısı kurulamadı.", str(exc)[:240])
-            print("Normal indirmeler Chrome’da devam eder. Video özelliği kullanılabilir.")
+            for rel in files:
+                src = stage / rel
+                target = dst / rel
+                masaustu.check_path(target)
+                target.parent.mkdir(exist_ok=True)
+                if target.is_file() and digest(target) == digest(src):
+                    continue
+                if target.exists():
+                    if not target.is_file():
+                        raise ValueError("Bu konumdaki dosya ve klasörler korunuyor.")
+                    saved = backup / rel
+                    saved.parent.mkdir(exist_ok=True)
+                    shutil.copy2(target, saved)
+                src.replace(target)
+                replaced.append(rel)
+        except (OSError, ValueError):
+            for rel in reversed(replaced):
+                if (backup / rel).is_file():
+                    (backup / rel).replace(dst / rel)
+                else:
+                    (dst / rel).unlink(missing_ok=True)
+            raise
+
+
+def stage_files(stage, existing_chrome):
+    files = json.loads((SRC / "files.json").read_text(encoding="utf-8"))
+    if (not isinstance(files, dict) or not {"chrome/manifest.json", "yerel/baslat.cmd", "yerel/video_job.py",
+                                            "runtime/python.exe"}.issubset(files)):
+        raise ValueError("Paket eksik. ZIP’in tamamını yeniden ayıklayın.")
+    if existing_chrome is not None:
+        masaustu.check_path(existing_chrome)
+    paths = []
+    for key, sha in files.items():
+        rel = safe_rel(key)
+        target = stage / rel
+        target.parent.mkdir(exist_ok=True)
+        source = (SRC.parent / "extension" / rel) if rel.parts[0] == "chrome" else SRC / rel
+        masaustu.check_path(source.parent)
+        masaustu.check_path(source)
+        shutil.copy2(source, target)
+        verified(target, sha)
+        if existing_chrome is not None and rel.parts[0] == "chrome":
+            # A developer copy must already match this exact package before it can be authorized.
+            verified(existing_chrome / rel.name, sha)
+        paths.append(rel)
+    kaydet.host_manifest(stage / "yerel")
+    if json.loads((stage / "chrome" / "manifest.json").read_text(encoding="utf-8"))["version"] != masaustu.VERSION:
+        raise ValueError("Chrome eklentisi ve kurulum sürümleri farklı. Yeni ZIP’i ayrı klasöre ayıklayın.")
+    (stage / MARKER).write_text(kaydet.NAME, encoding="ascii")
+    (stage / "files.json").write_text(json.dumps(files, sort_keys=True), encoding="utf-8")
+    return [MARKER, *paths, "files.json"]
+
+
+def install(reg, dst, existing_chrome=None):
+    check_destination(dst)
+    helpers = dst / "yerel"
+    chrome = existing_chrome or dst / "chrome"
+    extension_id = kaydet.unpacked_id(chrome)
+    # Validate existing registry keys before changing installed files.
+    for desktop in (False, True):
+        kaydet.configure(reg, helpers, desktop=desktop, remove=True, dry_run=True)
+    print("1/3   idmLite " + masaustu.VERSION + " paketi denetleniyor…", flush=True)
+    with tempfile.TemporaryDirectory(prefix="idmLite-hazirlik-", dir=dst.parent) as tmp:
+        stage = Path(tmp) / "yeni"
+        stage.mkdir()
+        files = stage_files(stage, existing_chrome)
+        dst.mkdir(exist_ok=True)
+        apply_files(stage, dst, files)
+
+        print("2/3   Dosya aktarımı bağlanıyor…", flush=True)
+        ready = {"version": masaustu.VERSION, "chromePath": str(chrome), "filesReady": False, "videoReady": False}
+        try:
+            if not masaustu.prepare(SRC.parent, dst):
+                raise ValueError("Tam Windows ZIP’ini ayıklayıp KUR.cmd’yi açın.")
+            kaydet.configure(reg, helpers, override=extension_id, desktop=True)
+            ready["filesReady"] = True
+            print("Dosya aktarımı hazır.", flush=True)
+        except SETUP_ERRORS as exc:
+            print("Masaüstü bağlantısı kurulamadı.", str(exc).split("?")[0][:240])
+            print("Açık indirmeleri bitirip idmLite’tan çıkın ve KUR.cmd’yi yeniden açın.")
+            print("Bu sırada dosyaları Chrome’dan indirebilirsiniz.")
+
+        print("3/3   Video araçları hazırlanıyor…", flush=True)
+        try:
+            fetch_tools(stage, dst)
+            check_tools(stage, runtime=dst / "runtime")
+            apply_files(stage, dst, [Path("tools") / Path(name).name for name in TOOLS])
+            kaydet.configure(reg, helpers, override=extension_id)
+            ready["videoReady"] = True
+            print("Video araçları hazır.", flush=True)
+        except SETUP_ERRORS as exc:
+            print("Video araçları kurulamadı.", str(exc).split("?")[0][:240])
+            # Do not leave a previously registered video launcher pointing at rejected tools.
+            kaydet.configure(reg, helpers, remove=True)
+            if ready["filesReady"]:
+                print("Dosya aktarımı hazır. İnternet bağlantınızı kontrol edip KUR.cmd’yi yeniden açın.")
+            print("Güvenlik ayarlarınızı kapatmayın.")
+        (stage / "setup.json").write_text(json.dumps(ready), encoding="utf-8")
+        apply_files(stage, dst, ["setup.json"])
+        if not (ready["filesReady"] or ready["videoReady"]):
+            raise ValueError("İki bağlantı da kurulamadı. Manuel indirmek için idmLite.exe’yi açın.")
     return chrome
+
+
+def remove(reg, dst):
+    check_destination(dst)
+    helpers = dst / "yerel"
+    for desktop in (True, False):
+        kaydet.configure(reg, helpers, desktop=desktop, remove=True, dry_run=True)
+    for desktop in (True, False):
+        kaydet.configure(reg, helpers, desktop=desktop, remove=True)
+    if not dst.exists():
+        return
+    masaustu.remove(dst)
+    # Never recurse into a profile or a user-selected developer folder. Preserve modified files.
+    index = dst / "files.json"
+    if index.is_file():
+        files = json.loads(index.read_text(encoding="utf-8"))
+        items = [(safe_rel(key), sha) for key, sha in files.items()]
+        items.extend((Path("tools") / Path(name).name, sha) for name, sha in TOOLS.items())
+        for rel, sha in items:
+            target = dst / rel
+            masaustu.check_path(target)
+            if target.is_file() and digest(target) == sha:
+                target.unlink()
+        index.unlink()
+        (dst / "setup.json").unlink(missing_ok=True)
+    for name in ("chrome", "runtime", "tools", "yerel"):
+        path = dst / name
+        if path.is_dir() and not any(path.iterdir()):
+            path.rmdir()
+    if set(dst.iterdir()) == {dst / MARKER}:
+        (dst / MARKER).unlink()
+        dst.rmdir()
 
 
 def main():
     import winreg
     dst = Path(os.environ["LOCALAPPDATA"]) / PRODUCT
-    parser=argparse.ArgumentParser()
-    parser.add_argument("--remove",action="store_true")
-    parser.add_argument("--no-open",action="store_true")
-    parser.add_argument("--existing-chrome",type=Path)
-    args=parser.parse_args()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--remove", action="store_true")
+    parser.add_argument("--no-open", action="store_true")
+    parser.add_argument("--existing-chrome", type=Path)
+    args = parser.parse_args()
     if args.remove:
-        kaydet.configure(winreg, dst / "yerel", remove=True, desktop=True)
-        kaydet.configure(winreg, dst / "yerel", remove=True)
-        print("Chrome bağlantısı kaldırıldı. Eklentiyi Chrome’dan kaldırın.")
-        print("Videolarınız korunur. Aşağıdaki yardımcı klasörünü silebilirsiniz.")
-        print(dst)
+        remove(winreg, dst)
+        print("Chrome bağlantısı kaldırıldı. Eklentiyi chrome://extensions sayfasından kaldırın.")
+        print("İndirmeleriniz korundu.")
+        if dst.exists():
+            print("Değiştirilmiş veya eski dosyalar korundu:", dst)
         return
     chrome = install(winreg, dst, args.existing_chrome.resolve(strict=True) if args.existing_chrome else None)
-    print("\nHazır! Chrome’da bir kez yapmanız gerekenler\n")
+    print("\nChrome’da son adım\n")
     print("1. Adres çubuğuna chrome://extensions yazın.")
-    print("2. Geliştirici modu ve Paketlenmemiş öğe yükle seçeneklerini kullanın.")
-    print("3. Aşağıdaki chrome klasörünü seçin. Önceden yüklediyseniz Yenile’ye basın.")
+    print("2. Geliştirici modu’nu açın. Paketlenmemiş öğe yükle’yi seçin.")
+    print("3. Aşağıdaki chrome klasörünü seçin. Zaten yüklüyse Yenile’ye basın.")
     print(str(chrome), flush=True)
-    print("\nDosya yakalama ve YouTube indirme aynı simgeden çalışır.")
-    print("Paketin idmLite.exe dosyasını ve yanındaki dosyaları taşımayın.")
+    print("\nKlasörü taşır veya yeni sürüme geçerseniz yeni konumdan KUR.cmd’yi tekrar açın.")
     if not args.no_open:
         os.startfile(str(chrome.parent))
 
@@ -187,7 +292,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, zipfile.BadZipFile, KeyError, subprocess.SubprocessError) as err:
+    except SETUP_ERRORS as err:
         print("Kurulum tamamlanamadı.", str(err).split("?")[0][:240])
-        print("İnternet bağlantınızı kontrol edin. Güvenlik ayarlarını kapatmayın.")
+        print("ZIP’i ayrı bir klasöre ayıklayıp tekrar deneyin. Güvenlik ayarlarını kapatmayın.")
         sys.exit(1)

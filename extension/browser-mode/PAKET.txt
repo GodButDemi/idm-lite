@@ -1,10 +1,7 @@
-idmLite • Windows 10/11 • 64 bit
+idmLite 0.13.0 • Windows 10/11, 64 bit
 
-ZIP’e sağ tıkla ve Tümünü ayıkla’yı seç.
-Masaüstü uygulaması 0.11.0 ve birleşik Chrome eklentisi 0.12.13.
-
-Sadece masaüstü için idmLite.exe’yi aç. URL ekle’ye bas, adresi
-yapıştır ve onayla. İndirmeler varsayılan olarak Downloads klasörüne
-gider. Uygulamadan ayrıca bir Chrome eklentisi yükleme.
-
-Chrome’dan dosya ve video indirmek için aşağıdaki adımları uygula.
+1. ZIP’e sağ tıkla, Tümünü ayıkla’yı seç. İçindeki dosyaları bir arada tut.
+2. Sadece dosya indirmek istiyorsan idmLite.exe’yi aç. URL ekle’ye bas,
+   bağlantıyı yapıştır ve onayla. İndirmelerini Downloads klasöründe bul.
+3. Chrome’dan otomatik dosya yakalamak veya video indirmek için aşağıdaki
+   adımları uygula. Tek eklenti ikisini de yapar.

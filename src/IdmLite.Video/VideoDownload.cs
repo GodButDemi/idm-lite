@@ -70,6 +70,7 @@ public sealed partial class VideoTools
         var start = new ProcessStartInfo(file)
         {
             WorkingDirectory = work, UseShellExecute = false, CreateNoWindow = true,
+            StandardInputEncoding = new UTF8Encoding(false),
             StandardOutputEncoding = Encoding.UTF8, RedirectStandardOutput = true,
             RedirectStandardInput = true, RedirectStandardError = true
         };
@@ -77,7 +78,8 @@ public sealed partial class VideoTools
         return start;
     }
 
-    internal static async Task<int> ExecuteAsync(ProcessStartInfo start, Action<string> read, CancellationToken token)
+    internal static async Task<int> ExecuteAsync(ProcessStartInfo start, Action<string> read, CancellationToken token,
+        string? input = null)
     {
         token.ThrowIfCancellationRequested();
         using var process = new Process { StartInfo = start };
@@ -87,11 +89,12 @@ public sealed partial class VideoTools
             throw new IOException("Video aracı başlatılamadı. Windows erişimi engellemiş olabilir. " +
                 $"({Path.GetFileName(start.FileName)}, {e.NativeErrorCode})", e);
         }
-        process.StandardInput.Close();
         // Do not persist third-party diagnostics that may contain signed media URLs.
         var errors = process.StandardError.BaseStream.CopyToAsync(Stream.Null);
         try
         {
+            if (input != null) await process.StandardInput.WriteLineAsync(input.AsMemory(), token);
+            process.StandardInput.Close();
             while (await process.StandardOutput.ReadLineAsync(token) is { } line) read(line);
             await process.WaitForExitAsync(token);
             return process.ExitCode;

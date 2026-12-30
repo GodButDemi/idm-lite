@@ -48,13 +48,18 @@ test("blocked, hidden, non-file, stream and credential-bearing sources do not ap
   {src:src+"?key=secret"},{src:"https://other.example/movie.mp4"},{src:"https://user@demo.example/file.mov"},
   {src:"https://demo.example/about"}])assert.equal(scan({src,...props}).length,0);
 });
-test("no playback hooks and only scoped optional media permissions",()=>{
+test("no playback hooks or new mandatory host or cookie permissions",()=>{
  const manifest=JSON.parse(read("manifest.json"));
  assert.deepEqual(manifest.permissions,["activeTab","scripting","downloads","nativeMessaging","storage"]);
  assert.equal(manifest.action.default_popup,undefined);
  assert.equal(manifest.background.service_worker,"worker.mjs");
  assert.deepEqual(manifest.host_permissions,["https://www.youtube.com/*"]);
- assert.deepEqual(manifest.optional_host_permissions,["https://*.googlevideo.com/*"]);
+ assert.deepEqual(manifest.optional_permissions,["cookies"]);
+ assert.deepEqual(manifest.optional_host_permissions,["https://*/*"]);
+ assert.ok(!read("desktop-panel.mjs").includes("https://*/*"));
+ assert.ok(!read("desktop.mjs").includes("https://*/*"));
+ const feedback = 'href="https://godbutdemi.github.io/idm-lite/feedback/" target="_blank" rel="noreferrer noopener"';
+ for(const file of ["popup.html","result.html"]) assert.ok(read(file).includes(feedback));
  assert.doesNotMatch(read("popup.html")+read("popup.js")+read("sources.mjs"),/images-api|nasa\.gov|\.category\b|müzik/i);
  for(const file of ["stream.mjs","watch.js","badge.js","worker.mjs","media.js","popup.js","sources.mjs","save.mjs","disk.mjs"])
   assert.doesNotMatch(read(file),/\.play\(|MediaSource|appendBuffer|__idmPlayerSession|player\.js|new Audio\(|getDisplayMedia|captureStream/);

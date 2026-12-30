@@ -79,6 +79,7 @@ public sealed class NativeBridge(string directory, string pipeName = BrowserProt
         string? id = message.RequestId;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        bool submitted = false;
         try
         {
             string path = ReadAppPath();
@@ -100,18 +101,24 @@ public sealed class NativeBridge(string directory, string pipeName = BrowserProt
             }
             finally { _connect.Release(); }
 
-            if (!string.IsNullOrEmpty(message.CookieHeader) &&
+            if ((message.Type == "queueVideo" || !string.IsNullOrEmpty(message.CookieHeader)) &&
                 pipeName.Equals(BrowserProtocol.PipeName, StringComparison.OrdinalIgnoreCase) &&
                 !PipeClientIdentity.IsRegisteredServer(pipe, path))
                 return new BrowserReply(false, false, id);
 
+            submitted = true;
             return await PipeClient.ExchangeAsync(pipe, payload, message, timeout.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
                                    or JsonException or InvalidOperationException or ArgumentException
                                    or Win32Exception or NotSupportedException) { }
-        return new BrowserReply(false, false, id);
+        // A denied process launch cannot have created a queue entry. Never
+        // suggest a second transfer once even part of the request may have arrived.
+        return new BrowserReply(false, false, id)
+        {
+            Error = !submitted && message.Type == "queueVideo" ? "unsupported" : null
+        };
     }
 
     private string ReadAppPath()

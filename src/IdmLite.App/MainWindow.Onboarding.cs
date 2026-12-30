@@ -119,7 +119,7 @@ public partial class MainWindow
         var now = DateTimeOffset.UtcNow;
         if (force || now >= _nextRegistrationCheck)
         {
-            try { _registered = BrowserRegistration.IsRegistered(); }
+            try { _registered = PortableSetup.Enabled ? PortableSetup.Registered() : BrowserRegistration.IsRegistered(); }
             catch (TypeInitializationException) { _registered = false; }
             _nextRegistrationCheck = now.AddSeconds(2);
         }
@@ -162,6 +162,12 @@ public partial class MainWindow
     // A missing host, denied registry read or locked file must not delay Add URL.
     private async void RefreshInstalledExtensions()
     {
+        if (PortableSetup.Enabled)
+        {
+            _registrationTask = CheckPortableSetupAsync();
+            await _registrationTask;
+            return;
+        }
         _changingRegistration = true;
         InstallExtension.IsEnabled = UninstallExtension.IsEnabled = false;
         var refresh = Task.Run(BrowserRegistration.RefreshOwned);
@@ -180,6 +186,12 @@ public partial class MainWindow
             InstallExtension.IsEnabled = UninstallExtension.IsEnabled = true;
             if (_setup != null) _setup.InstallButton.IsEnabled = true;
         }
+    }
+
+    private async Task CheckPortableSetupAsync()
+    {
+        var notice = await Task.Run(() => PortableSetup.Check(repair: true));
+        if (notice != null && !_stopping) ShowExtensionNotice(notice);
     }
 
     private void ShowExtensionNotice(string key)
@@ -205,11 +217,12 @@ public partial class MainWindow
         try
         {
             Action operation = install ? BrowserRegistration.Install : BrowserRegistration.Uninstall;
-            _registrationTask = Task.Run(operation);
+            _registrationTask = PortableSetup.Enabled ? PortableSetup.RunAsync(install) : Task.Run(operation);
             await _registrationTask;
             if (_stopping) return;
             if (OptionalBrowser.Available) BrowserNotice.Visibility = Visibility.Collapsed;
-            _openFolderPending = install;
+            if (install && PortableSetup.Enabled && PortableSetup.Check(false) is { } notice) ShowExtensionNotice(notice);
+            _openFolderPending = install && !PortableSetup.Enabled;
             if (install) UpdateOnboarding(_manager.GetAll().Any(Active));
             else if (OptionalBrowser.Available) ResetOnboarding();
         }

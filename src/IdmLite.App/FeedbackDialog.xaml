@@ -11,8 +11,6 @@
             <StackPanel Name="Fallback" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,0,12">
                 <Button Style="{StaticResource Secondary}" Content="{DynamicResource TxtCopyMessage}"
                         Click="OnCopy" Margin="0,0,8,0" />
-                <Button Name="MailButton" Style="{StaticResource Secondary}" Content="{DynamicResource TxtMail}"
-                        Click="OnMail" />
             </StackPanel>
             <DockPanel LastChildFill="False">
                 <Button Name="SendButton" Style="{StaticResource Primary}" DockPanel.Dock="Right"

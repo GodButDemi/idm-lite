@@ -29,7 +29,7 @@ public sealed class FeedbackTests
     }
 
     [Fact]
-    public async Task NetworkErrorPreservesTheSubmittedMessageForClipboardAndMailto()
+    public async Task NetworkErrorPreservesTheSubmittedMessageForClipboardWithoutRecipient()
     {
         var message = new FeedbackMessage("Öneri", "A&B? #ö + dosya", "user@example.org",
             "0.9.0", "Windows 11", "17:28:01 Started");
@@ -44,12 +44,12 @@ public sealed class FeedbackTests
         Assert.Contains("0.9.0", clipboard);
         Assert.Contains("Windows 11", clipboard);
         Assert.Contains("17:28:01 Started", clipboard);
-        Assert.StartsWith($"mailto:{FeedbackConfig.Recipient}?subject=", message.Mailto);
-        Assert.Equal(clipboard, Uri.UnescapeDataString(message.Mailto.Split("&body=")[1]));
+        Assert.DoesNotContain("mailto:", clipboard);
+        Assert.Contains("[idmLite]", clipboard);
 
         message.CopyTo(text => clipboard = text, english: true);
         Assert.Equal(message.FormatSummary(true), clipboard);
-        Assert.Equal(clipboard, Uri.UnescapeDataString(message.GetMailto(true).Split("&body=")[1]));
+        Assert.Matches("^/ajax/[a-f0-9]{32}$", FeedbackConfig.Endpoint.AbsolutePath);
     }
 
     // Keep theory data primitive so discovery can enumerate every case before the

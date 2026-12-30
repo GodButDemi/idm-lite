@@ -15,6 +15,13 @@
  </div>
  <p id="desktopNotice" hidden></p>
  <p id="desktopError" hidden role="alert"></p>
+ <details id="session">
+  <summary>Oturum gerektiren dosyalar</summary>
+  <p>Varsayılan olarak kapalı. Açarsanız bu sitenin oturum çerezleri, yalnızca aynı siteden indirdiğiniz dosyalar için bu bilgisayardaki idmLite’a iletilir. Yalnızca güvendiğiniz sitelerde açın.</p>
+  <label id="allowSession" hidden><span id="sessionSite"></span><input id="includeSession" type="checkbox" role="switch"></label>
+  <small id="noSession">İzin vermek için sitenin HTTPS sayfasını açın.</small>
+  <ul id="allowedSites"></ul>
+ </details>
  <details id="formats">
   <summary>Dosya türleri ve hariç tutulan siteler</summary>
   <label for="extensions">Uzantıları virgülle ayırın</label>
@@ -61,5 +68,8 @@
  <button id="pause" hidden>Duraklat</button><button id="stop" hidden>İptal et</button></div>
 </section>
 </main>
-<footer><span></span></footer>
+<footer><span></span><a href="https://godbutdemi.github.io/idm-lite/feedback/" target="_blank" rel="noreferrer noopener">Geri bildirim ver</a>
+<button type="button" class="plain" id="checkUpdate">Güncelleme ara</button>
+<a id="updateLink" href="https://godbutdemi.github.io/idm-lite/" rel="noopener noreferrer" target="_blank" hidden></a>
+<small role="status" id="updateResult" hidden></small></footer>
 </body></html>

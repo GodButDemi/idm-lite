@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { defaultExtensions, installDesktop, parseExtensions } from "../chrome/desktop.mjs";
+import { defaultExtensions, installDesktop, parseExtensions,sitePermission,exchange,createListReader } from "../chrome/desktop.mjs";
 
 function event() {
   return { addListener(fn) { this.emit = fn; } };
@@ -16,7 +16,7 @@ const fixture = {
 };
 const uuid = "0033ece1-3886-4d36-bbc3-c011efc324eb";
 
-function mock(t, prefs = {}) {
+function mock(t, prefs = {}, extras = {}) {
   t.mock.timers.enable({apis:["setTimeout"]});
   const ports = [], events = [], requests = [];
   const runtime = {
@@ -40,7 +40,7 @@ function mock(t, prefs = {}) {
     onDeterminingFilename:event(), cancel:async id=>events.push("cancel"+id)
   };
   const storage = {local:{get:async defaults=>({...defaults,...prefs})}};
-  installDesktop({runtime, downloads, storage});
+  installDesktop({runtime, downloads, storage,...extras});
   function capture(values = {}) {
     const item = {...fixture, ...values};
     assert.equal(downloads.onDeterminingFilename.emit(item,()=>events.push("suggest"+item.id)),true);
@@ -54,10 +54,12 @@ function mock(t, prefs = {}) {
   return { runtime, downloads, storage, ports, events, requests, capture, send };
 }
 
-test("desktop extension defaults and parser stay aligned with desktop formats",()=>{
+test("desktop extension keeps the shared parser and omits Windows installers and images by default",()=>{
   const code = readFileSync(new URL("../../chrome/formats.js",import.meta.url),"utf8");
   const desktop = runInNewContext(code+"\nformats");
-  assert.deepEqual(defaultExtensions,[...desktop.defaults]);
+  const excluded=["exe","iso","msi","msix"];
+  assert.deepEqual(defaultExtensions,[...desktop.defaults].filter(ext=>!excluded.includes(ext)));
+  assert.deepEqual(parseExtensions(excluded.join(", ")),excluded);
   for (const text of [" *.ZIP; zip , .MOV\n tar.gz ","raw,abc_2","","!file","..zip", "a.b.c.d"]) {
     const parsed = desktop.parse(text);
     assert.deepEqual(parseExtensions(text),parsed && [...parsed]);
@@ -120,10 +122,10 @@ test("custom extensions support filename-less requests at localhost",async t=>{
   assert.deepEqual(x.events,["suggest9","cancel10","suggest10"]);
 });
 
-test("same URL shares one handoff, including changed redirects, then expires after two seconds",async t=>{
+test("identical requests share one handoff and expire after two seconds",async t=>{
   const x=mock(t);
   x.capture();
-  x.capture({id:10,finalUrl:"https://cdn.example/other.zip"});
+  x.capture({id:10});
   await tick();
   assert.equal(x.requests.length,1);
   x.ports[0].reply();
@@ -140,6 +142,150 @@ test("same URL shares one handoff, including changed redirects, then expires aft
   x.ports[1].reply({ok:false});
   await tick();
   assert.equal(x.events.at(-1),"suggest12");
+});
+
+test("shared endpoints, filenames and redirects do not swallow different files or signed query strings",async t=>{
+  const x=mock(t);
+  x.capture();
+  x.capture({id:10,finalUrl:fixture.finalUrl+"?n=1"});
+  x.capture({id:11,finalUrl:fixture.finalUrl+"?n=2"});
+  x.capture({id:12,url:"https://origin.example/other"});
+  x.capture({id:13,filename:"different.zip"});
+  await tick();
+  assert.equal(x.requests.length,5);
+  for (let i=0;i<5;i++) x.ports[i].reply({requestId:x.requests[i].requestId, ok:i!==3});
+  await tick();
+  assert.deepEqual(x.events.filter(v=>v.startsWith("cancel")),["cancel9","cancel10","cancel11","cancel13"]);
+  assert.ok(x.events.includes("suggest12"));
+});
+
+const origin="https://cdn.example";
+const same={url:origin+"/get"};
+
+test("opted-in HTTPS files hand off whole cookies once to the desktop, including HttpOnly",async t=>{
+  const calls=[];
+  const x=mock(t,{sessionOrigins:[origin]},{
+    permissions:{contains:async request=>{calls.push(request);return true;}},
+    cookies:{getAll:async arg=>{calls.push(arg);return [{name:"oturum",value:"ABC123",httpOnly:true},
+      {name:"a",value:"1"},{name:"b",value:"2"}];}}
+  });
+  x.capture(same);x.capture({...same,id:10});
+  await tick();
+  assert.deepEqual(calls,[{permissions:["cookies"],origins:[origin+"/*"]},{url:fixture.finalUrl}]);
+  assert.equal(x.requests.length,1);
+  assert.equal(x.requests[0].cookieHeader,"oturum=ABC123; a=1; b=2");
+  assert.equal(x.requests[0].cookieTruncated,undefined);
+  x.ports[0].reply();
+  await tick();
+  assert.equal(x.events.filter(v=>v.startsWith("cancel")).length,2);
+});
+
+test("no cookie reads by default, on redirects across sites, subdomains, HTTP, incognito or revoked permission",async t=>{
+  const prefs={sessionOrigins:[]},reads=[];
+  let enabled=true;
+  const x=mock(t,prefs,{permissions:{contains:async()=>enabled},cookies:{getAll:async arg=>reads.push(arg)}});
+  x.capture(same);
+  await tick();
+  prefs.sessionOrigins=[origin,"http://cdn.example"];
+  x.capture();
+  x.capture({...same,incognito:true});
+  for (const url of ["https://sub.cdn.example/test.zip","http://cdn.example/test.zip"])
+    x.capture({url,finalUrl:url});
+  await tick();
+  enabled=false;
+  x.capture({...same,filename:"private.zip"});
+  await tick();
+  assert.equal(x.requests.length,5);
+  assert.ok(x.requests.every(r=>r.cookieHeader===""));
+  assert.deepEqual(reads,[]);
+  assert.equal(sitePermission("https://cdn.example:8443"),null);
+  assert.equal(sitePermission("http://cdn.example"),null);
+  assert.equal(sitePermission("https://cdn.example/a"),null);
+  assert.equal(sitePermission("https://*.example"),null);
+});
+
+test("read-only list polling shares one process, retires it after idle and ignores stale replies",async t=>{
+  const x=mock(t);
+  const read=createListReader({runtime:x.runtime});
+  const a=read();
+  assert.equal(read(),a);
+  assert.equal(x.requests.length,1);
+  const oldId=x.requests[0].requestId;
+  x.ports[0].reply({downloads:[1]});
+  assert.deepEqual((await a).downloads,[1]);
+  t.mock.timers.tick(1400);
+  const b=read();
+  assert.equal(x.ports.length,1);
+  assert.notEqual(x.requests.at(-1).requestId,oldId);
+  x.ports[0].reply({requestId:oldId,downloads:[1]});
+  x.ports[0].reply({downloads:[2]});
+  assert.deepEqual((await b).downloads,[2]);
+  t.mock.timers.tick(9000);
+  assert.equal(x.ports[0].closed,true);
+  const c=read();
+  assert.equal(x.ports.length,2);
+  t.mock.timers.tick(8000);
+  assert.equal(await c,null);
+  assert.ok(x.requests.every(m=>m.type==="list"));
+});
+
+test("empty cookies and API errors still hand off the download with an empty header",async t=>{
+  const x=mock(t,{sessionOrigins:[origin]}, {permissions:{contains:async()=>true},
+    cookies:{getAll:async({url})=>{if(url===fixture.finalUrl) throw Error("no permission");return [];}}});
+  x.capture(same);
+  x.capture({...same,finalUrl:fixture.finalUrl+"?empty=1"});
+  await tick();
+  assert.deepEqual(x.requests.map(r=>r.cookieHeader),["",""]);
+});
+
+test("UTF-8 JSON budget removes shorter-lived cookies first without splitting values",async t=>{
+  const sample="ş".repeat(3000);
+  const x=mock(t,{sessionOrigins:[origin]}, {permissions:{contains:async()=>true},
+    cookies:{getAll:async()=>[{name:"short",value:"z".repeat(2000),expirationDate:1},
+      {name:"long",value:sample,expirationDate:99},{name:"session",value:"a"}]}});
+  x.capture(same);
+  await tick();
+  const [request]=x.requests;
+  assert.equal(request.cookieTruncated,true);
+  assert.equal(request.cookieHeader,"long="+sample+"; session=a");
+  assert.ok(Buffer.byteLength(JSON.stringify(request))<=8192);
+  assert.ok(request.cookieHeader.length<=8000);
+});
+
+test("v2 queue disambiguates explicit unsupported, absent host, rejection, lost reply and malformed ACK",async t=>{
+  const x=mock(t);
+  const request={type:"queueVideo",url:"https://x.com/demo/status/12345"};
+  const call=()=>exchange({runtime:x.runtime},request);
+  function submit() {
+    const waiting=call();
+    const ping=x.requests.at(-1);
+    assert.deepEqual(ping,{type:"ping",protocolVersion:2,requestId:ping.requestId});
+    x.ports.at(-1).reply({appRunning:false});
+    assert.notEqual(x.requests.at(-1).requestId,ping.requestId);
+    assert.equal(x.requests.at(-1).type,"queueVideo");
+    return waiting;
+  }
+  for(const [data,expected] of [[{id:uuid},{id:uuid}], [{},null],
+    [{ok:false,error:"unsupported"},{unavailable:true}],[{ok:false},{rejected:true}],
+    [{id:"bad-id"},null],[{protocolVersion:1},null]]) {
+    const result=submit();
+    x.ports.at(-1).reply(data);
+    assert.deepEqual(await result,expected);
+  }
+  const lost=submit();
+  t.mock.timers.tick(16000);
+  assert.equal(await lost,null);
+  const disconnected=submit();
+  x.ports.at(-1).disconnect();
+  assert.equal(await disconnected,null);
+  const missing=call();
+  x.runtime.lastError={message:"Specified native messaging host not found."};
+  x.ports.at(-1).disconnect();
+  assert.deepEqual(await missing,{unavailable:true});
+  const unresponsive=call();
+  t.mock.timers.tick(8000);
+  assert.deepEqual(await unresponsive,{unavailable:true});
+  assert.equal(x.requests.at(-1).type,"ping");
 });
 
 test("timeout, host failure and invalid ACKs return ownership to Chrome, retry immediately",async t=>{

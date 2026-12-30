@@ -1,11 +1,12 @@
-import { defaultExtensions, parseExtensions } from "./desktop.mjs";
+import { defaultExtensions, parseExtensions, sitePermission } from "./desktop.mjs";
+import { checkVersion } from "./version.mjs";
 
 const el = id => document.getElementById(id);
 const states = {
   queued:"Sırada", probing:"Kontrol ediliyor", scheduled:"Zamanlandı", downloading:"İndiriliyor",
   merging:"Birleştiriliyor", paused:"Duraklatıldı", completed:"Tamamlandı", failed:"Başarısız", cancelled:"İptal edildi"
 };
-let site, settings, poll, revision = 0, busy = false;
+let site, origin, settings, poll, revision = 0, busy = false;
 
 function message(id, text) {
   el(id).textContent = text;
@@ -22,6 +23,19 @@ function paintSettings() {
   el("hostname").title = el("hostname").textContent;
   el("site").disabled = !enabled || !site || !!parent;
   el("site").checked = enabled && !!site && !parent && !excluded.includes(site);
+  el("allowSession").hidden = !origin;
+  el("noSession").hidden = !!origin;
+  el("sessionSite").textContent = origin || "";
+  el("includeSession").checked = settings.sessionOrigins.includes(origin);
+  el("includeSession").disabled = !el("site").checked && !el("includeSession").checked;
+  el("allowedSites").replaceChildren(...settings.sessionOrigins.map(value => {
+    const row = document.createElement("li");
+    const remove = document.createElement("button");
+    remove.textContent = "İzni kaldır";
+    remove.onclick = () => changeSession(value, false);
+    row.append(value,remove);
+    return row;
+  }));
   el("exclusions").hidden = !excluded.length;
   el("excluded").replaceChildren(...excluded.map(host => {
     const row = document.createElement("li");
@@ -34,6 +48,28 @@ function paintSettings() {
   }));
   el("formats").querySelector("summary").textContent =
     "Dosya türleri (" + extensions.length + ") · Hariç tutulan siteler (" + excluded.length + ")";
+}
+
+async function changeSession(value, enabled) {
+  const permission = sitePermission(value);
+  if (!permission) return;
+  try {
+    if (enabled) {
+      if (value !== origin || !await chrome.permissions.request(permission)) {
+        message("desktopError","İzin verilmedi. Çerezler paylaşılmayacak.");
+        return;
+      }
+      await save({sessionOrigins:[...new Set([...settings.sessionOrigins,value])]});
+    } else {
+      const others = settings.sessionOrigins.filter(s=>s!==value);
+      await save({sessionOrigins:others});
+      // YouTube access also supports ordinary video detection.
+      if (value !== "https://www.youtube.com") await chrome.permissions.remove({origins:permission.origins});
+      if (!others.length) await chrome.permissions.remove({permissions:["cookies"]});
+    }
+  } catch {
+    message("desktopError","İzinler güncellenemedi. Chrome’un eklenti ayarlarını kontrol edin.");
+  } finally { paintSettings(); }
 }
 
 async function save(patch) {
@@ -132,11 +168,18 @@ async function init() {
   const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
   if (tab?.incognito || chrome.extension?.inIncognitoContext || !chrome.storage?.local) {
     el("desktop").hidden = true;
+    el("checkUpdate").hidden = true;
     el("desktopStatus").textContent = tab?.incognito ? "Gizli sekme" : "Eklentiyi yenileyin";
     return;
   }
   site = /^https?:\/\//.test(tab?.url) ? new URL(tab.url).hostname : "";
-  settings = await chrome.storage.local.get({enabled:true, excluded:[], extensions:defaultExtensions});
+  const current = site ? new URL(tab.url).origin : "";
+  origin = sitePermission(current) ? current : "";
+  settings = await chrome.storage.local.get({enabled:true, excluded:[], extensions:defaultExtensions, sessionOrigins:[]});
+  el("includeSession").onchange = e => {
+    if (e.isTrusted) void changeSession(origin,e.target.checked);
+    else paintSettings();
+  };
   paintSettings();
   el("extensions").value = settings.extensions.join(", ");
   el("enabled").onchange = async e => { await save({enabled:e.target.checked}); void refresh(); };
@@ -151,6 +194,24 @@ async function init() {
   el("resetFormats").onclick = () => save({extensions:defaultExtensions});
   el("recent").ontoggle = () => { if (el("recent").open) void refresh(); else clearTimeout(poll); };
   void refresh();
+  const check = el("checkUpdate");
+  async function update(manual) {
+    check.disabled = true;
+    try {
+      const newer = await checkVersion(chrome,manual);
+      if (newer) {
+        const link = el("updateLink");
+        link.textContent = newer + " sürümüne git";
+        link.hidden = false;
+        check.hidden = true;
+      }
+      message("updateResult",manual && !newer ? "Eklenti güncel." : "");
+    } catch {
+      if (manual) message("updateResult","Sürüm bilgisine ulaşılamadı. Daha sonra tekrar deneyin.");
+    } finally { check.disabled = false; }
+  }
+  check.onclick = () => update(true);
+  void update(false);
 }
 
 void init().catch(() => {

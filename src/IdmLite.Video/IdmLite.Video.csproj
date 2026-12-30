@@ -6,6 +6,7 @@
     <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\IdmLite.Browser\QueueVideoUrl.cs" Link="QueueVideoUrl.cs" />
     <ProjectReference Include="..\IdmLite.Core\IdmLite.Core.csproj" />
     <InternalsVisibleTo Include="IdmLite.Tests" />
     <InternalsVisibleTo Include="VideoSmoke" />
