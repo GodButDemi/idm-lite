@@ -1,4 +1,4 @@
-UYUMLULUK PAKETİ • Chrome ve yardımcı 0.14.0 • Windows uygulaması 0.13.1
+UYUMLULUK PAKETİ • Chrome ve yardımcı 0.14.1 • Windows uygulaması 0.13.1
 
 Bu pakette Hakkında ekranı 0.13.1 gösterir. Masaüstü eski sürümdür.
 Chrome eklentisi, video yardımcısı ve 00-BASLA günceldir.

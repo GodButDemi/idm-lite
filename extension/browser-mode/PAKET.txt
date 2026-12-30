@@ -1,4 +1,4 @@
-idmLite 0.14.0 • Windows 10/11, 64 bit • İmzasız deneme sürümü
+idmLite 0.14.1 • Windows 10/11, 64 bit • İmzasız deneme sürümü
 
 1. ZIP’e sağ tıkla. Tümünü ayıkla ile boş bir klasöre çıkar.
 2. 00-BASLA.cmd dosyasına çift tıkla. Uzantılar gizliyse adı 00-BASLA.

@@ -32,21 +32,25 @@ test("session handoff only works from popup to save, once, for the same quality 
  assert.equal(use(late),false);
 });
 function scan(overrides) {
- const v={currentTime:0, paused:true,src:"",currentSrc:"",closest:()=>null,querySelectorAll:()=>[],
+ const v={localName:"video",currentTime:0, paused:true,src:"",currentSrc:"",closest:()=>null,getAttribute:()=>null,querySelectorAll:()=>[],
    getBoundingClientRect:()=>({left:10,top:10,right:650,bottom:350}),...overrides};
- const document={title:"Test",querySelectorAll:s=>{assert.equal(s,"video");return [v];}};
+ const document={title:"Test",querySelectorAll:s=>s==="video, audio"?[v]:[]};
  return runInNewContext(read("media.js"),{document,location:htmlPage,URL,innerHeight:550,innerWidth:1024}).files;
 }
-test("unplayed HTML5 video ranks real source files without following page links",()=>{
- const files=scan({querySelectorAll:()=>[360,1080,720,360].map(h=>({src:htmlPage.origin+"/"+h+".mp4",getAttribute:()=>h+"p"}))});
- assert.equal(files.length,3);
+test("unplayed HTML5 video offers only its best real source without following page links",()=>{
+ const files=scan({querySelectorAll:()=>[360,1080,720,360].map(h=>({src:htmlPage.origin+"/"+h+".mp4",getAttribute:k=>k==="label"?h+"p":null}))});
+ assert.equal(files.length,1);
  assert.equal(files[0].height,1080);
+ assert.equal(files[0].url,htmlPage.origin+"/1080.mp4");
 });
 test("blocked, hidden, non-file, stream and credential-bearing sources do not appear",()=>{
  const src=htmlPage.origin+"/video.mp4";
  for (const props of [{mediaKeys:{}},{duration:Infinity},{checkVisibility:()=>false},{src:"blob:"+src},
-  {src:src+"?key=secret"},{src:"https://other.example/movie.mp4"},{src:"https://user@demo.example/file.mov"},
+  {src:"https://user@demo.example/file.mov"},{src:"https://other.example/movie.mpd"},
   {src:"https://demo.example/about"}])assert.equal(scan({src,...props}).length,0);
+ const [cdn]=scan({src:"https://other.example/movie.mp4?key=sample"});
+ assert.equal(cdn.url,"https://other.example/movie.mp4?key=sample");
+ assert.equal(cdn.title,"movie");
 });
 test("no playback hooks or new mandatory host or cookie permissions",()=>{
  const manifest=JSON.parse(read("manifest.json"));

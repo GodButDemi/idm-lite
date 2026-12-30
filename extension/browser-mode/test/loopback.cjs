@@ -14,7 +14,7 @@ async function test() {
   const downloads=path.join(dir,"downloads");
   const id="A1s_B2t-C3u", watch="https://www.youtube.com/watch?v="+id;
   const cdn="https://media.example.googlevideo.com/videoplayback?track=";
-  const records=[];
+  const records=[], direct=[];
   const server=http.createServer();
   let ctx;
   try {
@@ -38,6 +38,26 @@ async function test() {
     };
     server.on("request",(req,res)=>{
       const where=req.url.slice(1);
+      if (where==="empty") {
+        res.setHeader("Content-Type","text/html; charset=utf-8");
+        return res.end('<title>Boş</title><a href="/about">Hakkında</a>');
+      }
+      if (where==="library") {
+        res.setHeader("Content-Type","text/html; charset=utf-8");
+        return res.end(`<!doctype html><title>Medya testi</title>
+          <video controls preload="none" title="Renk testi">
+            <source src="/small.mp4" type="video/mp4" data-quality="144p">
+            <source src="/colors.mp4" type="video/mp4" data-quality="640x360">
+          </video>
+          <audio controls preload="none" title="Test tonu" src="/tone.m4a"></audio>
+          <a href="/colors.mp4#t=1">Aynı video</a>
+          <a href="/about">Hakkında</a><a href="/list.m3u8">Akış</a>`);
+      }
+      if (where==="colors.mp4" || where==="tone.m4a" || where==="small.mp4") {
+        direct.push(where);
+        res.setHeader("Content-Type",where==="tone.m4a" ? "audio/mp4" : "video/mp4");
+        return res.end(media[where==="tone.m4a" ? "audio" : "video"]);
+      }
       if (where==="set-httponly") {
         res.setHeader("Set-Cookie",["oturum=ABC123; Path=/watch; HttpOnly","track=fixture; Path=/media; HttpOnly"]);
         return res.end("Ready");
@@ -83,8 +103,57 @@ async function test() {
     const worker=ctx.serviceWorkers()[0]||await ctx.waitForEvent("serviceworker");
     const page=await ctx.newPage();
     const url=new URL("popup.html",worker.url()).href;
+    // A popup opened as a test document must stay behind the tab it scans.
+    const fixture=await ctx.newPage();
+    await fixture.goto(origin+"/library");
+    await fixture.bringToFront();
+    await page.goto(url);
+    const rows=page.locator("#mediaList .entry");
+    await rows.nth(1).waitFor({timeout:5000});
+    assert.deepEqual(await rows.locator("bdi").allTextContents(),["Renk testi","Test tonu"]);
+    assert.deepEqual(await rows.locator("small").allTextContents(),["Video · MP4 · 640 × 360","Ses · M4A"]);
+    assert.equal(await page.locator("#settings").isVisible(),false);
+    assert.deepEqual(direct,[]);
+    async function proof(name) {
+      const out=process.env.IDMLITE_MEDIA_PROOF;
+      if (!out) return;
+      fs.mkdirSync(out,{recursive:true});
+      await page.locator("body").screenshot({path:path.join(out,name+".png")});
+    }
+    await proof("medya");
+    for (const index of [0,1]) {
+      const button=rows.nth(index).locator(".get");
+      await button.click();
+      await button.filter({hasText:"Göster"}).waitFor({timeout:7000});
+    }
+    assert.deepEqual(direct,["colors.mp4","tone.m4a"]);
+    await proof("indirildi");
+    const hash=bytes=>require("node:crypto").createHash("sha256").update(bytes).digest("hex");
+    const first=fs.readdirSync(downloads);
+    assert.equal(first.length,2);
+    for (const [kind,data] of Object.entries(media)) {
+      const item=first.find(file=>hash(fs.readFileSync(path.join(downloads,file)))===hash(data));
+      assert.ok(item,kind+" download content differs");
+      console.log(kind,"SHA-256 match",hash(data),data.length,"bytes");
+    }
+    await page.locator("#settingsButton").click();
+    await page.locator("#back").click();
+    await rows.nth(1).waitFor({timeout:5000});
+    assert.equal(await page.locator("#settings").isVisible(),false);
+    assert.deepEqual(await rows.locator(".get").allTextContents(),["Göster","Göster"]);
+    await fixture.goto(origin+"/empty");
+    await page.locator("#refresh").click();
+    await page.getByText("İndirilebilir video veya ses bulunamadı.").waitFor({timeout:5000});
+    assert.equal(await rows.count(),0);
+    assert.equal(await page.locator("#settings").isVisible(),false);
+    await proof("bos");
+    console.log("Media popup PASS. No playback, two downloads, no duplicate or navigation links. Empty state PASS.");
+    await fixture.close();
+    await page.bringToFront();
     async function lookup(button) {
       await page.goto(url);
+      await page.locator("#settingsButton").click();
+      await page.locator("#advanced summary").first().click();
       await page.locator("#url").fill(watch);
       await page.locator(button).click();
       await page.locator("#video").waitFor({timeout:5000});
@@ -104,7 +173,7 @@ async function test() {
     assert.equal(new URL(progress.url()).hash,"");
     assert.deepEqual(records.slice(0,2),[["watch","empty"],["watch","match"]]);
     assert.deepEqual(records.slice(2).sort(),[["media/audio","match"],["media/video","match"]]);
-    const files=fs.readdirSync(downloads);
+    const files=fs.readdirSync(downloads).filter(f=>!first.includes(f));
     assert.equal(files.length,1);
     const output=path.join(downloads,files[0]);
     const {streams}=JSON.parse(execFileSync("ffprobe",["-v","error","-show_streams","-of","json",output],

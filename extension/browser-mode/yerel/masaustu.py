@@ -6,7 +6,7 @@ import re
 import tempfile
 import time
 
-VERSION = "0.14.0"
+VERSION = "0.14.1"
 DESKTOP_VERSION = "0.14.0"
 HOST = "IdmLite.NativeHost.exe"
 HOST_FILE = "native-host/" + HOST

@@ -8,7 +8,7 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.14.0"
+VERSION = "0.14.1"
 DESKTOP_VERSION = "0.14.0"
 COMPAT_VERSION = "0.13.1"
 # This exact Windows archive supplied the desktop binaries in the 0.13.4 package.

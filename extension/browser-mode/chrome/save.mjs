@@ -84,7 +84,7 @@ async function save(folder) {
   show("Dosya kaydediliyor…",99);
   const url=URL.createObjectURL(out.blob);
   try {
-    const filename=publisher.filename(job.title,"https://example.invalid/video."+out.extension);
+    const filename=publisher.mediaName(job.title,out.extension);
     fileId=await chrome.downloads.download({url,filename,conflictAction:"uniquify"});
     for(;;) {
       if(signal.aborted) {await chrome.downloads.cancel(fileId).catch(()=>{});signal.throwIfAborted();}

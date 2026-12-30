@@ -10,10 +10,15 @@ Chrome’u bağla
   Başka bir klasörden kurduğun eski idmLite eklentilerini kapat.
 • Bir ZIP veya PDF bağlantısına tıkla. idmLite’taki URL ekle formunda
   onayla. Uygulamaya bağlanılamazsa Chrome indirmeyi sürdürür.
-  Dosya türleri ve hariç tutulacak siteler eklenti menüsünde yer alır.
+  Dosya türleri ve hariç tutulacak siteler Ayarlar’dadır.
   Çerez iznini yalnız güvendiğin ve oturum gerektiren sitelere ver.
 
-Video indir
+Sayfadaki video ve sesleri indir
+
+• idmLite simgesine tıkla. İstediğin kaydın yanındaki İndir’e bas.
+  Oynatman gerekmez. Bitince Göster’e basarak dosyayı bulabilirsin.
+  Yeni eklenen kayıtlar için sağ üstteki yuvarlak oka tıkla.
+  Her oynatıcı doğrudan indirilebilir bir dosya sunmaz.
 
 • YouTube, X, Instagram Reels veya TikTok’ta kaydetme hakkın olan herkese
   açık videonun kendi sayfasını aç. Oynatmadan idmLite simgesine tıkla.

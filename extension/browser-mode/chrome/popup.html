@@ -1,14 +1,41 @@
 <!doctype html>
 <html lang="tr">
-<head><meta charset="utf-8"><title>idmLite · Dosyalar ve video</title>
+<head><meta charset="utf-8"><title>idmLite · Video ve ses</title>
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="browser.css">
 <script src="publisher.js" defer></script><script type="module" src="popup.js"></script>
-<script type="module" src="desktop-panel.mjs"></script>
 <script src="feedback-version.js" defer></script>
 </head>
 <body class="popup">
-<header><img src="icon48.png" width="28" height="28" alt=""><h1>idmLite</h1><span id="desktopStatus" class="status" role="status">Masaüstü aranıyor…</span></header>
+<header>
+  <img src="icon48.png" width="26" height="26" alt=""><h1>idmLite</h1>
+  <button id="refresh" class="icon" type="button" aria-label="Yeniden tara" title="Yeniden tara">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg>
+  </button>
+  <button id="settingsButton" class="icon" type="button" aria-label="Ayarlar" title="Ayarlar" aria-controls="settings" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3 .4-1h3.2l.8 2.7 2 .9 2.5-1.2 2.1 2.4-1.3 2.4.8 2 2.1.6v3l-2.6.8-.9 1.7 1.1 2.3-2.4 2-2.2-1.4-2 .7-.8 1.5h-3l-.6-2-1.9-.9-2.3 1.1-2-2.3 1.4-2.3-.7-1.9-2.2-.8v-3l2.6-.7.9-1.9-1-2.4 2.2-2 2.4 1.4L10 4z"/><circle cx="12" cy="12" r="3.4"/></svg>
+  </button>
+  <button id="back" type="button" hidden>Geri</button>
+</header>
+<main id="library" aria-label="Bu sayfadaki video ve sesler">
+  <div id="emptyMedia" role="status">
+    <svg viewBox="0 0 36 30" aria-hidden="true"><rect x="1" y="3" width="26" height="21" rx="5"/><path d="M11 9v9l7-4.5Z"/><path class="wave" d="M23 21v4m4-8v12m4-10v8m4-6v4"/></svg>
+    <p id="scanStatus">Medya aranıyor…</p>
+  </div>
+  <ul id="mediaList" aria-label="İndirilebilenler"></ul>
+  <template id="mediaRow">
+    <li class="entry">
+      <span class="symbol" aria-hidden="true">
+        <svg class="movie" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3z"/></svg>
+        <svg class="sound" viewBox="0 0 24 24"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10m4.5-7v4"/></svg>
+      </span>
+      <div class="text"><bdi dir="auto"></bdi><small></small><div role="status" class="outcome" hidden></div></div>
+      <button type="button" class="get"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M3 17h14"/></svg><span>İndir</span></button>
+    </li>
+  </template>
+</main>
+<div id="settings" hidden>
 <main>
+<div class="toolbar"><h2>Dosya yakalama</h2><span id="desktopStatus" class="status" role="status">Kontrol ediliyor…</span></div>
 <section id="desktop" aria-label="Masaüstü indirmeleri">
  <div class="controls">
   <label class="master"><span>Dosyaları idmLite ile indir</span><input id="enabled" type="checkbox" role="switch" disabled></label>
@@ -38,12 +65,12 @@
   <small id="noJobs">Henüz indirme yok.</small>
  </details>
 </section>
-<div class="toolbar"><h2 id="heading">Bu sekmedeki video</h2><button class="plain" id="refresh">Yenile</button></div>
+<details id="advanced"><summary>Bağlantıdan indir</summary>
 <form id="lookup">
  <input id="url" type="url" aria-label="Video bağlantısı" autocomplete="off" placeholder="YouTube, X, Reels veya TikTok bağlantısı">
  <button class="secondary" id="find" type="submit">Bul</button>
 </form>
-<div id="sessionChoice">
+<div id="sessionChoice" hidden>
  <button class="plain" id="sessionFind" type="button">YouTube oturumuyla bul</button>
  <small>Bu seçimde Chrome, YouTube’a ve izinli medya sunucularına kendi çerezlerini gönderir.</small>
 </div>
@@ -61,16 +88,18 @@
  </div>
  <button class="primary" id="download" disabled>İndir</button>
 </section>
-<p id="notice" role="status" aria-live="polite">Video aranıyor…</p>
+<p id="notice" hidden role="status" aria-live="polite"></p>
 <section id="transfer" hidden><small id="lastJob"></small><small id="item"></small>
  <progress id="progress" max="100"></progress>
  <b id="state"></b><p id="rate"></p>
  <div class="toolbar"><button id="open" hidden>Klasörde göster</button>
  <button id="pause" hidden>Duraklat</button><button id="stop" hidden>İptal et</button></div>
 </section>
+</details>
 </main>
 <footer><span></span><a href="https://godbutdemi.github.io/idm-lite/feedback/" target="_blank" rel="noreferrer noopener">Geri bildirim ver</a>
 <button type="button" class="plain" id="checkUpdate">Güncelleme ara</button>
 <a id="updateLink" href="https://godbutdemi.github.io/idm-lite/" rel="noopener noreferrer" target="_blank" hidden></a>
 <small role="status" id="updateResult" hidden></small></footer>
+</div>
 </body></html>

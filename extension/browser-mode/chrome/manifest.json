@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "idmLite",
-  "version": "0.14.0",
-  "description": "Dosyaları idmLite’a aktarır. YouTube, X, Instagram Reels ve TikTok videolarını tek tıkla sesli indirir.",
+  "version": "0.14.1",
+  "description": "Sayfadaki video ve ses dosyalarını bulur. Normal indirmeleri idmLite’a aktarır.",
   "permissions": [
     "activeTab",
     "scripting",
@@ -20,7 +20,7 @@
     "128": "icon128.png"
   },
   "action": {
-    "default_title": "idmLite · Dosyalar ve video"
+    "default_title": "idmLite · Video ve ses"
   },
   "background": {
     "service_worker": "worker.mjs",

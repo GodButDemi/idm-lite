@@ -39,7 +39,53 @@ footer {font-size:12px}
 [hidden] {display:none!important}
 
 
-body.popup {width:392px}
+body.popup {width:376px}
+.popup header {gap:5px; padding:10px 12px 10px 16px}
+.popup h1 {margin:0 auto 0 4px; font-size:18px}
+.popup header svg,#library svg {
+  width:19px; height:19px; display:block; fill:none; stroke:currentColor;
+  stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+}
+.popup button {cursor:pointer}
+.popup button:disabled {cursor:default}
+.popup .icon {
+  width:32px; height:32px; border-radius:8px; color:#acbed1;
+  display:grid; place-items:center;
+}
+.popup .icon:hover:enabled {background:#202c39; color:#77e6d0}
+.popup #back {color:#70dfc9; padding:5px 7px; font-size:13px}
+.popup #library {padding:0}
+#emptyMedia {
+  min-height:116px; display:flex; align-items:center; justify-content:center;
+  flex-direction:column; gap:11px; padding:22px 16px;
+}
+#emptyMedia #scanStatus {margin:0; color:#b8c7d9; font-size:13px}
+#emptyMedia svg {width:36px; height:30px; color:#8297af}
+#emptyMedia .wave {color:#62dfc6}
+#mediaList {max-height:520px; overflow:auto; scrollbar-width:thin; scrollbar-color:#354557 transparent}
+.entry {
+  display:grid; grid-template-columns:36px minmax(0,1fr) auto;
+  gap:11px; padding:14px 16px; align-items:center;
+}
+.entry .symbol {display:grid; place-items:center; width:36px; height:36px; border-radius:10px; color:#69e6ca; background:#15332f}
+#mediaList .symbol svg {width:21px; height:21px}
+.entry[data-kind=audio] .symbol {background:#2a2543; color:#bfabff}
+#mediaList [data-kind=audio] .movie,#mediaList [data-kind=video] .sound {display:none}
+.entry bdi,.entry small {display:block; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.entry bdi {font-size:14px; font-weight:600; color:#f1f5fb}
+.entry small {color:#a5b8cd; font-size:12px; margin-top:3px; font-variant-numeric:tabular-nums}
+.entry .outcome {font-size:12px; color:#ffafb3; margin-top:3px}
+.entry .get {
+  display:flex; justify-content:center; align-items:center; gap:5px;
+  min-width:74px; min-height:33px; padding:6px 10px; border-radius:8px;
+  font-size:13px; font-weight:650; background:#63dfc6; color:#082723;
+}
+#mediaList .get svg {width:15px; height:15px; stroke-width:2}
+.entry .get:hover:enabled {background:#90f0da}
+.entry .get:active:enabled {background:#4bc8ae}
+.entry .get:disabled {background:#163630;color:#80ebd5;opacity:1}
+#settings #advanced > summary {padding:4px 0 8px; color:#c1d4e6; font-size:13px}
+#settings #advanced[open] > summary {color:#7ee4ce}
 #lookup {display:flex;gap:8px;margin:2px 0 7px}
 #lookup input {background:#0d121a;border:1px solid #354557;min-width:0;flex:1;color:#edf6fa;border-radius:9px;padding:9px 11px;font:inherit;font-size:13px}
 #lookup input::placeholder{color:#96a8ba}
