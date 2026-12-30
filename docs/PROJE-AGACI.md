@@ -1,6 +1,6 @@
 # idmLite · Proje ağacı
 
-0.13.0 · **279 dosya** · [Proje durumu ve açık işler](PROJE-DURUMU.md) · [Kurulum](../README.md)
+0.13.1 · **285 dosya** · [Proje durumu ve açık işler](PROJE-DURUMU.md) · [Kurulum](../README.md)
 
 Bu liste Git'in izlediği kaynakları gösterir. Derleme çıktıları, kişisel indirmeler, tarayıcı profilleri, ZIP'ler, yerel SDK, ayarlar, veritabanları ve ham test kayıtları ağaca dahil değildir.
 
@@ -102,6 +102,7 @@ idm-lite/
 │   │   │   ├── smoke_portable.py
 │   │   │   ├── social.test.mjs
 │   │   │   ├── sources.test.mjs
+│   │   │   ├── test_dosya.py
 │   │   │   ├── test_kaydet.py
 │   │   │   ├── test_local.py
 │   │   │   ├── test_native.py
@@ -115,6 +116,8 @@ idm-lite/
 │   │   │   └── worker.test.mjs
 │   │   ├── yerel/
 │   │   │   ├── baslat.cmd
+│   │   │   ├── dosya.cmd
+│   │   │   ├── dosya.py
 │   │   │   ├── indir.py
 │   │   │   ├── kaydet.py
 │   │   │   ├── kur.py
@@ -194,6 +197,7 @@ idm-lite/
 │   ├── publish-windows.ps1
 │   ├── sign-windows.ps1
 │   ├── signature-check.ps1
+│   ├── test-chrome-files.ps1
 │   ├── test-manual-portable.ps1
 │   ├── test-native-host.ps1
 │   ├── test-portable.ps1
@@ -259,6 +263,7 @@ idm-lite/
 │   │   ├── NativeBridge.cs
 │   │   ├── OnboardingState.cs
 │   │   ├── PipeClientIdentity.cs
+│   │   ├── PortableClientIdentity.cs
 │   │   └── QueueVideoUrl.cs
 │   ├── IdmLite.Core/
 │   │   ├── AdaptiveConnections.cs
@@ -310,6 +315,7 @@ idm-lite/
 │   │   ├── ManualCookieInputTests.cs
 │   │   ├── OnboardingTests.cs
 │   │   ├── OptionalBrowserTests.cs
+│   │   ├── PortableClientIdentityTests.cs
 │   │   ├── RecordManagementTests.cs
 │   │   ├── VideoQueueTests.cs
 │   │   └── VideoTests.cs

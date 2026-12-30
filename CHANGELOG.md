@@ -4,6 +4,14 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenini ve [
 
 ## [Unreleased]
 
+## [0.13.1] · Chrome dosya aktarımı
+
+### Fixed
+
+- Chrome dosya bağlantılarını video yardımcısının paketli Python ortamından masaüstüne aktarır. Önceden gereken ayrı Windows EXE’si Chrome kurulumuna kopyalanmaz. Video araçlarının eksik olması dosya aktarımını durdurmaz.
+- Yardımcı ve masaüstü birbirlerinin kimliğini denetler. Formun açıldığı doğrulanamazsa Chrome dosya indirmeye devam eder.
+- 0.13.0 kurulumunu güncellemek için yeni klasörde **KUR.cmd**’yi çalıştırın ve Chrome’da idmLite kartını yenileyin. Smart App Control açık kalabilir. Başka bir bilgisayarda Windows’un paketi kabul edeceği garanti edilmez.
+
 ## [0.13.0] · İmzasız test paketi
 
 ### Added

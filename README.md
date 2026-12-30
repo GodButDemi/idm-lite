@@ -1,12 +1,14 @@
-# idmLite 0.13.0 · Test sürümü
+# idmLite 0.13.1 · Test sürümü
 
-**[0.13.0 test ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.13.0)** · [Kısa kullanım rehberi](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.13.0) · [Sürüm notları](CHANGELOG.md)
+**[0.13.1 test ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.13.1)** · [Kısa kullanım rehberi](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.13.1) · [Sürüm notları](CHANGELOG.md)
 
 Windows 10/11 x64 için ücretsiz, çok bağlantılı indirme yöneticisi. Bağlantıları kendiniz ekleyebilir veya tek Chrome eklentisiyle dosya ve video indirmelerini masaüstü kuyruğuna gönderebilirsiniz. GitHub hesabı ve yönetici yetkisi gerekmez.
 
-**Smart App Control açıkken test bilgisayarında 0.13.0 açıldı. Windows, Chrome’dan masaüstüne dosya aktaran yardımcıyı engelledi.** [Test sonuçları](docs/PROJE-DURUMU.md) [Güvenlik ayarlarını açık tutun.](#windows-uyarısı) Bu durumda normal dosyaları Chrome indirir. Video yardımcısı bağımsız çalışabilir. Sorun yaşıyorsanız [geri bildirim verin](https://godbutdemi.github.io/idm-lite/feedback/).
+**Chrome’da ZIP veya PDF bağlantısına tıklayın.** idmLite kapalıysa açılır. Adresi kontrol edip **URL ekle** ile onaylayın. Pencere arkada kalırsa görev çubuğundaki idmLite simgesine tıklayın. [Smart App Control açıkken iki başarılı aktarımın sonuçları](docs/PROJE-DURUMU.md) · [Windows uyarısı](#windows-uyarısı)
 
-Paket kişisel kullanım içindir, garanti verilmez. Aşağıdaki yönergeler 0.13.0 içindir.
+**0.13.0’dan geçiyorsanız** eski uygulamayı kapatın, ZIP’i ayrı bir klasöre ayıklayın, yeni **KUR.cmd** dosyasını çalıştırın ve `chrome://extensions` sayfasında idmLite kartını yenileyin. Yalnızca uygulamayı açmak eski Chrome kaydını güncellemez.
+
+Paket kişisel kullanım içindir, garanti verilmez. Aşağıdaki yönergeler 0.13.1 içindir.
 
 ## ZIP’ten başlama
 
@@ -66,7 +68,7 @@ Olay günlükleri `%APPDATA%\idmLite\logs` altında yedi gün tutulur. Taşınab
 
 ## SHA-256 doğrulaması
 
-ZIP’in yanına [SHA256SUMS.txt](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.13.0) dosyasını indirin. PowerShell’i bu klasörde açın. Beklenen özeti ayrıca gönderen kişiden güvenilir bir kanalla teyit edin.
+ZIP’in yanına [SHA256SUMS.txt](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.13.1) dosyasını indirin. PowerShell’i bu klasörde açın. Beklenen özeti ayrıca gönderen kişiden güvenilir bir kanalla teyit edin.
 
 ```powershell
 $zip = 'idmLite.zip'
@@ -127,7 +129,7 @@ node scripts/browser-fixture.mjs --check
 ./scripts/test-manual-portable.ps1 -WithoutBrowser
 ./scripts/test-portable.ps1 -RequireManifest
 ./scripts/test-native-host.ps1
-$zip = 'artifacts/windows/idmLite-0.13.0-win-x64-portable.zip'
+$zip = 'artifacts/windows/idmLite-0.13.1-win-x64-portable.zip'
 python -B extension/browser-mode/package.py --desktop $zip --desktop-sha256 (Get-FileHash -LiteralPath $zip).Hash --cache artifacts/tools --output artifacts/public
 ```
 

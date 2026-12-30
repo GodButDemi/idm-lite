@@ -29,11 +29,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/releases/assets/971289689" \
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/971434170" \
             -H 'Accept: application/octet-stream' > idmLite.zip
       - name: Check the exact Windows-tested ZIP and every file inside
         env:
-          EXPECTED: '19cc0df78635a293fa85f9ffdc57fb0fe297465ed8d8f95a1b966ac59a544a05'
+          EXPECTED: '5607106fa1a6d23dcf74a153ddc9ce55c7193400cecbfb32364d6effbee026c8'
         run: |
           set -euo pipefail
           mkdir public
@@ -46,7 +46,7 @@ jobs:
           unzip -q idmLite.zip -d "$RUNNER_TEMP/check"
           (cd "$RUNNER_TEMP/check" && sha256sum -c SHA256SUMS.txt --quiet)
           version=$(unzip -p idmLite.zip extension/chrome/manifest.json | jq -er '.version')
-          [[ "$version" == '0.13.0' ]]
+          [[ "$version" == '0.13.1' ]]
           unzip -p idmLite.zip Video/desktop.json | jq -e --arg v "$version" '.version==$v'
           unzip -p idmLite.zip idmLite.deps.json | jq -e --arg v "idmLite/$version" '.libraries|has($v)'
           test -s feedback/index.html
@@ -86,7 +86,7 @@ jobs:
         run: |
           $archive = (Resolve-Path package/idmLite.zip).Path
           # About checks the binary's source revision, not the later Pages/docs revision.
-          $source = '92dd6231f70fd6f5602f392cab42f70f31cf5be5'
+          $source = '2097cd78eca72dfe5b153bbacf01714d8946e6a7'
           ./scripts/test-manual-portable.ps1 -ArchivePath $archive -ExpectedCommit $source
           $root = Join-Path $env:RUNNER_TEMP 'new idmLite user'
           [IO.Compression.ZipFile]::ExtractToDirectory($archive, $root)
@@ -96,6 +96,11 @@ jobs:
             throw 'Combined WPF smoke check failed'
           }
           Write-Output 'WPF smoke check passed'
+          & "$root\KUR.cmd" --no-open
+          if ($LASTEXITCODE) { throw 'Chrome registration failed' }
+          ./scripts/test-chrome-files.ps1 -DesktopFolder $root -Stage fresh
+          & "$root\KALDIR.cmd" --no-open
+          if ($LASTEXITCODE) { throw 'Chrome removal failed' }
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -103,6 +108,7 @@ jobs:
           path: |
             TestResults/manual-full.json
             TestResults/manual-full.png
+            TestResults/chrome-files-fresh.json
           retention-days: 14
 
   deploy:

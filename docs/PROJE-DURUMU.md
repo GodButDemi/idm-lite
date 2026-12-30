@@ -1,4 +1,31 @@
-# idmLite 0.13.0 · Test sürümü
+# idmLite 0.13.1 · Chrome dosya aktarımı
+
+[İndirme ve kurulum](../README.md) · [Kaynak kodu](https://github.com/GodButDemi/idm-lite/commit/2097cd78eca72dfe5b153bbacf01714d8946e6a7) · [Windows test kaydı](https://github.com/GodButDemi/idm-lite/actions/runs/52744766542/job/163246612296)
+
+## Smart App Control açıkken Chrome denemesi
+
+0.13.0’da Chrome normal dosyalar için ayrı bir `IdmLite.NativeHost.exe` başlatıyordu. Windows bu dosyayı engelledi. 0.13.1 kurulumu Chrome için video yardımcısının paketli Python ortamını ve ayrı bir dosya işleyicisini kullanıyor. Dosya aktarımı için ek sunucu açılmıyor. Windows güvenlik ayarları değiştirilmedi, sertifika yüklenmedi.
+
+Temiz klasöre ayıklanan ZIP 117.523.500 bayt, içindekiler listesiyle birlikte 389 dosya. SHA-256 özeti aşağıdadır.
+
+    5607106fa1a6d23dcf74a153ddc9ce55c7193400cecbfb32364d6effbee026c8
+
+Chrome 159’da mevcut profil güncellendi ve yüklenen 36 eklenti dosyasının paketle eşleştiği doğrulandı. Yerel HTTP sunucusunda iki farklı bağlantı aynı 10.485.878 baytlık geçerli ZIP’i sundu. İkisinde de kullanıcı yalnız onay düğmesine bastı.
+
+| Başlangıç | Chrome’dan sonra görülen işlem | Sonuç |
+| --- | --- | --- |
+| idmLite kapalı | Uygulama açıldı ve adres ile dosya adı doldu | `idmLite-0131-ilk.zip` tamamlandı |
+| idmLite açık | Aynı pencere ikinci isteği aldı | `idmLite-0131-acik.zip` tamamlandı |
+
+Her bağlantıda Chrome’un ilk GET isteğinden sonra idmLite bir HEAD ve sekiz Range isteği gönderdi. İstekler dosyanın ilk baytından son baytına kadar boşluksuzdu ve SQLite’taki sekiz parçayla eşleşti. Her iki dosya `Downloads/Diğer` altında, arşiv bütünlüğü doğrulandı. Chrome’un İndirilenler klasöründe bu adlarla başka kopya yoktu. Uygulamada yarım parça kalmadı. Sunucu, dosya ve SQLite için ortak deneme verisi özeti aşağıdadır.
+
+    ae69b30bf7316a09214b00192f3c8eda9bf6130ca70b16a7a1a8fd7a5a3b0963
+
+GitHub Windows ortamında 269 xUnit, 106 JavaScript ve 52 Python testi geçti. Temiz kurulumda ve taşınmış klasörde dosya aktarımının onay aldığı, geçersiz adresin reddedildiği ve kaldırmanın çalıştığı ayrıca sınandı. Yerel Release derlemesinde sıfır hata ve sıfır uyarı vardı. Bu bilgisayarda xUnit test klasöründeki `IdmLite.Browser.dll` dosyasını Windows engelledi (`0x800711C7`). 165 test geçti, 104 test başarısız oldu, atlanan yok. Paketlenmiş masaüstü kopyasında iki gerçek Chrome aktarımı da başarılı oldu.
+
+Deneme tek bir kişisel bilgisayar ve herkese açık oturum gerektirmeyen dosya akışı içindir. Farklı bilgisayarlarda Windows uygulamayı veya bir bağımlılığını engelleyebilir. Eklenti indirmeyi uygulamaya iletemezse Chrome devam eder. Form açıldıktan sonra **İptal** seçilirse Chrome yeniden başlamaz. Canlı video siteleri bu sürümde yeniden sınanmadı.
+
+## 0.13.0 · Önceki sürümün test kaydı
 
 [Kurulum](../README.md) · [Proje ağacı](PROJE-AGACI.md) · [Değişiklikler](../CHANGELOG.md) · [Windows doğrulaması](https://github.com/GodButDemi/idm-lite/actions/runs/52740754836)
 
@@ -8,7 +35,7 @@ ZIP SHA-256
 
     19cc0df78635a293fa85f9ffdc57fb0fe297465ed8d8f95a1b966ac59a544a05
 
-## Yerel Windows ve Chrome denemeleri
+### 0.13.0 yerel Windows ve Chrome denemeleri
 
 - Smart App Control açık kaldı. İlk paketlerde uygulama bileşenleri engellendi. ReadyToRun işlemi Microsoft.Data.Sqlite.dll üzerindeki üretici imzasını kaldırmıştı. Artık paketleme özgün Microsoft imzasını koruyor ve denetliyor. Bu değişiklik idmLite’ı imzalamaz.
 - Son ZIP ayrı bir klasöre ayıklandı. WPF penceresi ve SAC uyarısı göründü. Manuel indirmede yerel sunucudan alınan 131.072 baytın SHA-256 özeti beklenen değerle eşleşti. Başka bir Windows bilgisayarında aynı kabul kararı garanti edilmez.
@@ -20,10 +47,10 @@ ZIP SHA-256
 - Windows ve Chrome konulu deneme mesajları form hizmeti üzerinden alıcıya ulaştı. Alıcı adresi yeni uygulama, eklenti ve web formuna yazılmıyor. Önceki herkese açık sürümlerde yer almış bilgiler geçmişten silinmedi.
 - Bu bilgisayarda Release derlemesi sıfır uyarı ve sıfır hatayla bitti. Son yerel xUnit çalıştırmasında 260 testten 252’si geçti. 8 test Windows’un test klasöründeki `IdmLite.Video.dll` dosyasını engellemesi nedeniyle başarısız oldu (`0x800711C7`). Atlanan test yok. Windows Server üzerindeki otomatik testler, farklı bir Windows 10 veya 11 bilgisayarındaki ilk kurulum deneyimini garanti etmez.
 
-## Açık işler
+### 0.13.0 sırasında kaydedilen açık işler
 
 1. Ayrı bir Windows 10 ve 11 bilgisayarında gerçekten ilk kez kuran kişilerle kullanım denemesi yapın. KUR.cmd ve tek seferlik Chrome geliştirici modu adımları hâlâ gerekir.
-2. Windows’un izin verdiği bir ortamda Chrome’un otomatik dosya teslimini ve masaüstü video kuyruğunu birlikte sınayın. Uygulama açılmazsa güvenlik ayarlarını değiştirmeyin.
+2. Chrome’un dosya aktarımı 0.13.1’de sınandı. Açık bir video kuyruğuyla eşzamanlı aktarım ayrıca denenebilir.
 3. Bu turdaki gerçek site doğrulaması YouTube üzerindedir. X, Reels ve TikTok için yerel testler canlı sitelerin her zaman çalışacağını garanti etmez. Özellikle izin gerektiren içerikler, canlı yayınlar ve korumalı videolar kapsam dışıdır.
 4. Video işini duraklatıp devam ettirmek aktarımı baştan başlatır. Kaynak boyutu bilinmediğinde yüzde ve kalan süre boş bırakılır. Yeni ZIP’e geçişte eski indirmeleri koruyun. Geçmiş otomatik taşınmaz.
 

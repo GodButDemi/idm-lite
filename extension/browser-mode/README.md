@@ -1,8 +1,8 @@
-# idmLite 0.13.0 · Chrome eklentisi
+# idmLite 0.13.1 · Chrome eklentisi
 
-**[Windows test ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.13.0)** · [Kurulum ve doğrulama](../../README.md) · [Geri bildirim ver](https://godbutdemi.github.io/idm-lite/feedback/)
+**[Windows test ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.13.1)** · [Kurulum ve doğrulama](../../README.md) · [Geri bildirim ver](https://godbutdemi.github.io/idm-lite/feedback/)
 
-Bu paket imzasızdır. İlk Windows denemesinde Smart App Control ana programı engelledi. Güvenlik ayarlarınızı kapatmayın. Bu belge 0.13.0 kullanımını anlatır. Bu klasördeki 0.12.x test raporları önceki sürümlere aittir.
+Bu paket imzasızdır. Windows, bu imzasız paketin çalışmasını engelleyebilir. Güvenlik ayarlarınızı kapatmayın. Bu belge 0.13.1 kullanımını anlatır. Bu klasördeki 0.12.x test raporları önceki sürümlere aittir.
 
 ## İlk kurulum
 
@@ -61,7 +61,7 @@ Kaldırmak için indirmeleri bitirin, Chrome’dan eklentiyi kaldırın, uygulam
 
 Kurulum Windows hesabına özel `%LOCALAPPDATA%\idmLiteVideo` klasörünü ve Chrome’un `HKCU\Software\Google\Chrome\NativeMessagingHosts` kayıtlarını kullanır. İki yerel aracın izinleri aynı eklenti kimliğiyle sınırlıdır.
 
-- `com.idmlite.files.portable` dosya isteklerini, video kuyruğunu ve durum komutlarını masaüstüne iletir. Yerel aracın çalıştırılabilir dosyası paketle karşılaştırılır.
+- `com.idmlite.files.portable` dosya isteklerini, video kuyruğunu ve durum komutlarını masaüstüne iletir. Aynı paketli Python ortamında çalışan `dosya.cmd` ve `dosya.py` kullanılır. Chrome’un dosya aktarımı için ayrı bir NativeHost EXE’si veya FFmpeg gerekmez. Uygulama bağlantıyı açan işlemi, çağrı seçeneklerini, eklenti kimliğini ve yardımcı dosyalarının özetlerini denetler. Yardımcı da istek göndermeden önce çalışan uygulamanın yolunu doğrular.
 - `com.idmlite.video.portable` desteklenen yedek akışta doğrulanan videoyu yalnız bu bilgisayarda tek kullanımlık bir adresle Chrome’a sunar. Bu işlem masaüstü geçmişine eklenmez.
 
 Paket Python ve yt-dlp içerir. Kurulum FFmpeg ve FFprobe arşivinin ve araçlarının SHA-256 özetlerini denetler. Sistem PATH’i değiştirilmez. Menü ve sonuç sayfasındaki **Geri bildirim ver** bağlantısı [web formunu](https://godbutdemi.github.io/idm-lite/feedback/) açar. Mesajınıza çerez, özel adres veya parola eklemeyin.
