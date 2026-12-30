@@ -21,6 +21,19 @@ public sealed class VideoQueueTests : IDisposable
     };
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
+    [Fact]
+    public void NativeWindowMessagesRoundTripWithTheDefaultCamelCaseSerializer()
+    {
+        var json = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+        foreach (var request in new[] { new BrowserMessage { Type = "ping" }, new BrowserMessage { Type = "list" },
+            new BrowserMessage { Type = "addDownload", Url = "https://example.org/a.zip" }, Request })
+        {
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(request, json);
+            Assert.True(BrowserProtocol.TryParse(bytes, out var parsed, out _));
+            Assert.Equal(request, parsed);
+        }
+    }
+
     [Theory]
     [InlineData(Url, true)]
     [InlineData("https://x.com/name/status/123456", true)]
