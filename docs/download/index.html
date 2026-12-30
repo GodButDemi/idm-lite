@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>idmLite 0.13.4 · Windows test sürümü</title>
+  <title>idmLite 0.14.0 · Windows test sürümü</title>
   <meta name="description" content="Windows için imzasız deneme paketi. Dosya ve video indirmelerini tek Chrome eklentisiyle yönetin.">
   <style>
     *{box-sizing:border-box}
@@ -31,6 +31,12 @@
     aside{border-left:3px solid #e8be6b;background:#26241e;color:#f1dbac;padding:12px 18px;font-size:15px}
     aside{margin-top:20px}code{overflow-wrap:anywhere}footer{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:30px;padding-top:18px;border-top:1px solid #323b41}
     @media(max-width:440px){.download{width:100%;justify-content:center}h1{margin-top:32px}}
+    .choice{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:15px 0;border-top:1px solid #324049}
+    .choice b{font-size:18px;color:#f6fafc}.choice em{display:block;font-size:15px;font-style:normal;color:#b9cbd0;margin-top:3px}
+    .choice strong{display:grid;place-items:center;border-radius:10px;height:34px;background:#1b443e;color:#9cf2d7}
+    #deneme{padding:18px;margin:20px 0;background:#132421;border:1px solid #335e55;border-radius:12px}
+    #deneme h2{margin-top:0}#deneme a{font-weight:650}details{padding:14px 0;border-bottom:1px solid #323b41}
+    summary{cursor:pointer;font-weight:600}details p{margin-top:10px}a:focus-visible,summary:focus-visible{outline:2px solid #87e6d3}
   </style>
 </head>
 <body>
@@ -44,33 +50,48 @@
     </header>
     <h1>Windows için idmLite</h1>
     <p>Dosya ve video indirmelerini tek Chrome eklentisiyle yönet. Yalnızca bağlantı yapıştırarak da dosya indirebilirsin. GitHub hesabı gerekmez.</p>
-    <aside><strong>0.13.4 test sürümüdür.</strong> Smart App Control açıksa Windows imzasız programı engelleyebilir. Güvenliği kapatma. Bu durumda dosyalar Chrome’da kalır. Video yardımcısını masaüstü açılmadan da deneyebilirsin. <a href="feedback/">Geri bildirim ver</a>.</aside>
-    <a class="download" href="idmLite.zip?v=0.13.4" download>
+    <aside><strong>İlk kez kullanıyorsan uyumluluk paketini seç.</strong> Bu imzasız bir deneme sürümü. Windows engellerse güvenliği kapatma. Dosyalarını Chrome’da indirmeye devam edebilirsin. <a href="feedback/">Geri bildirim ver</a>.</aside>
+    <a class="download" href="idmLite.zip?v=0.14.0" download>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      0.13.4 test ZIP’ini indir
+      Uyumluluk ZIP’ini indir · 0.14.0
     </a>
-    <small>Masaüstü 0.13.1 · Chrome ve yardımcı 0.13.4 · Windows 10/11 x64 · İmzasız · Kişisel kullanım için, garanti verilmez</small>
-    <h2>İlk dosyanı indir</h2>
+    <small>Chrome ve yardımcı 0.14.0 · Windows uygulaması 0.13.1 · Kişisel kullanım için, garanti verilmez.</small>
+    <details><summary>Neden Hakkında ekranında 0.13.1 yazıyor?</summary>
+      <p>Bu pakette daha önce çalışan Windows uygulamasını koruduk. Uygulamada 0.13.1, Chrome’daki eklenti kartında 0.14.0 görmen normal.</p>
+      <p>Kesinti sırasında sunucudaki dosya değişirse eski indirme motoru değişimi fark etmeyebilir. Önemli dosyalarda yayıncının paylaştığı SHA-256 değerini kontrol et.</p>
+    </details>
+    <h2>Önce 00-BASLA’yı aç</h2>
+    <p>ZIP’e sağ tıkla ve <strong>Tümünü ayıkla</strong> ile boş bir klasör seç. Klasörün içindeki <strong>00-BASLA.cmd</strong> dosyasına çift tıkla. Uzantılar gizliyse adı 00-BASLA. Açılan ekranda istediğin numarayı yazıp Enter’a bas.</p>
+    <div class="choice"><strong>1</strong><div><b>Dosya indir</b><em>URL ekle’ye tıkla, bağlantını yapıştır ve onayla. Chrome gerekmez.</em></div></div>
+    <div class="choice"><strong>2</strong><div><b>Chrome’u bağla veya onar</b><em>Dosya ve video indirmeleri için tek eklenti kullanılır. İlk seferde video araçları yaklaşık 109 MB indirir.</em></div></div>
+    <div class="choice"><strong>3</strong><div><b>Eski sürümden geç</b><em>Eski sürümün varsa önce bunu seç. Yeni uygulamayı açmadan aşağıdaki güncelleme adımlarını oku.</em></div></div>
+    <h2>Chrome’u bağlamak için</h2>
     <ol>
-      <li><span>ZIP’e sağ tıklayıp <strong>Tümünü ayıkla</strong>’yı seç. Boş bir klasör kullan ve dosyaları bir arada tut.</span></li>
-      <li><span><strong>idmLite.exe</strong>’yi aç. <strong>URL ekle</strong> ile bağlantını yapıştır ve onayla. Dosyanı programın yanındaki <strong>Downloads</strong> klasöründe bulabilirsin.</span></li>
+      <li><span><strong>00-BASLA → 2</strong> ile kurulumun bitmesini bekle. Dosya aktarımı ve video araçları için sonuçları kontrol et.</span></li>
+      <li><span>Chrome’da adres çubuğuna <code>chrome://extensions</code> yaz. <strong>Geliştirici modu</strong>’nu aç. <strong>Paketlenmemiş öğe yükle</strong> ile kurulumun gösterdiği <code>%LOCALAPPDATA%\idmLiteVideo\chrome</code> klasörünü seç.</span></li>
+      <li><span>Modu açık bırak ve idmLite simgesini sabitle. Zaten yüklüyse tekrar eklemek yerine idmLite kartındaki <strong>Yenile</strong>’ye tıkla.</span></li>
     </ol>
-    <h2>Chrome’u bağlamak istersen</h2>
-    <p>Önceki sürümden geçiyorsan eski idmLite’ı kapat, yeni klasörde <strong>KUR.cmd</strong> dosyasını aç ve Chrome’da idmLite kartını yenile. Eklenti zaten yüklüyse tekrar eklemene gerek yok.</p>
-    <ol>
-      <li><span>Uygulamada <strong>Araçlar → Eklenti kurulumu → Kur veya onar</strong>’a tıkla. Aynı işlemi klasördeki <strong>KUR.cmd</strong> ile de başlatabilirsin. İlk kurulum video araçları için yaklaşık 109 MB indirir.</span></li>
-      <li><span>Chrome’da <strong>chrome://extensions</strong> sayfasını aç. <strong>Geliştirici modu → Paketlenmemiş öğe yükle</strong> ile kurulumun gösterdiği <code>%LOCALAPPDATA%\idmLiteVideo\chrome</code> klasörünü seç.</span></li>
-      <li><span>idmLite simgesini sabitle. ZIP veya PDF bağlantısına tıkla. Açılan masaüstü formunda adresi kontrol edip onayla. Uygulama yanıt vermezse Chrome indirmeyi sürdürür.</span></li>
-    </ol>
-    <h2>Videoyu oynatmadan kaydet</h2>
-    <p>YouTube, X, Instagram Reels veya TikTok’ta kaydetme hakkın olan herkese açık videonun kendi sayfasını aç. <strong>idmLite</strong> simgesine bir kez tıkla. Eklenti, erişebildiği en yüksek çözünürlükte görüntü ve ses almayı dener. Sonuç sekmesinden ilerlemeyi takip et.</p>
-    <p>Devam eden yayınlar, korumalı videolar ve giriş gerektiren içerikler desteklenmez. Site erişimi reddedebilir.</p>
+    <section id="deneme">
+      <h2>Bağlantını dene</h2>
+      <p>Chrome’da <a href="idmLite-deneme.zip" download>küçük deneme ZIP’ini indir</a>. İçinde yalnızca bir metin dosyası var. idmLite formu açılınca <strong>URL ekle</strong> ile onayla. Ardından <strong>Klasörü aç</strong>’a tıkla. Dosyayı yalnızca Chrome indirdiyse bağlantıyı kontrol et.</p>
+    </section>
+    <h2>Sesli video indir</h2>
+    <p>YouTube, X, Instagram Reels veya TikTok’ta kaydetme hakkın olan herkese açık videonun kendi sayfasını aç. Oynatma gerekmez. idmLite simgesine bir kez tıkla. Sonuç ekranında erişilebilen görüntü boyutu ve ses bilgisi görünür. Videoyu duraklatırsan tekrar indirme baştan başlar.</p>
     <h2>Güncelleme ve yardım</h2>
-    <p>Devam eden işleri bitir ve eski uygulamadan çık. Yeni ZIP’i ayrı bir klasöre ayıkla, <strong>KUR.cmd</strong>’yi çalıştır ve Chrome’da eklenti kartını yenile. Eski indirmelerin eski klasörde kalır.</p>
-    <p>Sorun yaşarsan <a href="feedback/">geri bildirim ver</a>. Sürümü ve hata metnini yaz. Parola, çerez veya özel bağlantı ekleme.</p>
+    <details open><summary>Eski sürümümdeki indirmelere ne olacak?</summary>
+    <p>İşleri bitir ve saatin yanındaki idmLite simgesinden Çıkış’ı seç. Yeni ZIP’i ayrı, boş bir klasöre ayıkla. <strong>Yeni uygulamayı açmadan 00-BASLA → 3</strong> ile eski klasörünü doğrula. Yeterli disk alanı varsa aktarımı onayla. Eski dosyalar yerinde kalır. Ardından 2 ile Chrome bağlantısını güncelle ve eklenti kartını yenile. Dosyalarını doğrulayana kadar eski klasörü sakla.</p></details>
+    <details><summary>Dosyalarım nerede?</summary><p>Yeni kurulumda Windows’taki İndirilenler altında idmLite klasörüne bak. Özel hedef kullandıysan uygulamada kayda tıklayıp Klasörü aç’ı seç. Chrome’da kalan dosyalar için Ctrl+J kullan.</p></details>
+    <details><summary>Windows engelledi veya bağlantı çalışmıyor</summary><p>Güvenlik ayarlarını değiştirme. Yalnız Chrome bağlantısı sorunluysa idmLite.exe içindeki URL ekle’yi kullan. Uygulama açılmıyorsa Chrome’un kendi indirmesiyle devam et. Bağlantıyı onarmak için 00-BASLA → 2 ile durumu kontrol et.</p></details>
+    <details><summary>Video indirilemiyor veya kalitesi düşük</summary><p>Site yalnızca belirli kalite seçenekleri sunabilir. Canlı yayınlar, giriş gerektiren ve korumalı videolar desteklenmiyor. Hata kodunu ve site adını not et.</p></details>
+    <details><summary>Deneysel tam sürüm ne sunuyor?</summary>
+      <p>Tam sürümün Windows uygulaması da 0.14.0. Dosya başına ad ve klasör seçimi, kesinti sonrası daha güvenli yeniden deneme, oturum yenileme ve videolar için ortak hız sınırı içeriyor.</p>
+      <p>Smart App Control açık test bilgisayarında Windows bu uygulamayı engelledi. Güvenlik ayarlarını değiştirme. Bu paketi deneyeceksen ayrı bir klasör kullan.</p>
+      <p><a href="idmLite-tam.zip?v=0.14.0" download>Deneysel tam ZIP’i indir</a> · <a href="https://github.com/GodButDemi/idm-lite/blob/main/docs/PROJE-DURUMU.md">Test sonuçları ve paket farkları</a></p>
+    </details>
+    <p style="margin-top:18px"><a href="feedback/">Geri bildirim ver</a>. Hata metnini ve sürümünü yaz. Parola, çerez veya özel bağlantı ekleme.</p>
     <footer>
-      <a href="kullanim.txt?v=0.13.4">Beni Oku</a>
-      <a href="SHA256SUMS.txt?v=0.13.4">SHA-256 özeti</a>
+      <a href="kullanim.txt?v=0.14.0">Beni Oku</a>
+      <a href="SHA256SUMS.txt?v=0.14.0">SHA-256 özeti</a>
       <a href="https://github.com/GodButDemi/idm-lite">GitHub’da incele</a>
     </footer>
   </main>

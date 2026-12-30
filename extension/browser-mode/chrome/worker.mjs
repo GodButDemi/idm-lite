@@ -4,10 +4,9 @@ import {socialVideo} from "./social.mjs";
 import {installDesktop,exchange,validId as guid} from "./desktop.mjs";
 import {measurements,refreshQueue} from "./video-queue.mjs";
 
-const videoNames = new Map();
-installDesktop(chrome,videoNames);
-
 const jobs=new Map();
+const videoNames = new Map();
+installDesktop(chrome,videoNames,id=>Array.from(jobs.values()).some(job=>job.queueId===id));
 const host="com.idmlite.video.portable";
 const help="Chrome yardımcıya bağlanamadı. ZIP’i ayıklayın, KUR.cmd dosyasını çalıştırın ve gösterilen chrome klasörünü yükleyin.";
 const validId=id=>typeof id==="string" && /^[\w-]{11}$/.test(id);
@@ -218,6 +217,17 @@ chrome.runtime.onMessage.addListener((m,sender,reply)=>{
         reply(status);
       },()=>reply(null));
       return reply(job.status);
+    }
+    if (m.action==="release" && job.queueId && job.legacyMissing && !job.finished) {
+      return refreshQueue(job).then(async status=>{
+        // A second lookup must still confirm an online legacy host and a
+        // missing row. Only forget this tab's handle. Never enqueue on a poll.
+        if (!status.legacyMissing || job.finished) return reply(false);
+        job.finished=true;
+        job.status={...job.status,state:"error",message:"Takip sonlandırıldı. Video sekmesinde idmLite simgesine tıklayarak baştan indirebilirsiniz."};
+        await chrome.storage?.session?.remove("video:"+job.key);
+        reply(true);
+      }).catch(()=>reply(false));
     }
     if (job.finished || job.delivering || !["pause","resume","cancel"].includes(m.action)) return reply(false);
     if (job.queueId) {

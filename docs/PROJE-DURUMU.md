@@ -1,4 +1,33 @@
-# idmLite 0.13.4 · Instagram Reels çözünürlük seçimi
+# idmLite 0.14.0 · Windows paketleri ve doğrulama
+
+**Arkadaşlarınızla [ilk kullanım rehberini](https://godbutdemi.github.io/idm-lite/) paylaşın.** Her iki ZIP de imzasızdır. İki paketi ayrı klasörlerde tutun. Windows engellerse güvenliği kapatmayın.
+
+| Özellik | [Önerilen uyumluluk ZIP’i](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.14.0) | [Deneysel tam ZIP](https://godbutdemi.github.io/idm-lite/idmLite-tam.zip?v=0.14.0) |
+| --- | --- | --- |
+| Masaüstü | 0.13.1 · 2097cd78 | 0.14.0 · c37b2ba |
+| Chrome ve yardımcı | 0.14.0 | 0.14.0 |
+| 00-BASLA menüsü, yedekli geçiş, yeni varsayılan indirme klasörü | Var | Var |
+| Dikey video boyutu, Chrome’da duraklatma onayı, eklenti geri bildiriminde sürüm | Var | Var |
+| Video işini yeniden bulma | Son 50 kayıt ve elle yeniden indirme onayı | İş kimliğiyle sorgulama |
+| Masaüstünde dosya adı ve klasör seçimi, oturum yenileme | Yok | Var |
+| Doğrulayıcı bulunmayan dosyada kopunca başa dönme, videolarla paylaşılan hız sınırı | Yok | Var |
+| Sürüm denetimi | Eski uygulama yalnız masaüstü sürümünü karşılaştırır | Bileşenler ayrı izlenir |
+| Test bilgisayarında Smart App Control açıkken | Temiz ZIP’ten yerel indirme geçti | idmLite.exe engellendi |
+
+### Windows doğrulaması
+
+**Uyumluluk paketi.** Smart App Control kayıt değeri 1 iken ZIP boş bir klasöre ayıklandı. Uygulamanın geçici profil testi URL formu üzerinden 131.072 bayt indirdi. Dosya içeriği kaynakla birebir eşleşti. SHA-256 değeri `feb1e4409d009e0ec502eaabe321f86b5197a881e9b765252ec8a75d6957596d`. Bu test tek bir Windows bilgisayarındaki yerel dosya indirmesini kapsar.
+
+Önceki motor, bağlantı kesildiği sırada dosya aynı boyutta değişirse ve sunucu ETag veya Last-Modified sağlamıyorsa değişimi fark etmeyebilir. Önemli dosyalarda yayıncının verdiği SHA-256 değerini karşılaştırın. Hakkında ekranında 0.13.1 görünmesi beklenir.
+
+**Tam paket.** [GitHub Actions Windows çalıştırması](https://github.com/GodButDemi/idm-lite/actions/runs/52781210671) sırasında [c37b2ba](https://github.com/GodButDemi/idm-lite/commit/c37b2ba684f63b510e4eb184e2a95e664d29832e) için 291/291 xUnit, 110/110 JavaScript ve 84/84 Python testi geçti. Test bilgisayarında Smart App Control bu tam paketteki idmLite.exe dosyasının çalışmasına izin vermedi. CI sonuçları o bilgisayardaki engeli ortadan kaldırmaz.
+
+### İndirme dosyalarının SHA-256 değerleri
+
+- `idmLite.zip` — `c147429c572409c64f0b99871d1fbb4d9d3bc685cdc69c6004cf36f1babfbfcb`
+- `idmLite-tam.zip` — `12953dbdd0bd33f552727b34f291aeaecd6e1a7ff4412d872d80eeec41924feb`
+
+## 0.13.4 · Instagram Reels çözünürlük seçimi
 
 ZIP'te Chrome eklentisi ve video yardımcısı 0.13.4, Windows uygulaması 0.13.1 sürümündedir. Smart App Control açık test bilgisayarında yeni masaüstü derlemesi engellendi. Bu nedenle çalışan 0.13.1 Windows dosyaları değiştirilmeden kullanıldı. Kurulum hem masaüstü hem eklenti sürümünü doğrular.
 

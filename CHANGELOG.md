@@ -4,6 +4,24 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenini ve [
 
 ## [Unreleased]
 
+## [0.14.0] · İlk kullanım ve güvenilirlik
+
+[Önerilen uyumluluk ZIP’i](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.14.0) 0.14.0 eklentisi ve yardımcısını 0.13.1 masaüstüyle birleştirir. [Deneysel tam ZIP](https://godbutdemi.github.io/idm-lite/idmLite-tam.zip?v=0.14.0) tüm bileşenleri 0.14.0 olarak içerir. İki paket de imzasızdır. Smart App Control açık test bilgisayarında uyumluluk paketi açıldı, tam paketin idmLite.exe dosyası engellendi. [Doğrulama kaydı](docs/PROJE-DURUMU.md)
+
+### Added
+
+- 00-BASLA menüsünden ilk indirme, Chrome kurulumu veya önceki klasörden onaylı geçiş. Doğrulanan dosya kopyaları ve yerel yedek.
+- Yalnız tam pakette URL eklerken dosya adı ve klasör seçimi. Süresi dolan oturumu yenileme ve yarım işi koruma.
+- İki paket için Chrome bağlantısını sınayan küçük deneme arşivi. Tam pakette masaüstü kurulum ekranı video araçlarının durumunu da gösterir.
+
+### Fixed
+
+- İki pakette de Chrome geri bildirimi çalışan eklentinin sürümünü ekler. Tam pakette masaüstü ve Chrome sürümleri ayrı izlenir.
+- Tam pakette sürüm doğrulayıcısı bulunmayan bir kaynak koptuğunda aktarım baştan başlar.
+- Chrome çözünürlüğü en × boy olarak gösterir ve video duraklatılmadan önce kullanıcıyı uyarır. Tam sürüm kayıtları kimlikle sorgular. Önceki masaüstünde son 50 işten düşen kayıt için yeniden indirme onayı sunulur.
+- Tam sürümün masaüstünde kısa paylaşım adresleri tanınır. Video duraklatmadan önce yeniden başlatma uyarısı gösterilir.
+- Video yardımcısı iki saatlik sabit süre yerine hareketsizliği denetler. Tam sürümün birleşik masaüstü video kuyruğu genel hız bütçesini paylaşır.
+
 ## [0.13.4] · Instagram Reels çözünürlük seçimi
 
 Chrome eklentisi ve video yardımcısı 0.13.4, Windows uygulaması 0.13.1 sürümündedir.

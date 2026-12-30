@@ -24,35 +24,44 @@ jobs:
           sparse-checkout: |
             docs/download
             extension/browser-mode
-      - name: Download only the verified combined ZIP
+      - name: Get the two pinned ZIPs from the draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/releases/assets/972303549" \
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/972521794" \
             -H 'Accept: application/octet-stream' > idmLite.zip
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/972509040" \
+            -H 'Accept: application/octet-stream' > idmLite-tam.zip
       - name: Check the exact Windows-tested ZIP and every file inside
         env:
-          EXPECTED: 'ea331020e072120fc4077f1dc852153152e509f27f6924c54990a7953ecfcb4c'
+          FULL_SHA: '12953dbdd0bd33f552727b34f291aeaecd6e1a7ff4412d872d80eeec41924feb'
+          EXPECTED: 'c147429c572409c64f0b99871d1fbb4d9d3bc685cdc69c6004cf36f1babfbfcb'
         run: |
           set -euo pipefail
           mkdir public
           cp -r docs/download/. public/
-          cp idmLite.zip public/
+          (cd public && zip -q -X idmLite-deneme.zip deneme.txt && unzip -tq idmLite-deneme.zip)
+          cp idmLite.zip idmLite-tam.zip public/
           cd public
           echo "$EXPECTED  idmLite.zip" > SHA256SUMS.txt
+          echo "$FULL_SHA  idmLite-tam.zip" >> SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
+          unzip -q idmLite-tam.zip -d "$RUNNER_TEMP/full"
+          (cd "$RUNNER_TEMP/full" && sha256sum -c SHA256SUMS.txt --quiet)
+          full=$(unzip -p idmLite-tam.zip Video/desktop.json | jq -er '.version')
+          [[ "$full" == '0.14.0' && $(unzip -p idmLite-tam.zip extension/chrome/manifest.json | jq -er '.version') == "$full" ]]
           unzip -tq idmLite.zip
           unzip -q idmLite.zip -d "$RUNNER_TEMP/check"
           (cd "$RUNNER_TEMP/check" && sha256sum -c SHA256SUMS.txt --quiet)
           version=$(unzip -p idmLite.zip extension/chrome/manifest.json | jq -er '.version')
           desktop=$(unzip -p idmLite.zip Video/desktop.json | jq -er '.version')
-          [[ "$version" == '0.13.4' && "$desktop" == '0.13.1' ]]
+          [[ "$version" == '0.14.0' && "$desktop" == '0.13.1' ]]
           unzip -p idmLite.zip idmLite.deps.json | jq -e --arg v "idmLite/$desktop" '.libraries|has($v)'
           test -s feedback/index.html
           cp idmLite.zip idmLite-Video.zip
           sha256sum idmLite-Video.zip >> SHA256SUMS.txt
-          jq -n --arg v "$version" --arg d "$desktop" --arg sha "$EXPECTED" '{version:$v,extensionVersion:$v,desktopVersion:$d,sha256:$sha}' > version.json
+          jq -n --arg v "$version" --arg d "$desktop" --arg sha "$EXPECTED" --arg full "$full" --arg fullsha "$FULL_SHA" '{version:$d,packageVersion:$v,extensionVersion:$v,desktopVersion:$d,sha256:$sha,fullDesktopVersion:$full,fullSha256:$fullsha}' > version.json
           unzip -p idmLite.zip 'Beni Oku.txt' > kullanim.txt
           test -s kullanim.txt
       - uses: actions/upload-artifact@v7
@@ -60,6 +69,7 @@ jobs:
           name: verified-zip
           path: |
             public/idmLite.zip
+            public/idmLite-tam.zip
             public/SHA256SUMS.txt
           compression-level: 0
           retention-days: 1
@@ -84,6 +94,9 @@ jobs:
       - name: Verify the exact public ZIP on a second Windows image
         shell: pwsh
         run: |
+          ./scripts/test-manual-portable.ps1 -ArchivePath (Resolve-Path package/idmLite-tam.zip).Path -ExpectedCommit 'c37b2ba684f63b510e4eb184e2a95e664d29832e'
+          Copy-Item TestResults/manual-full.json TestResults/experimental.json
+          Copy-Item TestResults/manual-full.png TestResults/experimental.png
           $archive = (Resolve-Path package/idmLite.zip).Path
           # About checks the binary's source revision, not the later Pages/docs revision.
           $source = '2097cd78eca72dfe5b153bbacf01714d8946e6a7'
@@ -99,7 +112,7 @@ jobs:
           & "$root\KUR.cmd" --no-open
           if ($LASTEXITCODE) { throw 'Chrome registration failed' }
           $setup = Get-Content "$env:LOCALAPPDATA\idmLiteVideo\setup.json" -Raw | ConvertFrom-Json
-          if ($setup.extensionVersion -ne '0.13.4' -or $setup.version -ne '0.13.1' -or !$setup.filesReady -or !$setup.videoReady) {
+          if ($setup.extensionVersion -ne '0.14.0' -or $setup.version -ne '0.13.1' -or !$setup.filesReady -or !$setup.videoReady) {
             throw 'Desktop or video helper registration is incomplete.'
           }
           ./scripts/test-chrome-files.ps1 -DesktopFolder $root -Stage fresh
@@ -110,6 +123,8 @@ jobs:
         with:
           name: public-zip-proof
           path: |
+            TestResults/experimental.json
+            TestResults/experimental.png
             TestResults/manual-full.json
             TestResults/manual-full.png
             TestResults/chrome-files-fresh.json

@@ -11,6 +11,7 @@ let busy=false,timer,attempts=0,revision=0;
 
 async function issue(action) {
   if (busy || (action==="cancel" && !confirm("Video indirmesi iptal edilsin mi?"))) return;
+  if (action==="release" && !confirm("Bu video son 50 kayıtta görünmüyor. Eski indirme sürüyorsa ikinci kopya oluşabilir. Önce idmLite’ta kontrol edin. Takibi sonlandırıp yeniden indirmeye izin verilsin mi?")) return;
   if (action==="pause" && !confirm("Videoyu duraklatırsanız indirilen bölüm silinir. Devam ettiğinizde video baştan indirilir. Duraklatılsın mı?")) return;
   busy=true;
   clearTimeout(timer);
@@ -45,9 +46,9 @@ function render(job) {
   if(job.speed>0) rate.push(size(job.speed)+"/sn");
   if(job.eta>0) rate.push(duration(Math.ceil(job.eta))+" kaldı");
   el("speed").textContent=finished?"":rate.join(" · ");
-  el("toggle").hidden=!job.desktop || !["downloading","paused","queued","scheduled","probing"].includes(job.state);
-  el("toggle").textContent=paused?"Baştan indir":"Duraklat";
-  el("toggle").onclick=()=>issue(paused?"resume":"pause");
+  el("toggle").hidden=!job.legacyMissing && (!job.desktop || !["downloading","paused","queued","scheduled","probing"].includes(job.state));
+  el("toggle").textContent=job.legacyMissing?"Yeniden indirmeye izin ver":paused?"Baştan indir":"Duraklat";
+  el("toggle").onclick=()=>issue(job.legacyMissing?"release":paused?"resume":"pause");
   el("cancel").hidden=finished || (!job.direct && !job.desktop) || ["saving","disconnected"].includes(job.state);
   el("cancel").onclick=()=>issue("cancel");
   if(job.sha256 && !error) {

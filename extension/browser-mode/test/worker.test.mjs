@@ -143,7 +143,7 @@ function ask(type="status",action,override={}) {
   return new Promise(resolve=>runtime.onMessage.fire({type,key,action,id:"not-the-id"},
     {id:runtime.id,url,frameId:0,tab:{id:tabs.length},...override},resolve));
 }
-function bridge(t) {
+function bridge(t, running=false) {
   const fallback=runtime.connectNative;
   const frames=[];
   t.mock.method(runtime,"connectNative",name=>{
@@ -151,7 +151,7 @@ function bridge(t) {
     const port={onMessage:event(),onDisconnect:event(),disconnect(){},
       postMessage(data) {
         if (data.type==="ping") {
-          port.onMessage.fire({ok:true,appRunning:false,protocolVersion:2,requestId:data.requestId});
+          port.onMessage.fire({ok:true,appRunning:running,protocolVersion:2,requestId:data.requestId});
           return;
         }
         frames.push({data,port});
@@ -330,4 +330,42 @@ test("a blocked passive desktop ping goes straight to the local helper without s
   assert.deepEqual(sent.at(-1),{id,height:1080});
   assert.equal(status().direct,true);
   assert.equal(await ask("videoAction","cancel"),true);
+});
+
+test("legacy lists retain active videos, identify them in the popup and require confirmation before a fresh click",async t=>{
+  const {frames,reply}=bridge(t,true);
+  const stored={};
+  chrome.storage={session:{set:async values=>Object.assign(stored,values),remove:async key=>delete stored[key]}};
+  const reel={id:52,url:"https://www.instagram.com/reel/legacy_status/"};
+  chrome.action.onClicked.fire(reel);
+  await tick();
+  reply({id:guid});
+  await tick();
+  const row={id:guid,state:"downloading",progress:20,filename:"Demo",downloadedBytes:50};
+  const panel=new Promise(resolve=>runtime.onMessage.fire({type:"desktopStatus"},
+    {id:runtime.id,url:runtime.getURL("popup.html")},resolve));
+  reply({downloads:[row]});
+  assert.equal((await panel).items[0].isVideo,true);
+  const old=ask();
+  assert.equal(frames.at(-1).data.id,guid);
+  reply({ok:false});
+  assert.equal(frames.at(-1).data.id,undefined);
+  reply({downloads:[]});
+  assert.equal((await old).legacyMissing,true);
+  const cancelled=ask("videoAction","release");
+  reply({downloads:[row]});
+  assert.equal(await cancelled,false);
+  const again=ask();
+  reply({downloads:[]});
+  assert.equal((await again).legacyMissing,true);
+  const confirmed=ask("videoAction","release");
+  reply({downloads:[]});
+  assert.equal(await confirmed,true);
+  assert.deepEqual(stored,{});
+  assert.equal(frames.filter(f=>f.data.type==="queueVideo").length,1);
+  chrome.action.onClicked.fire(reel);
+  await tick();
+  assert.equal(frames.filter(f=>f.data.type==="queueVideo").length,2);
+  reply({ok:false,error:"rejected"});
+  await tick();
 });

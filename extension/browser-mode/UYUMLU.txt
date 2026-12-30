@@ -1,0 +1,15 @@
+UYUMLULUK PAKETİ • Chrome ve yardımcı 0.14.0 • Windows uygulaması 0.13.1
+
+Bu pakette Hakkında ekranı 0.13.1 gösterir. Masaüstü eski sürümdür.
+Chrome eklentisi, video yardımcısı ve 00-BASLA günceldir.
+
+Şu düzeltmeler için tam 0.14.0 Windows sürümü gerekir.
+• Güncelleme uyarısının düzelmesi ve sürümlerin ayrı gösterilmesi
+• Sunucuda değişen dosya için daha güvenli yeniden deneme
+• Hedefi ve dosya adını seçme, oturum yenileme
+• Masaüstünde video duraklatma uyarısı ve paylaşım bağlantılarını tanıma
+• Masaüstünden ortak hız denetimi ve eski kuyruk kaydını kimlikle sorgulama
+
+Yeniden güncelleme uyarısı alabilirsin. Güvenlik ayarlarını kapatma.
+Videoları Chrome simgesinden başlat. Duraklatınca video baştan iner.
+Önemli dosyalarda yayıncının SHA-256 özetini ayrıca doğrula.

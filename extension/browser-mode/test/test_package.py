@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,3 +70,33 @@ class PackageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 package.windows(self.archive, self.chrome, self.write())
             del self.files[key]
+
+    def test_explicit_compat_pack_preserves_desktop_and_rehashes_only_changed_helper(self):
+        # Resolve only the two external runtime inputs to local fixtures. Package real source files.
+        runtime, wheel = self.root / "python.zip", self.root / "sample.whl"
+        with zipfile.ZipFile(runtime, "w") as archive:
+            archive.writestr("python314._pth", "python314.zip")
+        with zipfile.ZipFile(wheel, "w") as archive:
+            archive.writestr("fixture/licenses/LICENSE", "test")
+        with patch.object(package, "dependency", side_effect=[runtime, wheel, runtime, wheel]):
+            primary = package.video(self.root)
+            compat = package.video(self.root, compat_desktop=True)
+        self.assertEqual({k for k in primary if primary[k] != compat[k]},
+                         {"Video/files.json", "Video/yerel/masaustu.py"})
+        helper = compat["Video/yerel/masaustu.py"]
+        self.assertIn(b'DESKTOP_VERSION = "0.13.1"', helper)
+        self.assertIn(f'VERSION = "{package.VERSION}"'.encode(), helper)
+        self.assertEqual(json.loads(compat["Video/files.json"])["yerel/masaustu.py"], package.sha(helper))
+        self.files["idmLite.deps.json"] = b'{"libraries":{"idmLite/0.13.1":{}}}'
+        self.files["extension/firefox/manifest.json"] = b'{"version":"0.13.1"}'
+        digest = self.write()
+        with self.assertRaisesRegex(ValueError, "Unknown compatibility"):
+            package.windows(self.archive, compat, digest, compat_desktop=True)
+        with self.assertRaisesRegex(ValueError, "version mismatch"):
+            package.windows(self.archive, primary, digest)
+        with patch.object(package, "COMPAT_SHA256", digest):
+            combined = package.windows(self.archive, compat, digest, compat_desktop=True)
+        self.assertIn("UYUMLULUK PAKETİ", combined["Beni Oku.txt"].decode("utf-8-sig").splitlines()[0])
+        self.assertEqual(json.loads(combined["Video/desktop.json"])["version"], "0.13.1")
+        for name in masaustu.REQUIRED:
+            self.assertEqual(self.files[name], combined[name])

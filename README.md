@@ -1,34 +1,36 @@
-# idmLite 0.13.4 · Test sürümü
+# idmLite 0.14.0 · Test sürümü
 
-**[0.13.4 test ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.13.4)** · [Kısa kullanım rehberi](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.13.4) · [Sürüm notları](CHANGELOG.md)
+**[Önerilen 0.14.0 uyumluluk ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.14.0)** · [Kısa kullanım rehberi](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.14.0) · [Sürüm notları](CHANGELOG.md)
 
 Windows 10/11 x64 için ücretsiz, çok bağlantılı indirme yöneticisi. Bağlantıları kendiniz ekleyebilir veya tek Chrome eklentisiyle dosya ve video indirmelerini masaüstü kuyruğuna gönderebilirsiniz. GitHub hesabı ve yönetici yetkisi gerekmez.
 
+**İlk kez kullanıyorsanız yukarıdaki uyumluluk paketini seçin.** Chrome eklentisi ve video yardımcısı 0.14.0, Windows uygulaması 0.13.1 sürümünde. Hakkında ekranında 0.13.1 görmeniz normal. Smart App Control açık test bilgisayarında bu ZIP’ten uygulama açıldı ve yerel dosya indirme testi geçti.
+
+[Deneysel tam paket](https://godbutdemi.github.io/idm-lite/idmLite-tam.zip?v=0.14.0) masaüstü 0.14.0 özelliklerini içerir. GitHub’daki Windows testlerini geçti. Aynı kişisel bilgisayarda Smart App Control bu paketin idmLite.exe dosyasını engelledi. İki paketi ayrı klasörlerde tutun. Güvenliği kapatmayın. [Paket farkları ve test sonuçları](docs/PROJE-DURUMU.md)
+
 **Chrome’da ZIP veya PDF bağlantısına tıklayın.** idmLite kapalıysa açılır. Adresi kontrol edip **URL ekle** ile onaylayın. Pencere arkada kalırsa görev çubuğundaki idmLite simgesine tıklayın. [Smart App Control açıkken test sonuçları](docs/PROJE-DURUMU.md) · [Windows uyarısı](#windows-uyarısı)
 
-**Önceki bir sürümden geçiyorsanız** eski uygulamayı kapatın, ZIP’i ayrı bir klasöre ayıklayın, yeni **KUR.cmd** dosyasını çalıştırın ve `chrome://extensions` sayfasında idmLite kartını yenileyin. Yalnızca uygulamayı açmak eski Chrome kaydını güncellemez.
-
-**Sürümler.** Bu ZIP, 0.13.1 Windows uygulamasını 0.13.4 Chrome eklentisi ve yardımcısıyla birlikte içerir. Hakkında ekranında 0.13.1 görünmesi normaldir.
-
-**0.13.4’te Instagram Reels** için yardımcı yanlış etiketlenmiş MP4 dosyalarını da denetler ve dördüncü seçenekten sonrakileri inceleyebilir. Görüntü kalitesi, gönderinin erişilebilen sürümlerine bağlıdır. [Instagram’ın rehberinde](https://creators.instagram.com/blog/best-camera-settings-instagram-reels) anlatılan 4K dışa aktarma, izleyiciye 4K video sunulacağını garanti etmez.
-
-**0.13.3’te TikTok** videolarında birden fazla ses izi varsa yardımcı görüntüyle uyumlu tek bir ses izi seçer. Görüntüyü ve sesi yeniden kodlamadan aynı dosyaya aktarır, ardından dosyanın tamamını kontrol eder. Çözünürlük kaynağın sunduğu seçeneklerle sınırlıdır.
-
-**0.13.2’de Instagram Reels** için çözünürlüğü belirtilmeyen MP4 seçeneklerinin dosya başlığı da okunur. Böylece kalite seçiminde yüksek çözünürlüklü sesli dosyalar da hesaba katılır.
-
-Paket kişisel kullanım içindir, garanti verilmez. Aşağıdaki yönergeler 0.13.4 içindir.
+Paket imzasız ve kişisel kullanım içindir. Garanti verilmez. Windows engellerse güvenliği kapatmayın.
 
 ## ZIP’ten başlama
 
-1. Yukarıdaki ZIP’i indirin ve [özetini kontrol edin](#sha-256-doğrulaması). GitHub’daki **Code → Download ZIP** yalnızca kaynak kodunu içerir.
-2. ZIP’e sağ tıklayıp **Tümünü ayıkla** ile yazabildiğiniz, boş bir klasör seçin. Dosyaları bir arada tutun. Kısa yönergeler **Beni Oku.txt** içindedir.
-3. **idmLite.exe**’yi açın. **URL ekle** ile dosya bağlantısını yapıştırıp onaylayın. Başlangıçta dosyalar programın yanındaki `Downloads` klasörüne kaydedilir. Yalnız bu özelliği kullanacaksanız başka bir adım gerekmez.
+1. ZIP’i indirin ve [özetini kontrol edin](#sha-256-doğrulaması). GitHub’daki **Code → Download ZIP** kaynak kodunu içerir.
+2. ZIP’e sağ tıklayıp **Tümünü ayıkla** ile boş bir klasöre çıkarın. Dosyaları bir arada tutun. **00-BASLA.cmd**’ye çift tıklayın. Uzantılar gizliyse adı **00-BASLA** olur.
+3. Seçtiğiniz numarayı yazıp Enter’a basın. **Önceki sürümden geçiyorsanız ilk işlem olarak 3’ü seçin.**
+
+| Seçenek | Ne yapar? |
+|---|---|
+| 1 · Dosya indir | **URL ekle** ile bağlantıyı yapıştırıp onaylayın. Doğrudan **idmLite.exe** de kullanılabilir. |
+| 2 · Chrome’u bağla | Dosya ve video araçlarını hazırlar. Aşağıdaki Chrome adımlarını tamamlayın. |
+| 3 · Güncelle | [Eski geçmişi, ayarları ve indirmeleri taşıyın](#güncelleme-ve-kaldırma). |
+
+Yeni kurulumda dosyalar kullanıcı klasörünüzdeki **Downloads / idmLite** içinde kategorilere ayrılır. Ayarlar’dan varsayılan klasörü değiştirebilirsiniz. Yalnızca tam pakette tek bir iş için dosya adı ve hedef de seçilebilir. **Klasörü aç** ile dosyanızı bulun. Kullandığınız klasör özel bağlantılar içerebilir. Arkadaşlarınıza yalnız [indirme sayfasını](https://godbutdemi.github.io/idm-lite/) iletin.
 
 ![idmLite koyu temada indirme listesi ve kategori filtreleri](docs/idmLite.png)
 
 ### Chrome’u bağlama
 
-1. Uygulamada **Araçlar → Eklenti kurulumu → Kur veya onar**’ı seçin. Aynı işlemi ZIP’ten çıkan **KUR.cmd** dosyasına çift tıklayarak da başlatabilirsiniz. İkisini birden çalıştırmayın. İlk kurulum video araçları için yaklaşık 109 MB indirir. Python, FFmpeg veya yt-dlp’yi ayrıca kurmanız gerekmez.
+1. **00-BASLA → 2** veya **Araçlar → Eklenti kurulumu → Kur veya onar**’ı seçin. Aynı işlemi ZIP’ten çıkan **KUR.cmd** dosyasına çift tıklayarak da başlatabilirsiniz. İkisini birden çalıştırmayın. İlk kurulum video araçları için yaklaşık 109 MB indirir. Python, FFmpeg veya yt-dlp’yi ayrıca kurmanız gerekmez.
 2. Chrome’da `chrome://extensions` sayfasını açın. **Geliştirici modu → Paketlenmemiş öğe yükle** ile kurulumun gösterdiği **`%LOCALAPPDATA%\idmLiteVideo\chrome`** klasörünü seçin. Geliştirici modu uyarısı normaldir. Bu klasörü taşımayın.
 3. idmLite simgesini sabitleyin. Aynı klasör yüklüyse eklenti kartını yenileyin. Daha önce başka bir klasörden kurduğunuz idmLite eklentilerini kapatın.
 
@@ -59,24 +61,30 @@ Video araçları yüklenemezse dosya aktarımı yine kurulabilir. Video yardımc
 
 ## Güncelleme ve kaldırma
 
-Masaüstü ve eklenti aynı [sürüm bilgisini](https://godbutdemi.github.io/idm-lite/version.json) kullanır. Güncelleme otomatik kurulmaz.
+Güncelleme otomatik kurulmaz. Uyumluluk paketinde **Hakkında** ekranında 0.13.1, Chrome’daki eklenti kartında 0.14.0 görmelisiniz. Güncel [sürüm bilgisinde](https://godbutdemi.github.io/idm-lite/version.json) `packageVersion` paketi, `extensionVersion` eklentiyi ve `version` önceki masaüstü uygulamasını belirtir. Tam paketin Hakkında ekranı bileşen sürümlerini ayrı gösterir.
 
-1. İşlerin bitmesini bekleyin ve eski uygulamadan çıkın. İndirmelerinizi, `config.json` ve `state.db` dosyalarını yedekleyin. Kullandığınız klasörü başkasına göndermeyin. Yukarıdaki temiz ZIP bağlantısını paylaşın.
-2. Yeni ZIP’i ayrı bir klasöre ayıklayın, yeni **KUR.cmd**’yi çalıştırın ve Chrome’da eklenti kartını yenileyin. Uygulamada **Hakkında** ve Chrome kartında aynı sürümü kontrol edin. Eski klasördeki dosyalar kendiliğinden taşınmaz.
-3. Aynı sürümün klasörünü aynı sürücüde taşıdıysanız yeni konumdan **idmLite.exe**’yi açın. Eski program artık yoksa ve doğrulanan yardımcı birebir eşleşiyorsa bağlantı otomatik onarılabilir. Gerekirse **Kur veya onar**’ı çalıştırın.
-4. Kaldırmak için Chrome’dan eklentiyi kaldırın. İndirmeleri bitirip uygulamadan çıkın ve **KALDIR.cmd**’yi açın. Bu paketin bağlantıları ve doğrulanan yardımcı dosyaları kaldırılır. **Downloads** klasörünü koruyun. Uygulama klasörünü silmek içindeki indirmeleri de siler.
+1. İşleri bitirin. Eski uygulamayı saat simgesinden **Çıkış** ile kapatın. Eski klasörü saklayın.
+2. Yeni ZIP’i ayrı ve boş klasöre ayıklayın. **Uygulamayı ilk kez açmadan 00-BASLA → 3** ile kendi eski klasörünüzü onaylayın veya eski idmLite.exe dosyasını seçin.
+3. Onay verdiğinizde geçmiş ve ayarlar yedeklenir. Eski uygulamanın Downloads klasörü ve yarım işler kişisel indirme dizinine kopyalanıp doğrulanır. Kopyalar için boş alan gerekir. Özel hedefler yerinde kalır. Çakışma varsa ayrı bir alt klasör oluşturulur. Onceki-surum-yedegi içindeki verileri paylaşmayın. Açık işler kendiliğinden başlamaz.
+4. **2** ile yeni bağlantıyı kurup Chrome’daki idmLite kartını yenileyin. Yeni uygulamanın geçmişini ve dosyalarını doğrulayın. Yanlışlıkla boş bir veritabanı açtıysanız üzerine yazmayın. Temiz bir klasörden yeniden başlayın.
+5. Kaldırırken önce Chrome’dan eklentiyi kaldırın. Uygulamadan çıkıp **KALDIR.cmd**’yi açın. Dosyalarınızın ve yedeklerinizin nerede olduğunu kontrol edin. Program klasörünü silmek o klasörün içindeki dosyaları da siler.
 
 ## Hata bildirimi ve günlükler
 
 Uygulamada veya Chrome’da **Geri bildirim ver** düğmesini kullanın. Chrome, [web formunu](https://godbutdemi.github.io/idm-lite/feedback/) açar. Ne beklediğinizi ve gördüğünüz hata metnini yazın. Parola, çerez, geçici medya adresi veya özel bağlantı eklemeyin. Güvenlik açıkları için [özel bildirim yolunu](SECURITY.md) izleyin.
 
-**Gönder** seçildiğinde FormSubmit’e kategori, mesaj ve varsa yanıt adresiniz gönderilir. Chrome eklenti sürümünü ekler. Windows’ta sürüm ve sistem bilgisi ile günlük özeti seçeneklerini önizlemeden kontrol edebilirsiniz. Günlük paylaşımı varsayılan olarak kapalıdır. Gönderim doğrulanamazsa metni kopyalayıp daha sonra tekrar deneyin. Hizmetin kabul yanıtı posta kutusuna teslimi garanti etmez.
+**Gönder** seçildiğinde FormSubmit’e kategori, mesaj ve varsa yanıt adresiniz gönderilir. Eklenti bağlantısı, çalışan eklentinin sürümünü forma ekler. Doğrudan açılan web formunda sürüm bilinmiyor görünür. Windows’ta sürüm ve sistem bilgisi ile günlük özeti seçeneklerini önizlemeden kontrol edebilirsiniz. Günlük paylaşımı varsayılan olarak kapalıdır. Gönderim doğrulanamazsa metni kopyalayıp daha sonra tekrar deneyin. Hizmetin kabul yanıtı posta kutusuna teslimi garanti etmez.
 
 Olay günlükleri `%APPDATA%\idmLite\logs` altında yedi gün tutulur. Taşınabilir pakette ayarlar ve geçmiş programın yanındadır. İndirme geçmişi özel adresler içerebilir.
 
 ## SHA-256 doğrulaması
 
-ZIP’in yanına [SHA256SUMS.txt](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.13.4) dosyasını indirin. PowerShell’i bu klasörde açın. Beklenen özeti ayrıca gönderen kişiden güvenilir bir kanalla teyit edin.
+| ZIP | SHA-256 |
+| --- | --- |
+| Önerilen `idmLite.zip` | `c147429c572409c64f0b99871d1fbb4d9d3bc685cdc69c6004cf36f1babfbfcb` |
+| Deneysel `idmLite-tam.zip` | `12953dbdd0bd33f552727b34f291aeaecd6e1a7ff4412d872d80eeec41924feb` |
+
+ZIP’in yanına [SHA256SUMS.txt](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.14.0) dosyasını indirin. PowerShell’i bu klasörde açın. Beklenen özeti ayrıca gönderen kişiden güvenilir bir kanalla teyit edin. Tam pakette aşağıdaki dosya adını `idmLite-tam.zip` olarak değiştirin.
 
 ```powershell
 $zip = 'idmLite.zip'
@@ -111,6 +119,9 @@ Defender karantinası varsa Koruma geçmişindeki algılama adını ve dosya ad�
 ## Bilinen sınırlar
 
 - Hazır ZIP’in birleşik kurulumu Chrome içindir. Kaynak depodaki ayrı Edge ve Firefox bileşenleri bu kurulumun kapsamı dışındadır.
+- **Uyumluluk paketi** önceki indirme motorunu kullanır. Sunucudaki dosya bağlantı kesildiği sırada değişirse ve sunucu bir sürüm bilgisi vermiyorsa otomatik tekrarda eski ve yeni parçalar karışabilir. Önemli dosyalarda yayıncının SHA-256 özetiyle karşılaştırın. Oturum yenileme ve videoları da kapsayan ortak hız sınırı bu masaüstü sürümünde yoktur.
+- **Deneysel tam paket** bu durumlar için ek kontroller içerir. Dosyanın sürümünü doğrulayacak ETag veya Last-Modified bulunmazsa tek aktarım kullanılır ve kesilince baştan başlanır. Oturumu sona eren yarım işte **Devam et** ile yeni oturum bilgisi girilebilir. Yenilenen bilgi bellekte tutulur.
+- Tam pakette genel hız sınırı normal dosyalar ve birleşik masaüstü video kuyruğunda paylaşılır. Bağımsız Chrome indirmesi ve eski genel adres aracı bu sınırı paylaşmaz.
 - Aralık isteklerini desteklemeyen kaynaklarda devam işlemi baştan başlayabilir. Duraklatılan videolar yeniden başlar. Ayrı ses ve görüntü akışları arasında ilerleme değişebilir. Birleştirme için ek disk alanı gerekir.
 - Devam eden canlı yayınlar, DRM korumalı içerikler, giriş veya ödeme gerektiren videolar desteklenmez. Site değişiklikleri, HTTP 403 yanıtı veya bölge sınırları indirmeyi engelleyebilir.
 - Windows denetimleri imzasız test bileşenlerini de engelleyebilir. Eksik sonuçları veya çalıştırılmamış kontrolleri başarılı saymayın.
@@ -137,11 +148,13 @@ node scripts/browser-fixture.mjs --check
 ./scripts/test-manual-portable.ps1 -WithoutBrowser
 ./scripts/test-portable.ps1 -RequireManifest
 ./scripts/test-native-host.ps1
-$zip = 'artifacts/windows/idmLite-0.13.1-win-x64-portable.zip'
+$zip = 'artifacts/windows/idmLite-0.14.0-win-x64-portable.zip'
 python -B extension/browser-mode/package.py --desktop $zip --desktop-sha256 (Get-FileHash -LiteralPath $zip).Hash --cache artifacts/tools --output artifacts/public
 ```
 
-İlk ZIP, Windows uygulaması ve yerel aracı sınamak için ara çıktıdır. Son komut birleşik **`artifacts/public/idmLite.zip`** ve dış SHA-256 listesini oluşturur. `dotnet run` kurulu Chrome yardımcısını içermez. Son ZIP’i ayrıca temiz klasörde sınayın. [Eklenti testleri](extension/browser-mode/README.md#yerel-geliştirme)
+İlk ZIP, Windows uygulaması ve yerel aracı sınamak için ara çıktıdır. Son komut tam sürümün birleşik **`artifacts/public/idmLite.zip`** ve dış SHA-256 listesini oluşturur. `dotnet run` kurulu Chrome yardımcısını içermez. Son ZIP’i ayrıca temiz klasörde sınayın. [Eklenti testleri](extension/browser-mode/README.md#yerel-geliştirme)
+
+Uyumluluk paketi için `package.py` komutuna `--compat-desktop` eklenir. Girdi yalnızca SHA-256 değeri `3362eabdf810e4a2390abe1bfa0918167f0c0ea85bc34c704a0cb410257f7da4` olan özgün 0.13.1 Windows ara ZIP’idir. Bu seçenek masaüstü ikili dosyalarını değiştirmez. Çıktıyı farklı bir klasöre yazın.
 
 ### Kurulum ve kaldırma kontrolü
 

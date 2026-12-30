@@ -42,12 +42,12 @@ export function validId(id) {
     /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
 }
 
-function cleanItems(downloads) {
+function cleanItems(downloads, knownVideo) {
   if (!Array.isArray(downloads)) return [];
   return downloads.filter(row => validId(row?.id) && states.has(row.state) &&
     typeof row.filename === "string").slice(0, 5).map(row => ({
     id: row.id, state: row.state, filename: row.filename.split(/[\\/]/).pop().slice(0, 512),
-    ...(row.isVideo === true ? {isVideo:true} : {}),
+    ...(row.isVideo === true || knownVideo(row.id) ? {isVideo:true} : {}),
     progress: Number.isFinite(row.progress) ? Math.min(100, Math.max(0, row.progress)) : 0,
     speed: Number.isFinite(row.speed) && row.speed > 0 ? row.speed : 0,
     totalBytes: Number.isSafeInteger(row.totalBytes) && row.totalBytes >= 0 ? row.totalBytes : null
@@ -214,7 +214,7 @@ export async function fileSession(api, fields, allowed) {
   }
 }
 
-export function installDesktop(api, videoNames = new Map()) {
+export function installDesktop(api, videoNames = new Map(), knownVideo = () => false) {
   const recent = new Map();
 
   function submit(fields, allowed) {
@@ -272,7 +272,7 @@ export function installDesktop(api, videoNames = new Map()) {
     if (message?.type === "desktopStatus") {
       exchange(api, {type:"ping"}).then(response => reply({
         connected: !!response, appRunning: response?.appRunning === true,
-        items: cleanItems(response?.downloads)
+        items: cleanItems(response?.downloads,knownVideo)
       }));
       return true;
     }

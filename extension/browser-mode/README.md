@@ -1,14 +1,16 @@
-# idmLite 0.13.4 · Chrome eklentisi
+# idmLite 0.14.0 · Chrome eklentisi
 
-**[Windows test ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.13.4)** · [Kurulum ve doğrulama](../../README.md) · [Geri bildirim ver](https://godbutdemi.github.io/idm-lite/feedback/)
+**[Önerilen uyumluluk ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.14.0)** · [Kurulum ve doğrulama](../../README.md) · [Geri bildirim ver](https://godbutdemi.github.io/idm-lite/feedback/)
 
-Bu paket imzasızdır. Windows, bu imzasız paketin çalışmasını engelleyebilir. Güvenlik ayarlarınızı kapatmayın. Bu belge 0.13.4 kullanımını anlatır. Bu klasördeki 0.12.x test raporları önceki sürümlere aittir.
+Önerilen ZIP’te eklenti ve video yardımcısı **0.14.0**, Windows uygulaması **0.13.1** sürümündedir. Eklenti sürümünü Chrome kartından kontrol edin. [Deneysel tam ZIP](https://godbutdemi.github.io/idm-lite/idmLite-tam.zip?v=0.14.0) masaüstü 0.14.0 içerir. Smart App Control açık test bilgisayarında tam sürümün çalışması engellendi.
+
+Bu paket imzasızdır. Windows, bu imzasız paketin çalışmasını engelleyebilir. Güvenlik ayarlarınızı kapatmayın. Bu belge 0.14.0 kullanımını anlatır. Bu klasördeki 0.12.x test raporları önceki sürümlere aittir.
 
 ## İlk kurulum
 
 1. Önceki idmLite çalışıyorsa indirmelerin bitmesini bekleyin. Saatin yanındaki simgesinden **Çıkış**’ı seçin.
 2. Windows’ta ZIP’e sağ tıklayıp **Tümünü ayıkla** ile boş bir klasör seçin. **idmLite.exe** ve yanındaki dosyaları bir arada tutun.
-3. **KUR.cmd**’ye çift tıklayın. Uzantılar gizliyse adı **KUR** olarak görünür. Aynı işlemi uygulamadaki **Araçlar → Eklenti kurulumu → Kur veya onar** üzerinden başlatabilirsiniz. İlk kurulum video araçları için yaklaşık 109 MB indirir. Python, yt-dlp ve FFmpeg’i ayrıca kurmanız gerekmez.
+3. İlk kurulumda **00-BASLA.cmd → 2** seçin. Güncelleme yapıyorsanız yeni uygulamayı açmadan **3** ile geçmişi aktarın. Uzantılar gizliyse adı **00-BASLA** olarak görünür. Aynı işlemi uygulamadaki **Araçlar → Eklenti kurulumu → Kur veya onar** üzerinden başlatabilirsiniz. İlk kurulum video araçları için yaklaşık 109 MB indirir. Python, yt-dlp ve FFmpeg’i ayrıca kurmanız gerekmez.
 4. Chrome’da `chrome://extensions` sayfasını açın. **Geliştirici modu → Paketlenmemiş öğe yükle** ile **`%LOCALAPPDATA%\idmLiteVideo\chrome`** klasörünü seçin. Geliştirici modu uyarısı normaldir. Bu klasörü taşımayın.
 5. idmLite simgesini sabitleyin. Daha önce başka bir klasörden yüklenen eski idmLite eklentilerini kapatın.
 
@@ -42,7 +44,11 @@ Kaydetme hakkınız olan herkese açık videonun kendi sayfasını açın. Oynat
 | Instagram Reels | Tek bir Reel’in `instagram.com/reel/kod/` veya `instagram.com/reels/kod/` bağlantısını açın. |
 | TikTok | Videonun `tiktok.com/@kullanıcı/video/numara` biçimindeki adresini açın. Kısa paylaşım bağlantısını önce tarayıcıda açıp yönlendirmenin bitmesini bekleyin. |
 
-Sonuç sekmesi indirme durumunu gösterir. Boyut ve hız biliniyorsa yüzde ve kalan süreyi izleyebilirsiniz. Masaüstü kuyruğundaki işleri uygulamadan yönetebilirsiniz. Video duraklatıldıktan sonra baştan başlayabilir. Masaüstünde **Klasörü aç**, Chrome’a kaydedilen dosyalarda **Ctrl+J** kullanın.
+Sonuç sekmesi indirme durumunu gösterir. Boyut ve hız biliniyorsa yüzde ve kalan süreyi izleyebilirsiniz. Masaüstü kuyruğundaki işleri uygulamadan yönetebilirsiniz. Video duraklatıldıktan sonra baştan başlar. Masaüstünde **Klasörü aç**, Chrome’a kaydedilen dosyalarda **Ctrl+J** kullanın.
+
+Uyumluluk paketinde Chrome, masaüstündeki son 50 kaydı görebilir. Video bu listeden çıkarsa önce masaüstü kuyruğuna ve Geçmiş’e bakın. Aktif iş yoksa **Yeniden indirmeye izin ver** ile eski takibi sonlandırıp simgeye tekrar tıklayın. Devam eden bir iş varsa ikinci kopya başlatmayın. Tam sürüm, işi doğrudan kimliğiyle sorgular ve birleşik kuyruğa ortak hız sınırı uygular.
+
+Özellikle kısa paylaşım bağlantılarını Chrome’da açın. Önceki masaüstünün URL formu bazı video adresleri için ikinci bir araç kurulumu önerebilir. Her iki pakette de videoyu duraklatmak ilerlemeyi siler. Chrome önce onay ister. Masaüstü uyarısı yalnız tam pakette bulunur.
 
 - **Kuyruktan onay alınamadı** mesajında tekrar tıklamadan önce uygulamadaki listeyi kontrol edin. İki kopya başlamaması için belirsiz aktarım yeniden gönderilmez.
 - **Video araçları eksikse** internet bağlantısını kontrol edip **KUR.cmd**’yi çalıştırın. Dosya aktarımı ayrı kurulur.
@@ -55,7 +61,7 @@ Video olmayan bir sayfada simgeyi açıp bağlantıyı elle de girebilirsiniz. *
 
 ## Güncelleme ve kaldırma
 
-Güncellemeden önce işleri tamamlayıp eski uygulamadan çıkın. Yeni ZIP’i ayrı bir klasöre ayıklayın. Yeni **KUR.cmd**’yi çalıştırın, ardından `chrome://extensions` üzerinde idmLite kartını yenileyin. Chrome’da eklentinin 0.13.4 olduğunu doğrulayın. Masaüstü uygulaması 0.13.1 sürümünde kalır. Dosya ya da video ayarları değişmeden bağlantı koparsa **Kur veya onar**’ı kullanın.
+Güncellemeden önce eski uygulamadan çıkın. Yeni ZIP’i boş bir klasöre ayıklayın. 00-BASLA → 3 ile eski verileri doğrulayıp aktarın. 2 ile Chrome’u bağlayın ve eklenti kartını yenileyin. Önceki klasörü doğrulama bitene kadar saklayın.
 
 Kaldırmak için indirmeleri bitirin, Chrome’dan eklentiyi kaldırın, uygulamadan çıkın ve **KALDIR.cmd**’yi çalıştırın. Kurulum bu paketin Chrome kayıtlarını ve doğrulanan yardımcı dosyalarını temizler. Değiştirilen dosyalar ile indirmeler korunur. Ana klasörü silmeden önce indirmelerinizi yedekleyin.
 

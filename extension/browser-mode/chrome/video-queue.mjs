@@ -52,9 +52,10 @@ export async function refreshQueue(job) {
     return job.status;
   }
   const row = Array.isArray(reply?.downloads) && reply.downloads.find(item => item?.id === job.queueId);
+  job.legacyMissing = !!(reply?.legacyList && reply.appRunning === true && Array.isArray(reply.downloads) && !row);
   const status = row && rowStatus(row,job.minimum || 1);
   if (!status) {
-    return {...job.status, state:"disconnected",speed:0,eta:0,message:reply?.appRunning
+    return {...job.status, state:"disconnected",legacyMissing:job.legacyMissing,speed:0,eta:0,message:reply?.appRunning
       ? "Kayıt son indirmelerde bulunamadı. idmLite geçmişini kontrol edin."
       : "Masaüstüne ulaşılamıyor. idmLite’ı açın. Bağlantı yeniden denenecek."};
   }

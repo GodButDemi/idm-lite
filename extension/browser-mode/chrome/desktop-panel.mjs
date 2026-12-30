@@ -96,7 +96,9 @@ function bytes(n) {
 
 async function issue(item, action) {
   if (busy || (action === "cancel" && !confirm(item.filename + " indirmesi iptal edilsin mi?"))) return;
-  if (action==="pause" && item.isVideo && !confirm("Videoyu duraklatırsanız indirilen bölüm silinir. Devam ettiğinizde video baştan indirilir. Duraklatılsın mı?")) return;
+  if (action==="pause" && !confirm(item.isVideo
+    ? "Videoyu duraklatırsanız indirilen bölüm silinir. Devam ettiğinizde video baştan indirilir. Duraklatılsın mı?"
+    : "İndirme duraklatılsın mı? Video işlerinde devam edince aktarım baştan başlar.")) return;
   busy = true;
   revision++;
   clearTimeout(poll);

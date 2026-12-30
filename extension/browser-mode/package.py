@@ -10,6 +10,9 @@ import zipfile
 ROOT = Path(__file__).resolve().parent
 VERSION = "0.14.0"
 DESKTOP_VERSION = "0.14.0"
+COMPAT_VERSION = "0.13.1"
+# This exact Windows archive supplied the desktop binaries in the 0.13.4 package.
+COMPAT_SHA256 = "3362eabdf810e4a2390abe1bfa0918167f0c0ea85bc34c704a0cb410257f7da4"
 PINS = [
     {
         "name": "python-3.14.11-embed-amd64.zip",
@@ -42,7 +45,7 @@ def text(path):
     return (ROOT / path).read_text(encoding="utf-8-sig").replace("\n","\r\n").encode()
 
 
-def video(cache):
+def video(cache, *, compat_desktop=False):
     files = {}
     for sub, types in (("chrome", {".css",".js",".html",".png",".json",".mjs",".txt"}),
                        ("yerel", {".py",".js",".html",".cmd"})):
@@ -64,6 +67,12 @@ def video(cache):
             raise ValueError("Missing bundle file " + required)
     if json.loads(files["chrome/manifest.json"])["version"] != VERSION:
         raise ValueError("Wrong extension version")
+    if compat_desktop:
+        source = files["yerel/masaustu.py"]
+        pin = f'DESKTOP_VERSION = "{DESKTOP_VERSION}"'.encode()
+        if source.count(pin) != 1:
+            raise ValueError("Missing desktop version in helper")
+        files["yerel/masaustu.py"] = source.replace(pin, f'DESKTOP_VERSION = "{COMPAT_VERSION}"'.encode())
     with zipfile.ZipFile(dependency(cache, PINS[0])) as runtime:
         for name in runtime.namelist():
             if Path(name).name != name or "\\" in name:
@@ -84,7 +93,10 @@ def video(cache):
     return result
 
 
-def windows(path, additions, desktop_sha256):
+def windows(path, additions, desktop_sha256, *, compat_desktop=False):
+    version = COMPAT_VERSION if compat_desktop else DESKTOP_VERSION
+    if compat_desktop and desktop_sha256.lower() != COMPAT_SHA256:
+        raise ValueError("Unknown compatibility archive")
     if sha(path.read_bytes()) != desktop_sha256.lower():
         raise ValueError("Unknown desktop archive")
     base = {}
@@ -101,8 +113,8 @@ def windows(path, additions, desktop_sha256):
     sums = base.pop("SHA256SUMS.txt").decode("utf-8-sig").splitlines()
     if sorted(sums) != sorted(sha(data) + "  " + key for key, data in base.items()):
         raise ValueError("Invalid desktop file checksums")
-    if ("idmLite/" + DESKTOP_VERSION not in json.loads(base["idmLite.deps.json"])["libraries"]
-            or json.loads(base["extension/firefox/manifest.json"])["version"] != DESKTOP_VERSION):
+    if ("idmLite/" + version not in json.loads(base["idmLite.deps.json"])["libraries"]
+            or json.loads(base["extension/firefox/manifest.json"])["version"] != version):
         raise ValueError("Desktop version mismatch")
     # Pin this build's loadable files, excluding editable settings and user data.
     pins = {k: sha(v) for k, v in base.items() if k.lower().endswith((".exe", ".dll",
@@ -112,7 +124,7 @@ def windows(path, additions, desktop_sha256):
                 "native-host/IdmLite.NativeHost.exe"}
     if not required.issubset(pins) or sum(k.startswith("native-host/") for k in base) != 1:
         raise ValueError("Expected a complete desktop build and a single native host")
-    base["Video/desktop.json"] = json.dumps({"version": DESKTOP_VERSION, "sha256": pins}, sort_keys=True).encode()
+    base["Video/desktop.json"] = json.dumps({"version": version, "sha256": pins}, sort_keys=True).encode()
     # Only one unpacked Chrome extension. Keep independent Firefox support.
     base = {k:v for k,v in base.items() if not k.startswith("extension/chrome/")}
     base.update({k:v for k,v in additions.items() if k!="LICENSE"})
@@ -121,7 +133,8 @@ def windows(path, additions, desktop_sha256):
     base["00-BASLA.cmd"] = text("00-BASLA.cmd")
     if [key for key in base if key.endswith("/chrome/manifest.json")] != ["extension/chrome/manifest.json"]:
         raise ValueError("Expected a single Chrome extension")
-    base["Beni Oku.txt"] = b"\xef\xbb\xbf"+text("PAKET.txt")+b"\r\n\r\n"+text("BENI-OKU.txt")
+    intro = text("UYUMLU.txt") + b"\r\n\r\n" if compat_desktop else b""
+    base["Beni Oku.txt"] = b"\xef\xbb\xbf"+intro+text("PAKET.txt")+b"\r\n\r\n"+text("BENI-OKU.txt")
     base["ARKADASLAR-ICIN.txt"] = base["Beni Oku.txt"]
     return base
 
@@ -142,11 +155,11 @@ def save(folder, filename, files):
     return sha(path.read_bytes())+"  "+filename+"\n"
 
 
-def build(desktop, cache, output, desktop_sha256):
+def build(desktop, cache, output, desktop_sha256, *, compat_desktop=False):
     cache.mkdir(parents=True,exist_ok=True)
     output.mkdir(parents=True,exist_ok=True)
-    files = video(cache)
-    combined = windows(desktop,files,desktop_sha256)
+    files = video(cache, compat_desktop=compat_desktop)
+    combined = windows(desktop,files,desktop_sha256, compat_desktop=compat_desktop)
     checksums = save(output,"idmLite.zip",combined)
     (output/"SHA256SUMS.txt").write_bytes(checksums.encode())
     print(checksums,end="")
@@ -157,5 +170,6 @@ if __name__ == "__main__":
     for arg in ("desktop","cache","output"):
         p.add_argument("--"+arg, required=True, type=Path)
     p.add_argument("--desktop-sha256", required=True)
+    p.add_argument("--compat-desktop", action="store_true", help="Use the verified, unchanged Windows 0.13.1 build")
     args = p.parse_args()
-    build(args.desktop,args.cache,args.output,args.desktop_sha256)
+    build(args.desktop,args.cache,args.output,args.desktop_sha256,compat_desktop=args.compat_desktop)
