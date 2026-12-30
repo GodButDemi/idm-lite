@@ -1,8 +1,8 @@
-# idmLite 0.13.3 · Chrome eklentisi
+# idmLite 0.13.4 · Chrome eklentisi
 
-**[Windows test ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.13.3)** · [Kurulum ve doğrulama](../../README.md) · [Geri bildirim ver](https://godbutdemi.github.io/idm-lite/feedback/)
+**[Windows test ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.13.4)** · [Kurulum ve doğrulama](../../README.md) · [Geri bildirim ver](https://godbutdemi.github.io/idm-lite/feedback/)
 
-Bu paket imzasızdır. Windows, bu imzasız paketin çalışmasını engelleyebilir. Güvenlik ayarlarınızı kapatmayın. Bu belge 0.13.3 kullanımını anlatır. Bu klasördeki 0.12.x test raporları önceki sürümlere aittir.
+Bu paket imzasızdır. Windows, bu imzasız paketin çalışmasını engelleyebilir. Güvenlik ayarlarınızı kapatmayın. Bu belge 0.13.4 kullanımını anlatır. Bu klasördeki 0.12.x test raporları önceki sürümlere aittir.
 
 ## İlk kurulum
 
@@ -47,7 +47,7 @@ Sonuç sekmesi indirme durumunu gösterir. Boyut ve hız biliniyorsa yüzde ve k
 - **Kuyruktan onay alınamadı** mesajında tekrar tıklamadan önce uygulamadaki listeyi kontrol edin. İki kopya başlamaması için belirsiz aktarım yeniden gönderilmez.
 - **Video araçları eksikse** internet bağlantısını kontrol edip **KUR.cmd**’yi çalıştırın. Dosya aktarımı ayrı kurulur.
 - **HTTP 403** sunucunun erişimi reddettiğini gösterir. Videoyu tarayıcıda görebilmeniz aynı çözünürlüğün yardımcıya sunulacağını garanti etmez. Erişilebilen en iyi sesli kalite hedeflenir.
-- Instagram için çözünürlük eksikse yardımcı, en fazla dört farklı MP4 adresinin ilk 256 KiB’ını çerez göndermeden inceleyebilir. FFprobe görüntü boyutlarını ve ses izini okur. Başlık bu aralıkta yoksa veya sunucu yanıt vermezse o seçeneğin çözünürlüğü doğrulanamayabilir.
+- Yardımcı, Instagram’ın doğrudan sunduğu MP4 dosyalarının başlıklarını çerez göndermeden denetler. Yanlış veya eksik çözünürlük etiketlerini kontrol eder, ilk dört seçeneğin ötesine bakar ve ölçülen boyutları DASH akışlarıyla karşılaştırır. Başlık okunamazsa çözünürlük doğrulanamayabilir. [4K dışa aktarma](https://creators.instagram.com/blog/best-camera-settings-instagram-reels) aynı kalitede oynatma garantisi vermez.
 - TikTok birden fazla ses izi sunarsa yardımcı görüntüyle uyumlu tek bir iz seçer. Ses ve görüntüyü yeniden kodlamadan birleştirir ve dosyanın tamamını kontrol eder.
 - Devam eden canlı yayınlar, özel, giriş veya ödeme gerektiren ve DRM korumalı videolar desteklenmez. Eski canlı yayınların herkese açık kayıtları denenebilir. Ses ve görüntü için yeterli geçici disk alanı gerekir.
 
@@ -55,7 +55,7 @@ Video olmayan bir sayfada simgeyi açıp bağlantıyı elle de girebilirsiniz. *
 
 ## Güncelleme ve kaldırma
 
-Güncellemeden önce işleri tamamlayıp eski uygulamadan çıkın. Yeni ZIP’i ayrı bir klasöre ayıklayın. Yeni **KUR.cmd**’yi çalıştırın, ardından `chrome://extensions` üzerinde idmLite kartını yenileyin. Uygulama ve eklenti sürümlerinin eşleştiğini doğrulayın. Dosya ya da video ayarları değişmeden bağlantı koparsa **Kur veya onar**’ı kullanın.
+Güncellemeden önce işleri tamamlayıp eski uygulamadan çıkın. Yeni ZIP’i ayrı bir klasöre ayıklayın. Yeni **KUR.cmd**’yi çalıştırın, ardından `chrome://extensions` üzerinde idmLite kartını yenileyin. Chrome’da eklentinin 0.13.4 olduğunu doğrulayın. Masaüstü uygulaması 0.13.1 sürümünde kalır. Dosya ya da video ayarları değişmeden bağlantı koparsa **Kur veya onar**’ı kullanın.
 
 Kaldırmak için indirmeleri bitirin, Chrome’dan eklentiyi kaldırın, uygulamadan çıkın ve **KALDIR.cmd**’yi çalıştırın. Kurulum bu paketin Chrome kayıtlarını ve doğrulanan yardımcı dosyalarını temizler. Değiştirilen dosyalar ile indirmeler korunur. Ana klasörü silmeden önce indirmelerinizi yedekleyin.
 

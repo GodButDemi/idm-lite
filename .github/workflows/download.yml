@@ -29,11 +29,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/releases/assets/972127279" \
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/972303549" \
             -H 'Accept: application/octet-stream' > idmLite.zip
       - name: Check the exact Windows-tested ZIP and every file inside
         env:
-          EXPECTED: '3defb76f2c7ec9043c452862ca1e3ac975502c860e6b7aea11bda5113c5db444'
+          EXPECTED: 'ea331020e072120fc4077f1dc852153152e509f27f6924c54990a7953ecfcb4c'
         run: |
           set -euo pipefail
           mkdir public
@@ -47,7 +47,7 @@ jobs:
           (cd "$RUNNER_TEMP/check" && sha256sum -c SHA256SUMS.txt --quiet)
           version=$(unzip -p idmLite.zip extension/chrome/manifest.json | jq -er '.version')
           desktop=$(unzip -p idmLite.zip Video/desktop.json | jq -er '.version')
-          [[ "$version" == '0.13.3' && "$desktop" == '0.13.1' ]]
+          [[ "$version" == '0.13.4' && "$desktop" == '0.13.1' ]]
           unzip -p idmLite.zip idmLite.deps.json | jq -e --arg v "idmLite/$desktop" '.libraries|has($v)'
           test -s feedback/index.html
           cp idmLite.zip idmLite-Video.zip
@@ -99,7 +99,7 @@ jobs:
           & "$root\KUR.cmd" --no-open
           if ($LASTEXITCODE) { throw 'Chrome registration failed' }
           $setup = Get-Content "$env:LOCALAPPDATA\idmLiteVideo\setup.json" -Raw | ConvertFrom-Json
-          if ($setup.extensionVersion -ne '0.13.3' -or $setup.version -ne '0.13.1' -or !$setup.filesReady -or !$setup.videoReady) {
+          if ($setup.extensionVersion -ne '0.13.4' -or $setup.version -ne '0.13.1' -or !$setup.filesReady -or !$setup.videoReady) {
             throw 'Desktop or video helper registration is incomplete.'
           }
           ./scripts/test-chrome-files.ps1 -DesktopFolder $root -Stage fresh

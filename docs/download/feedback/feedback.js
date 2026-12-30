@@ -1,7 +1,7 @@
 "use strict";
 const endpoint = "https://formsubmit.co/ajax/dd4eb762cc0619b3822a9aa042d8168f";
 const element = id => document.getElementById(id);
-const version = "0.13.3";
+const version = "0.13.4";
 element("source").textContent = "Chrome · " + version;
 const send = element("send");
 let waiting = false;

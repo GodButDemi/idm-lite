@@ -1,6 +1,27 @@
-# idmLite 0.13.3 · TikTok ses seçimi
+# idmLite 0.13.4 · Instagram Reels çözünürlük seçimi
 
-ZIP'te Chrome eklentisi ve video yardımcısı 0.13.3, Windows uygulaması 0.13.1 sürümündedir. Smart App Control açık test bilgisayarında yeni masaüstü derlemesi engellendi. Bu nedenle çalışan 0.13.1 Windows dosyaları değiştirilmeden kullanıldı. Kurulum hem masaüstü hem eklenti sürümünü doğrular.
+ZIP'te Chrome eklentisi ve video yardımcısı 0.13.4, Windows uygulaması 0.13.1 sürümündedir. Smart App Control açık test bilgisayarında yeni masaüstü derlemesi engellendi. Bu nedenle çalışan 0.13.1 Windows dosyaları değiştirilmeden kullanıldı. Kurulum hem masaüstü hem eklenti sürümünü doğrular.
+
+Yardımcı, doğrudan sunulan MP4 dosyalarında yanlış çözünürlük etiketlerini kontrol eder ve ilk dört seçeneğin ötesine bakar. Ölçülen boyutları DASH akışlarıyla karşılaştırır. Çözünürlüğü yapay olarak artırmaz.
+
+[Instagram’ın rehberi](https://creators.instagram.com/blog/best-camera-settings-instagram-reels) Edits’te 4K dışa aktarma ile oynatma kalitesini ayrı ele alır. Herkese açık bir gönderide 2160 × 3840 seçeneği bulunacağı garanti edilmez.
+
+### 0.13.4 Windows denemesi
+
+Smart App Control açıkken temiz ZIP’ten kurulan yardımcıyı Chrome’da iki Reels ile denedik. Otomatik oynatmayı önlemek için sayfanın yüklenmesini durdurduk. Her iki sekmede de oynatıcı sayısı sıfırken idmLite simgesine bir kez tıkladık. Masaüstü kuyruğu iki işlemi de Geçmiş’e kaydetti.
+
+| Gönderi | Doğrudan MP4’ün en yüksek boyutu | En yüksek DASH | İnen dosya | İndirme süresi |
+| --- | --- | --- | --- | --- |
+| DFBIzLAynIQ | 720 × 1280 | 1080 × 1920 | 1080 × 1920 · VP9 · AAC stereo | 8,41 sn |
+| DPRA3qyEgWw | 1080 × 1920 | 720 × 1280 | 1080 × 1920 · H.264 · AAC stereo | 7,49 sn |
+
+FFmpeg iki dosyanın görüntü ve sesini baştan sona hatasız çözdü. Ses düzeyleri sırasıyla −17,2 ve −17,9 dB çıktı. İki SHA-256 değeri de Geçmiş’teki kayıtla eşleşti. İlk gönderide MKV süre etiketlerini okuma düzeltmesi, sağlam bir dosyanın reddedilmesini önledi.
+
+**4K sınaması.** Herkese açık 12 gönderide Instagram’ın bildirdiği DASH boyutlarını ve doğrudan MP4 başlıklarındaki boyutları yardımcının seçimiyle karşılaştırdık. 12 seçim de gözlenen en yüksek çözünürlükle eşleşti. Altı gönderide 1080 × 1920, dördünde 720 × 1280, ikisinde 360 × 640 gördük. Bu sonuç yalnızca test edilen oturumsuz web yanıtlarını kapsıyor. Instagram’dan 2160 × 3840 indirmeyi doğrulayamadık.
+
+Yerel testte sesli 2160 × 3840 dosyayı beşinci seçenek olarak ve hatalı etiketle ayrı ayrı sunduk. 0.13.3 iki durumda da 1080 × 1920 seçti. 0.13.4 iki durumda da 2160 × 3840 dosyayı seçip doğruladı. Yardımcı gönderi başına en fazla 12 farklı doğrudan MP4 başlığını inceler.
+
+## 0.13.3 · TikTok ses seçimi
 
 Önceki yardımcı, TikTok birden fazla ses izi sunduğunda dosyayı reddediyordu. Yeni yardımcı görüntüyle uyumlu bir ses izini ve görüntüyü yeniden kodlamadan tek dosyaya aktarır. Çıktıyı baştan sona kontrol eder. Kaynağın çözünürlüğünü yapay olarak artırmaz.
 

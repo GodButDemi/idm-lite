@@ -138,10 +138,23 @@ def select_tiktok_audio(path, info, height, video, audios):
     raise Problem("TikTok videosuyla uyumlu, okunabilir bir ses izi bulunamadı.")
 
 
+def track_seconds(stream, use_mkv_tags):
+    if "duration" in stream:
+        return float(stream["duration"])
+    if not use_mkv_tags:
+        return None
+    # FFmpeg's Matroska muxer stores the track end timestamp as HH:MM:SS.nnnnnnnnn.
+    stamp = stream.get("tags", {}).get("DURATION")
+    if not isinstance(stamp, str) or not re.fullmatch(r"[0-9]{2,6}:[0-5][0-9]:[0-5][0-9](?:\.[0-9]{1,9})?", stamp):
+        return None
+    hours, minutes, seconds = stamp.split(":")
+    return int(hours) * 3600 + int(minutes) * 60 + float(seconds) - float(stream.get("start_time", 0))
+
+
 def check_media(path, info, height, *, allow_selection=True):
     probe = run(["ffprobe", "-v", "error", "-protocol_whitelist", "file",
                  "-show_entries", "stream=codec_type,codec_name,width,height,channels,duration,start_time:"
-                                  "stream_disposition=default:format=duration",
+                                  "stream_disposition=default:stream_tags=DURATION:format=duration",
                  "-of", "json", path.name], path.parent, 60)
     if probe.returncode:
         raise Problem("FFprobe dosyayı okuyamadı.")
@@ -161,13 +174,15 @@ def check_media(path, info, height, *, allow_selection=True):
     duration = float(result["format"]["duration"])
     # Reels may omit duration. In that case require both stream durations and full decode.
     expected = info.get("duration")
-    if expected is None and height is None and all("duration" in s for s in (v, a)):
+    use_tags = path.suffix.lower() == ".mkv" and info.get("extractor_key") == "Instagram"
+    lengths = [track_seconds(s, use_tags) for s in (v, a)]
+    if expected is None and height is None and all(t is not None for t in lengths):
         expected = duration
     expected = float(expected or 0)
     if not math.isfinite(duration) or duration <= 0 or not math.isfinite(expected) or expected <= 0 or abs(duration-expected) > 1.1:
         raise Problem("Dosya süresi kaynakla uyuşmuyor.")
-    for s in [v, a]:
-        if "duration" in s and not abs(float(s["duration"])-duration) <= 0.5:
+    for length in lengths:
+        if length is not None and not (length > 0 and abs(length - duration) <= 0.5):
             raise Problem("Ses ve görüntü süreleri uyuşmuyor.")
     decoded = run(["ffmpeg", "-v", "error", "-nostdin", "-xerror", "-protocol_whitelist", "file",
                    "-i", path.name, "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-"],path.parent,3600)
@@ -515,7 +530,7 @@ if __name__=="__main__":
         app=Service(once=args.once)
     except OSError:
         sys.exit("Yerel port kullanılamıyor. Başka bir yardımcı açıksa onu kontrol edin.")
-    print("idmLite 0.13.3",app.origin,"ready",flush=True)
+    print("idmLite 0.13.4",app.origin,"ready",flush=True)
     try:
         with app:
             app.serve_forever()

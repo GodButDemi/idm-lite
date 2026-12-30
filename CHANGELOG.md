@@ -4,6 +4,16 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenini ve [
 
 ## [Unreleased]
 
+## [0.13.4] · Instagram Reels çözünürlük seçimi
+
+Chrome eklentisi ve video yardımcısı 0.13.4, Windows uygulaması 0.13.1 sürümündedir.
+
+### Fixed
+
+- Yardımcı, Instagram’da çözünürlüğü yanlış belirtilen veya ilk dört seçenekten sonra gelen MP4 dosyalarını gözden kaçırabiliyordu. Artık dosya başlıklarından ölçtüğü çözünürlükleri DASH seçenekleriyle birlikte değerlendirir.
+- Reels kaynak süresini bildirmediğinde MKV içindeki görüntü ve ses izlerinin süre etiketleri de okunur. Böylece sağlam dosyalar yanlışlıkla reddedilmez. Eksik ses, uyumsuz süre ve bozuk dosya kontrolleri korunur.
+- Chrome, sonucu kesinleşmiş başarısız veya iptal edilmiş bir videoyu arka plan işlemi yeniden başladığında etkin bir indirme gibi açmaz.
+
 ## [0.13.3] · TikTok ses seçimi
 
 Chrome eklentisi ve video yardımcısı 0.13.3, Windows uygulaması 0.13.1 sürümündedir.

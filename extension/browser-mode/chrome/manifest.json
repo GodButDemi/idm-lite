@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "idmLite",
-  "version": "0.13.3",
+  "version": "0.13.4",
   "description": "Dosyaları idmLite’a aktarır. YouTube, X, Instagram Reels ve TikTok videolarını tek tıkla sesli indirir.",
   "permissions": [
     "activeTab",

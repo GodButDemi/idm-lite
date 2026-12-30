@@ -1,6 +1,6 @@
 # idmLite · Proje ağacı
 
-0.13.3 · **286 dosya** · [Proje durumu ve açık işler](PROJE-DURUMU.md) · [Kurulum](../README.md)
+0.13.4 · **286 dosya** · [Proje durumu ve açık işler](PROJE-DURUMU.md) · [Kurulum](../README.md)
 
 Bu liste Git'in izlediği kaynakları gösterir. Derleme çıktıları, kişisel indirmeler, tarayıcı profilleri, ZIP'ler, yerel SDK, ayarlar, veritabanları ve ham test kayıtları ağaca dahil değildir.
 

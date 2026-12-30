@@ -1,20 +1,22 @@
-# idmLite 0.13.3 · Test sürümü
+# idmLite 0.13.4 · Test sürümü
 
-**[0.13.3 test ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.13.3)** · [Kısa kullanım rehberi](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.13.3) · [Sürüm notları](CHANGELOG.md)
+**[0.13.4 test ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.13.4)** · [Kısa kullanım rehberi](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.13.4) · [Sürüm notları](CHANGELOG.md)
 
 Windows 10/11 x64 için ücretsiz, çok bağlantılı indirme yöneticisi. Bağlantıları kendiniz ekleyebilir veya tek Chrome eklentisiyle dosya ve video indirmelerini masaüstü kuyruğuna gönderebilirsiniz. GitHub hesabı ve yönetici yetkisi gerekmez.
 
-**Chrome’da ZIP veya PDF bağlantısına tıklayın.** idmLite kapalıysa açılır. Adresi kontrol edip **URL ekle** ile onaylayın. Pencere arkada kalırsa görev çubuğundaki idmLite simgesine tıklayın. [Smart App Control açıkken iki başarılı aktarımın sonuçları](docs/PROJE-DURUMU.md) · [Windows uyarısı](#windows-uyarısı)
+**Chrome’da ZIP veya PDF bağlantısına tıklayın.** idmLite kapalıysa açılır. Adresi kontrol edip **URL ekle** ile onaylayın. Pencere arkada kalırsa görev çubuğundaki idmLite simgesine tıklayın. [Smart App Control açıkken test sonuçları](docs/PROJE-DURUMU.md) · [Windows uyarısı](#windows-uyarısı)
 
 **Önceki bir sürümden geçiyorsanız** eski uygulamayı kapatın, ZIP’i ayrı bir klasöre ayıklayın, yeni **KUR.cmd** dosyasını çalıştırın ve `chrome://extensions` sayfasında idmLite kartını yenileyin. Yalnızca uygulamayı açmak eski Chrome kaydını güncellemez.
 
-**Sürümler.** Bu ZIP, 0.13.1 Windows uygulamasını 0.13.3 Chrome eklentisi ve yardımcısıyla birlikte içerir. Hakkında ekranında 0.13.1 görünmesi normaldir.
+**Sürümler.** Bu ZIP, 0.13.1 Windows uygulamasını 0.13.4 Chrome eklentisi ve yardımcısıyla birlikte içerir. Hakkında ekranında 0.13.1 görünmesi normaldir.
+
+**0.13.4’te Instagram Reels** için yardımcı yanlış etiketlenmiş MP4 dosyalarını da denetler ve dördüncü seçenekten sonrakileri inceleyebilir. Görüntü kalitesi, gönderinin erişilebilen sürümlerine bağlıdır. [Instagram’ın rehberinde](https://creators.instagram.com/blog/best-camera-settings-instagram-reels) anlatılan 4K dışa aktarma, izleyiciye 4K video sunulacağını garanti etmez.
 
 **0.13.3’te TikTok** videolarında birden fazla ses izi varsa yardımcı görüntüyle uyumlu tek bir ses izi seçer. Görüntüyü ve sesi yeniden kodlamadan aynı dosyaya aktarır, ardından dosyanın tamamını kontrol eder. Çözünürlük kaynağın sunduğu seçeneklerle sınırlıdır.
 
 **0.13.2’de Instagram Reels** için çözünürlüğü belirtilmeyen MP4 seçeneklerinin dosya başlığı da okunur. Böylece kalite seçiminde yüksek çözünürlüklü sesli dosyalar da hesaba katılır.
 
-Paket kişisel kullanım içindir, garanti verilmez. Aşağıdaki yönergeler 0.13.3 içindir.
+Paket kişisel kullanım içindir, garanti verilmez. Aşağıdaki yönergeler 0.13.4 içindir.
 
 ## ZIP’ten başlama
 
@@ -74,7 +76,7 @@ Olay günlükleri `%APPDATA%\idmLite\logs` altında yedi gün tutulur. Taşınab
 
 ## SHA-256 doğrulaması
 
-ZIP’in yanına [SHA256SUMS.txt](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.13.3) dosyasını indirin. PowerShell’i bu klasörde açın. Beklenen özeti ayrıca gönderen kişiden güvenilir bir kanalla teyit edin.
+ZIP’in yanına [SHA256SUMS.txt](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.13.4) dosyasını indirin. PowerShell’i bu klasörde açın. Beklenen özeti ayrıca gönderen kişiden güvenilir bir kanalla teyit edin.
 
 ```powershell
 $zip = 'idmLite.zip'

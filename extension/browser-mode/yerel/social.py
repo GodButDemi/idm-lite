@@ -1,4 +1,5 @@
-"""Validate public social posts and measure incomplete Instagram MP4 formats before ranking."""
+"""Validate public social posts and measure progressive Instagram MP4s before ranking."""
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from http.client import HTTPException, HTTPSConnection
 import json
@@ -47,7 +48,9 @@ class Post:
 
 
 PREFIX = 256 * 1024
-MAX_PROBES = 4
+# Limit public CDN reads per post, including failed probes. DASH dimensions
+# come from individual representations and do not use this budget.
+MAX_PROBES = 12
 
 
 def read_prefix(url):
@@ -98,25 +101,39 @@ def measure(url):
                 acodec=audio[0]["codec_name"] if audio else "none")
 
 
+def try_measure(url):
+    try:
+        return measure(url)
+    except (HTTPException, OSError, subprocess.TimeoutExpired, KeyError, ValueError, TypeError):
+        return None
+
+
 def enrich(post, info):
     if post.platform != "instagram" or not post.matches(info):
         return
-    cache = {}
+    candidates = {}
     for fmt in info.get("formats") or []:
         url = fmt.get("url")
         if (not isinstance(url, str) or fmt.get("vcodec") == "none" or fmt.get("has_drm")
                 or fmt.get("fragments") or fmt.get("protocol") not in (None, "https")
-                or fmt.get("ext") not in (None, "mp4") or (fmt.get("width") and fmt.get("height"))):
+                or fmt.get("ext") not in (None, "mp4")
+                or (str(fmt.get("format_id", "")).startswith("dash-")
+                    and fmt.get("width") and fmt.get("height"))):
             continue
-        if url not in cache:
-            if len(cache) >= MAX_PROBES:
-                continue
-            try:
-                cache[url] = measure(url)
-            except (HTTPException, OSError, subprocess.TimeoutExpired, KeyError, ValueError, TypeError):
-                cache[url] = None
-        if cache[url]:
-            fmt.update(cache[url])
+        candidates.setdefault(url, []).append(fmt)
+    if not candidates:
+        return
+    # Examine unlabelled URLs first. A progressive MP4's label may also be
+    # wrong in either direction. Only override it after measuring the stream.
+    def labelled(url):
+        return all(f.get("width") and f.get("height") for f in candidates[url])
+
+    urls = sorted(candidates, key=labelled)[:MAX_PROBES]
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        for url, measured in zip(urls, pool.map(try_measure, urls)):
+            if measured:
+                for fmt in candidates[url]:
+                    fmt.update(measured)
 
 
 def main():

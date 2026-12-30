@@ -210,7 +210,13 @@ chrome.runtime.onMessage.addListener((m,sender,reply)=>{
     const job=jobs.get(m.key);
     if (!job || sender.tab.id!==job.tabId) return reply(null);
     if (m.type==="status") {
-      if (job.queueId && !job.finished) return refreshQueue(job).then(reply,()=>reply(null));
+      if (job.queueId && !job.finished) return refreshQueue(job).then(status=>{
+        // A stopped MV3 worker must not restore a known failure as an active
+        // transfer. Keep the handle during temporary disconnections.
+        if (job.finished && ["error","cancelled"].includes(status.state))
+          void chrome.storage?.session?.remove("video:"+job.key).catch(()=>{});
+        reply(status);
+      },()=>reply(null));
       return reply(job.status);
     }
     if (job.finished || job.delivering || !["pause","resume","cancel"].includes(m.action)) return reply(false);

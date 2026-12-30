@@ -221,6 +221,32 @@ test("v2 queues canonical video once, restores closed result, and binds controls
   chrome.tabs.onRemoved.fire(tabs.length);
   await tick();
   assert.deepEqual(stored,{});
+  frames.at(-1).port.onDisconnect.fire();
+});
+
+test("a failed Reel can be retried after worker suspension without losing active jobs",async t=>{
+  const {frames,reply}=bridge(t);
+  const stored={};
+  chrome.storage={session:{set:async values=>Object.assign(stored,values),remove:async key=>delete stored[key]}};
+  const reel={id:49,url:"https://www.instagram.com/reel/duration_test/"};
+  chrome.action.onClicked.fire(reel);
+  await tick();
+  reply({id:guid});
+  await tick();
+  const pending=ask();
+  reply({appRunning:false,downloads:[]});
+  assert.equal((await pending).state,"disconnected");
+  assert.equal(Object.keys(stored).length,1);
+  const failed=ask();
+  reply({downloads:[{id:guid,state:"failed",error:"duration mismatch"}]});
+  assert.equal((await failed).state,"error");
+  assert.deepEqual(stored,{});
+  frames.at(-1).port.onDisconnect.fire();
+  chrome.action.onClicked.fire(reel);
+  await tick();
+  assert.equal(frames.filter(f=>f.data.type==="queueVideo").length,2);
+  reply({ok:false,error:"rejected"});
+  await tick();
 });
 
 test("explicit unsupported response enables direct progress and cancellation, never on ambiguous disconnect",async t=>{
