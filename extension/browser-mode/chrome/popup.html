@@ -32,7 +32,7 @@
 </section>
 <div class="toolbar"><h2 id="heading">Bu sekmedeki video</h2><button class="plain" id="refresh">Yenile</button></div>
 <form id="lookup">
- <input id="url" type="url" aria-label="YouTube bağlantısı" autocomplete="off" placeholder="YouTube bağlantısını yapıştır">
+ <input id="url" type="url" aria-label="Video bağlantısı" autocomplete="off" placeholder="YouTube, X, Reels veya TikTok bağlantısı">
  <button class="secondary" id="find" type="submit">Bul</button>
 </form>
 <div id="sessionChoice">
@@ -47,7 +47,7 @@
  <div id="helper" hidden>
    <button id="localBest" type="button" disabled>En yüksek kalitede indir</button>
    <small>Yardımcı otomatik açılır. Chrome oturumu paylaşılmaz.</small>
-   <details><summary>Diğer aktarım seçeneği</summary>
+   <details id="manualChoice"><summary>Diğer aktarım seçeneği</summary>
     <button id="manual" type="button" class="plain" disabled>Elle başlatılan yardımcıyı kullan</button>
    </details>
  </div>

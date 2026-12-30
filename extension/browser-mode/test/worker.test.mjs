@@ -84,3 +84,54 @@ test("failed native startup has visible recovery, rejects wrong resolution, does
   assert.equal(status().state,"error");
   assert.equal(downloads.length,1);
 });
+
+test("social toolbar click sends one canonical post to the helper without page fetch or playback",async t=>{
+  const get=t.mock.method(globalThis,"fetch",async()=>{throw Error("Unexpected network request");});
+  for(const [platform,label,url] of [
+    ["x","X","https://x.com/demo/status/12345"],
+    ["instagram","Instagram Reels","https://www.instagram.com/reel/AbC_321/"],
+    ["tiktok","TikTok","https://www.tiktok.com/@demo/video/12345"]
+  ]) {
+    const before=sent.length;
+    const saved=downloads.length;
+    chrome.action.onClicked.fire({id:9,url:url+"?tracking=private"});
+    chrome.action.onClicked.fire({id:9,url});
+    await tick();
+    assert.deepEqual(sent.slice(before),[{platform,url}]);
+    assert.equal(status().label,label);
+    assert.equal(status().state,"running");
+    assert.equal(status().url,undefined);
+    ports.at(-1).onMessage.fire({state:"ready",title:"Example",port:40001,token:"3".repeat(64),
+      sha256:"1".repeat(64),ext:"mp4",height:1920,width:1080,video:"h264",audio:"aac",channels:2,bytes:111});
+    await tick();
+    assert.equal(status().state,"complete");
+    assert.equal(status().title,"Example");
+    assert.equal(status().height,1920);
+    assert.equal(status().channels,2);
+    assert.equal(downloads.length,saved+1);
+    assert.equal(downloads.at(-1).filename,"idmLite - Example.mp4");
+  }
+  assert.equal(get.mock.callCount(),0);
+});
+
+test("only the popup can dispatch a pasted post and the worker rejects mixed requests",async()=>{
+  const popup={id:runtime.id,url:runtime.getURL("popup.html")};
+  const url="https://x.com/demo/status/4321";
+  const before=sent.length;
+  for(const [sender,args] of [
+    [{...popup,tab:{}},{url}], [{...popup,url:"https://example.test/"},{url}],
+    [popup,{url,id}], [popup,{url:"https://x.com.invalid/demo/status/4321"}]
+  ]) runtime.onMessage.fire({type:"best",...args},sender,()=>{});
+  chrome.action.onClicked.fire({id:10,url,incognito:true});
+  await tick();
+  assert.equal(sent.length,before);
+  const started=await new Promise(reply=>runtime.onMessage.fire({type:"best",url:url+"?share=private"},popup,reply));
+  assert.equal(started,true);
+  assert.deepEqual(sent.slice(before),[{platform:"x",url}]);
+  const saved=downloads.length;
+  ports.at(-1).onMessage.fire({state:"ready",port:40001,token:"3".repeat(64),sha256:"1".repeat(64),
+    ext:"mp4",height:720,width:1280,video:"h264",channels:0,bytes:111});
+  await tick();
+  assert.equal(status().state,"error");
+  assert.equal(downloads.length,saved);
+});

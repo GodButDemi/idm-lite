@@ -16,7 +16,7 @@ export function videoId(raw) {
     if (u.protocol !== "https:" || u.port || u.username || u.password) return;
     const id = u.hostname === "youtu.be" ? u.pathname.slice(1) :
       /^(?:www\.|m\.)?youtube\.com$/.test(u.hostname) ?
-        (u.pathname === "/watch" ? u.searchParams.get("v") : u.pathname.match(/^\/shorts\/([\w-]+)\/?$/)?.[1]) : null;
+        (u.pathname === "/watch" ? u.searchParams.get("v") : u.pathname.match(/^\/(?:shorts|live)\/([\w-]+)\/?$/)?.[1]) : null;
     if (/^[\w-]{11}$/.test(id || "")) return id;
   } catch { /* Not a watch link. */ }
 }
@@ -150,10 +150,22 @@ async function publicInfo(id,signal,get) {
   const v = p?.videoDetails;
   const m = p?.microformat?.playerMicroformatRenderer;
   const d = p?.streamingData;
+  const broadcast = m?.liveBroadcastDetails;
+  if (p?.playabilityStatus?.status==="LIVE_STREAM_OFFLINE" || v?.isUpcoming ||
+      Date.parse(broadcast?.startTimestamp)>Date.now())
+    throw Error("Yayın henüz izlenebilir değil. Kayıt yayımlandığında tekrar deneyin.");
   if (!v || v.videoId!==id || p.playabilityStatus?.status!=="OK" || v.isPrivate || v.isUnpluggedCorpus ||
      !m || m.isUnlisted || !d || d.licenseInfos?.length)
     throw Error("Herkese açık ve korumasız bir video doğrulanamadı.");
-  if (v.isLive || v.isLiveContent || m.liveBroadcastDetails) throw Error("Canlı yayın desteklenmiyor.");
+  if (v.isLive || v.isLiveNow || broadcast?.isLiveNow)
+    throw Error("Canlı yayın sürüyor. Kayıt yayımlandığında tekrar deneyin.");
+  // A replay or a completed premiere can retain both fields indefinitely.
+  if (v.isLiveContent || broadcast) {
+    const recorded = Number(v.lengthSeconds)>0 || [...(d.formats||[]),...(d.adaptiveFormats||[])]
+      .some(f=>Number(f.approxDurationMs)>0);
+    if (!recorded && !(Date.parse(broadcast?.endTimestamp)<=Date.now()))
+      throw Error("Yayın kaydı henüz hazır değil. Daha sonra tekrar deneyin.");
+  }
   return {p, version, v, d};
 }
 

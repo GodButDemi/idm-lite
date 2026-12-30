@@ -15,6 +15,7 @@ from threading import Lock, Thread
 from time import monotonic
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote
+from social import Post
 
 ROOT = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
@@ -46,18 +47,47 @@ def video_request(data):
     return key, height
 
 
-def command(key, height):
-    video_request({"id": key, "height": height})
+def native_request(data):
+    if isinstance(data, dict) and set(data) == {"platform", "url"}:
+        return Post(data["platform"], data["url"]), None
+    return video_request(data)
+
+
+def selection(height, route):
+    # The second attempt may switch delivery only, never the advertised resolution.
+    quality = f"[height>={height}]"
+    if route == "hls":
+        video = quality + "[protocol^=m3u8]"
+        return f"bv{video}+ba[protocol^=m3u8]/b{video}/bv{video}+ba"
+    if route == "direct":
+        video = quality + "[protocol=https]"
+        return f"bv{video}+ba[protocol=https]/b{video}/bv{video}+ba"
+    return f"bv{quality}+ba/b{quality}"
+
+
+def command(key, height, route=None):
+    if isinstance(key, Post):
+        if height is not None or route is not None:
+            raise ValueError()
+        url, extractor = key.url, key.extractor
+        # Some public social posts omit availability, live_status or duration.
+        # No user session is forwarded. Never follow an embedded external link.
+        filters = "availability=?public & live_status~=?^(not_live|was_live)$ & !is_live & !is_drm"
+        formats = "bv*+ba/b"
+    else:
+        video_request({"id": key, "height": height})
+        url, extractor = "https://www.youtube.com/watch?v=" + key, "Youtube"
+        filters = "availability=public & live_status~=^(not_live|was_live)$ & !is_live & !is_drm"
+        formats = selection(height, route)
     # No browser data, externally supplied flags, scripts or arbitrary output paths.
     return YTDLP + [
+        "--use-extractors", "^" + extractor + "$", "--playlist-items", "1",
         "--no-simulate", "--no-overwrites", "--check-formats", "--abort-on-unavailable-fragments",
-        "--match-filter", "availability=public & live_status=not_live & !is_drm",
-        "-S", "res,fps,vbr,abr,acodec:aac",
-        # Keep YouTube's adaptive playlists eligible as well as direct media files.
-        "-f", f"bv[height>={height}]+ba/b[height>={height}]",
+        "--fragment-retries", "2", "--match-filter", filters,
+        "-S", "res,fps,vbr,abr,acodec:aac,vcodec:h264", "-f", formats,
         "--merge-output-format", "mp4/webm/mkv", "-o", "media.%(ext)s",
-        "--print", "%(.{id,title,duration,width,height,availability,live_status,format_id,protocol})j",
-        "--", "https://www.youtube.com/watch?v=" + key]
+        "--print", "%(.{id,display_id,extractor_key,title,duration,width,height,availability,live_status,is_live,is_drm,format_id,protocol})j",
+        "--", url]
 
 
 def run(argv, folder, timeout):
@@ -79,11 +109,17 @@ def check_media(path, info, height):
     if len(videos) != 1 or len(audios) != 1 or not audios[0].get("channels"):
         raise Problem("Dosyada tek görüntü ve ses izi doğrulanamadı.")
     v, a = videos[0], audios[0]
-    if v["height"] < height or v["height"] != info["height"] or v["width"] != info["width"]:
+    if (not 1 <= v["height"] <= 16384 or not 1 <= v["width"] <= 16384
+            or v["height"] < (height or 1) or v["height"] != info.get("height")
+            or v["width"] != info.get("width")):
         raise Problem("Görüntü kalitesi istenen düzeyde değil.")
     duration = float(result["format"]["duration"])
-    expected = float(info["duration"])
-    if not math.isfinite(duration) or not math.isfinite(expected) or expected <= 0 or abs(duration-expected) > 1.1:
+    # Reels may omit duration. In that case require both stream durations and full decode.
+    expected = info.get("duration")
+    if expected is None and height is None and all("duration" in s for s in (v, a)):
+        expected = duration
+    expected = float(expected or 0)
+    if not math.isfinite(duration) or duration <= 0 or not math.isfinite(expected) or expected <= 0 or abs(duration-expected) > 1.1:
         raise Problem("Dosya süresi kaynakla uyuşmuyor.")
     for s in [v, a]:
         if "duration" in s and not abs(float(s["duration"])-duration) <= 0.5:
@@ -96,19 +132,52 @@ def check_media(path, info, height):
                 duration=duration, channels=a["channels"], bytes=path.stat().st_size)
 
 
-def download(key, height, folder, update):
-    started = monotonic()
-    result = run(command(key, height), folder, 7200)
-    transfer_seconds = round(monotonic()-started,2)
-    if result.returncode or not result.stdout.strip():
-        if re.search(r"HTTP (?:Error )?403\b", result.stderr):
-            raise Problem("YouTube aktarımı reddetti (HTTP 403).")
+def accepted(key, info):
+    if isinstance(key, Post):
+        return key.matches(info)
+    return (info.get("id") == key and info.get("extractor_key") == "Youtube"
+            and info.get("availability") == "public" and not info.get("is_live")
+            and not info.get("is_drm") and info.get("live_status") in ("not_live", "was_live"))
+
+
+def transfer(key, height, folder, update):
+    social = isinstance(key, Post)
+    label = key.label if social else "YouTube"
+    route = None
+    for attempt in range(2):
+        # Keep partial tracks from a denied transfer out of the new merge.
+        target = folder / f"transfer-{attempt}"
+        target.mkdir()
+        result = run(command(key, height, route), target, 7200)
         if "No module named yt_dlp" in result.stderr:
             raise Problem("Bu Python kurulumunda yt-dlp bulunamadı.")
-        raise Problem("Herkese açık, istenen kalitede sesli kaynak alınamadı. yt-dlp kurulumunu kontrol edin.")
-    info = json.loads(result.stdout.strip())
-    if info["id"] != key or info["availability"] != "public" or info["live_status"] != "not_live":
-        raise Problem("Herkese açık kaynak doğrulanamadı.")
+        if re.search(r"login required|sign in to|members.only|requires? authentication|private video|DRM protected",
+                     result.stderr, re.I) and (result.returncode or not result.stdout.strip()):
+            raise Problem(f"{label} herkese açık bir kayıt sunmadı. Özel veya korumalı içerik desteklenmiyor.")
+        try:
+            info = json.loads(result.stdout) if result.stdout.strip() else None
+        except ValueError as exc:
+            raise Problem(f"{label} tek bir video kaydı döndürmedi.") from exc
+        if info is not None and (not isinstance(info, dict) or not accepted(key, info)):
+            raise Problem("Herkese açık kaynak doğrulanamadı.")
+        if result.returncode == 0 and info:
+            return target, info
+        denied = re.search(r"\bHTTP (?:Error )?403\b|\b403 Forbidden\b", result.stderr, re.I)
+        if not social and attempt == 0 and denied and (info or "requested format is not available" in result.stderr.lower()):
+            # Mixed HLS + HTTPS may have failed on the direct audio request.
+            protocols = str((info or {}).get("protocol") or "").split("+")
+            route = "direct" if all(p.startswith("m3u8") for p in protocols) else "hls"
+            update(f"YouTube ilk aktarımı reddetti. Aynı kalitede başka bir {height}p kaynağı deneniyor.")
+            continue
+        if denied or route:
+            raise Problem(f"{label} erişimi reddetti (HTTP 403). İstenen kalitede sesli aktarım tamamlanamadı.")
+        raise Problem(f"{label} üzerinden indirilebilir bir sesli video bulunamadı. Herkese açık tek bir video bağlantısı seçin.")
+
+
+def download(key, height, folder, update):
+    started = monotonic()
+    folder, info = transfer(key, height, folder, update)
+    transfer_seconds = round(monotonic()-started,2)
     paths = [folder / ("media."+ext) for ext in ("mp4", "webm", "mkv")]
     files = [p for p in paths if p.is_file() and not p.is_symlink()]
     if len(files) != 1:
@@ -118,7 +187,8 @@ def download(key, height, folder, update):
     facts = check_media(path, info, height)
     with path.open("rb") as src:
         digest = hashlib.file_digest(src,"sha256").hexdigest()
-    title = re.sub(r'[<>:"/\\|?*\x00-\x1f\u202a-\u202e\u2066-\u2069]', "_", info["title"])[:100].strip(". ") or key
+    fallback = key.code if isinstance(key, Post) else key
+    title = re.sub(r'[<>:"/\\|?*\x00-\x1f\u202a-\u202e\u2066-\u2069]', "_", info.get("title") or fallback)[:100].strip(". ") or fallback
     facts.update(title=title, formats=info["format_id"], protocol=info["protocol"],
                  transferSeconds=transfer_seconds, sha256=digest)
     return path, facts
@@ -301,7 +371,7 @@ if __name__=="__main__":
         app=Service(once=args.once)
     except OSError:
         sys.exit("Yerel port kullanılamıyor. Başka bir yardımcı açıksa onu kontrol edin.")
-    print("idmLite 0.12.12",app.origin,"ready",flush=True)
+    print("idmLite 0.12.13",app.origin,"ready",flush=True)
     try:
         with app:
             app.serve_forever()

@@ -1,4 +1,5 @@
 import {resolve,resolveWithSession,videoId,freshChoice,fileSummary,localPage} from "./sources.mjs";
+import {socialVideo} from "./social.mjs";
 
 const el = id => document.getElementById(id);
 const fmt = n => n.toLocaleString("tr-TR",{maximumFractionDigits:1});
@@ -12,7 +13,8 @@ function notice(message, status="") {
 }
 function choice() { return active?.sources[+el("quality").value]; }
 function ready() {
-  el("manual").disabled=el("localBest").disabled=!active?.local || !el("rights").checked || starting;
+  el("localBest").disabled=!active?.local || !el("rights").checked || starting;
+  el("manual").disabled=el("localBest").disabled || !!active?.social;
   el("download").disabled=!choice() || !el("rights").checked || starting || (job?.state==="in_progress" && job.url===choice().url);
 }
 function describe(file) {
@@ -47,16 +49,35 @@ async function detect(link, withSession=false) {
     const privateTab = tab?.incognito || chrome.extension?.inIncognitoContext;
     el("sessionChoice").hidden=!!privateTab;
     if (withSession && privateTab) throw Error("Gizli pencerede oturum kullanılamaz.");
-    const id=videoId(link || tab?.url);
+    const raw=link || tab?.url;
+    const social=socialVideo(raw);
+    el("quality").hidden=el("download").hidden=el("manualChoice").hidden=!!social;
+    if(social) {
+      if(privateTab) throw Error("Bu video için normal bir Chrome penceresi kullanın.");
+      if(withSession) throw Error("Oturum seçeneği yalnızca YouTube için kullanılabilir.");
+      active={social,local:true,sources:[]};
+      el("sessionChoice").hidden=true;
+      el("url").value=social.url;
+      el("video").hidden=el("helper").hidden=false;
+      el("source").textContent=social.label;
+      el("title").textContent="Video · "+social.id;
+      el("origin").textContent="En yüksek kalite · Sesli";
+      el("localBest").textContent="Sesli indir";
+      notice("Yardımcı herkese açık videoyu kontrol eder. İlerleme yeni sekmede görünür.");
+      ready();
+      return;
+    }
+    const id=videoId(raw);
     let result;
     if (id) {
       el("url").value="https://www.youtube.com/watch?v="+id;
       notice("Oynatma başlatılmadan kaynaklar kontrol ediliyor…");
       result=await (withSession ? resolveWithSession(id,signal) : resolve(id,signal));
       result.withSession=withSession;
-    } else if (link || withSession) throw Error("Geçerli bir YouTube video bağlantısı girin.");
+    } else if (withSession) throw Error("Geçerli bir YouTube video bağlantısı girin.");
+    else if (link) throw Error("YouTube, X, Instagram Reels veya TikTok’taki videonun tam bağlantısını girin.");
     else {
-      if(!/^https:/.test(tab?.url || "")) return notice("YouTube’da en yüksek kalitede sesli indirmek için video sekmesinde idmLite simgesine tıklayın.");
+      if(!/^https:/.test(tab?.url || "")) return notice("YouTube, X, Instagram Reels veya TikTok videosunun sekmesinde idmLite simgesine tıklayın.");
       const [snap]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:["media.js"]});
       const r=snap.result;
       if (r.restricted) throw Error(r.restricted);
@@ -120,19 +141,26 @@ el("lookup").onsubmit=e=>{e.preventDefault();void detect(el("url").value.trim())
 el("sessionFind").onclick=e=>{
   if(e.isTrusted && !starting) void detect(el("url").value.trim(),true);
 };
-el("url").oninput=()=>{scanController?.abort();active=null;el("video").hidden=true;notice("Bağlantıyı kontrol etmek için Bul’a basın.");};
+el("url").oninput=()=>{
+  scanController?.abort();
+  if(active?.social) el("sessionChoice").hidden=false;
+  active=null;
+  el("video").hidden=true;
+  notice("Bağlantıyı kontrol etmek için Bul’a basın.");
+};
 el("refresh").onclick=()=>{el("url").value="";void detect();};
 el("localBest").onclick=async event=>{
   if(!event.isTrusted || !active?.local || starting || !el("rights").checked) return;
   starting=true;ready();
   try {
-    const started=await chrome.runtime.sendMessage({type:"best",id:active.id});
+    const request=active.social?{type:"best",url:active.social.url}:{type:"best",id:active.id};
+    const started=await chrome.runtime.sendMessage(request);
     if(!started) throw Error();
   } catch {notice("Otomatik aktarım başlatılamadı. Eklentiyi yenileyin.","error");}
   finally {starting=false;ready();}
 };
 el("manual").onclick=async event=>{
-  if(!event.isTrusted || !active?.local || starting || !el("rights").checked) return;
+  if(!event.isTrusted || !active?.local || active.social || starting || !el("rights").checked) return;
   starting=true;ready();
   try {
     await chrome.tabs.create({url:localPage(active.id,active.best)});

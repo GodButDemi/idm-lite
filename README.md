@@ -1,12 +1,12 @@
 # idmLite
 
-**[Windows için idmLite ZIP’ini indir (113,9 MiB)](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.12.12)** · [Kullanım](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt)
+**[Windows için idmLite ZIP’ini indir (yaklaşık 114 MiB)](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.12.13)** · [Kullanım](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.12.13)
 
-Windows 10/11 x64 için çok bağlantılı indirme yöneticisi. **Tek Chrome eklentisi** dosya indirmelerini masaüstüne aktarır ve YouTube videolarını sesli kaydeder. Hesap, abonelik veya yönetici yetkisi gerekmez.
+Windows 10/11 x64 için çok bağlantılı indirme yöneticisi. **Tek Chrome eklentisi** dosya indirmelerini masaüstüne aktarır. YouTube, X, Instagram Reels ve TikTok’ta herkese açık videoları sesli kaydeder. Hesap, abonelik veya yönetici yetkisi gerekmez.
 
 ## ZIP’ten başlama
 
-1. [ZIP’i indirin](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.12.12), [doğrulayın](#sha-256-doğrulaması) ve sağ tıklayıp **Tümünü ayıkla** seçin. Boş ve kalıcı bir klasör kullanın. GitHub’daki **Code → Download ZIP** yalnızca kaynak kodunu içerir.
+1. [ZIP’i indirin](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.12.13), [doğrulayın](#sha-256-doğrulaması) ve sağ tıklayıp **Tümünü ayıkla** seçin. Boş ve kalıcı bir klasör kullanın. GitHub’daki **Code → Download ZIP** yalnızca kaynak kodunu içerir.
 2. Önceki idmLite açıksa indirmelerin bitmesini bekleyin. Saatin yanındaki simgeye sağ tıklayıp **Çıkış**’ı seçin. Yeni klasörde **KUR.cmd** dosyasına çift tıklayın. İlk kurulum video araçları için yaklaşık 109 MB indirir. Python, FFmpeg ve yt-dlp’yi ayrıca kurmanız gerekmez.
 3. Chrome’da `chrome://extensions` sayfasını açın. **Geliştirici modu → Paketlenmemiş öğe yükle** yolunu izleyin. Kurulumun gösterdiği **`%LOCALAPPDATA%\idmLiteVideo\chrome`** klasörünü seçin ve idmLite simgesini sabitleyin.
 4. Bu klasör zaten yüklüyse kartında **Yenile**’ye basın. Eski dosya veya video eklentisini farklı bir klasörden yüklediyseniz o kartı kapatın. Masaüstündeki kurulum menüsünden ikinci bir eklenti yüklemeyin. Klasörleri taşımayın.
@@ -14,12 +14,14 @@ Windows 10/11 x64 için çok bağlantılı indirme yöneticisi. **Tek Chrome ekl
 | İstediğiniz işlem | Nasıl başlatılır? | Dosya nerede? |
 | --- | --- | --- |
 | Chrome’dan dosya indirmek | ZIP, PDF veya desteklenen başka bir dosyanın indirme bağlantısına tıklayın. idmLite açılınca **URL ekle** ile onaylayın. | Uygulamanın **Klasörü aç** düğmesini kullanın. Masaüstü yanıt vermezse Chrome indirmeyi sürdürür. |
-| YouTube videosunu sesli kaydetmek | Kaydetme hakkınız olan herkese açık videonun sekmesinde aynı simgeye bir kez tıklayın. Oynatmanız gerekmez. | Erişilebilen en yüksek çözünürlükte sesli video Chrome’a kaydedilir. **Ctrl+J** ile bulun. |
+| YouTube, X, Instagram Reels veya TikTok videosu kaydetmek | Kaydetme hakkınız olan tek bir videonun veya gönderinin kendi sayfasını açın. Oynatmadan **idmLite** simgesine bir kez tıklayın. | Chrome, erişilebilen en yüksek çözünürlükteki videoyu sesli kaydeder. **Ctrl+J** ile bulun. |
 | Yalnızca masaüstünü kullanmak | Kurulum adımlarını atlayın. Ayıkladığınız klasörde **idmLite.exe** dosyasını açın. **URL ekle** ile adresi yapıştırıp onaylayın. | İlk indirmeler programın yanındaki `Downloads` klasörüne gider. |
 
 Dosya yakalama varsayılan olarak 33 uzantıda açıktır. Video sayfası dışında simgeye tıklayarak **Dosyaları idmLite ile indir** veya **Bu sitede yakala** seçeneklerini değiştirin. Dosya türlerini düzenleyebilir ve masaüstü bağlıyken son beş indirmeyi yönetebilirsiniz. Eklenti tarayıcı çerezlerini masaüstüne göndermez.
 
-**Kişisel kullanım için yapıldı, garanti verilmez.** ZIP, 0.11.0 masaüstü uygulamasını ve [0.12.12 Chrome eklentisini](extension/browser-mode/README.md) içerir. Kısa yönerge `Beni Oku.txt` dosyasındadır. [Chrome test notları](extension/browser-mode/TEST-0.12.12.md) · [Windows sınırları](docs/WINDOWS-0.12.md)
+**0.12.13 ile** YouTube’da tamamlanmış yayınların izlenebilir kayıtları da tanınır. Bazı HTTP 403 yanıtlarında yardımcı çözünürlüğü düşürmeden başka bir aktarım yolunu dener. Sunucu yine erişim vermeyebilir. [Desteklenen bağlantılar ve kullanım](extension/browser-mode/README.md#videoyu-sesli-kaydetme)
+
+**Kişisel kullanım için yapıldı, garanti verilmez.** ZIP, 0.11.0 masaüstü uygulamasını ve [0.12.13 Chrome eklentisini](extension/browser-mode/README.md) içerir. Kısa yönerge `Beni Oku.txt` dosyasındadır. [Chrome test notları](extension/browser-mode/TEST-0.12.13.md) · [Windows sınırları](docs/WINDOWS-0.12.md)
 
 **[Neler yaptık, neler kaldı?](docs/PROJE-DURUMU.md)** · **[Tam proje ağacı](docs/PROJE-AGACI.md)** · [Sürüm geçmişi](CHANGELOG.md) · [Bilinen sınırlar](#bilinen-sınırlar) · [Hata bildirimi](#hata-bildirimi-ve-günlükler)
 
@@ -33,7 +35,7 @@ Kaldırmak için Chrome’da eklentiyi kaldırın ve **KALDIR.cmd** dosyasına �
 
 ## SHA-256 doğrulaması
 
-ZIP’in yanına [SHA256SUMS.txt](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt) dosyasını indirin. PowerShell’i bu klasörde açın. Beklenen özeti ayrıca gönderen kişiden güvenilir bir kanalla teyit edin.
+ZIP’in yanına [SHA256SUMS.txt](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.12.13) dosyasını indirin. PowerShell’i bu klasörde açın. Beklenen özeti ayrıca gönderen kişiden güvenilir bir kanalla teyit edin.
 
 ```powershell
 $zip = 'idmLite.zip'
@@ -88,7 +90,7 @@ Ayarlar’daki otomatik azaltma varsayılan olarak açıktır. Aynı kaynakta 42
 
 ## Geliştirme sürümünde video indir
 
-Bu bölüm kaynaktan derlenen Windows uygulamasını (0.12.1) ve ona ait eklentileri anlatır. İndirme ZIP’indeki YouTube işlevi için [tek Chrome eklentisi rehberini](extension/browser-mode/README.md) kullanın.
+Bu bölüm kaynaktan derlenen Windows uygulamasını (0.12.1) ve ona ait eklentileri anlatır. Hazır ZIP’ten videoyu oynatmadan indirmek için [tek Chrome eklentisi rehberini](extension/browser-mode/README.md) kullanın.
 
 1. İndirme izniniz olan herkese açık videoyu açın ve oynatın. YouTube, Shorts, X, TikTok ve Instagram Reels bağlantıları tanınır. Akışta yanlış gönderi görünürse videonun kendi sayfasını açın.
 2. Tarayıcıda idmLite simgesine tıklayın. Öne çıkan videonun adını kontrol edin. **En iyi kalitede indir** seçeneğine basın. Eklenti olmadan da idmLite içindeki **Video indir** penceresine bağlantıyı yapıştırabilirsiniz.
@@ -284,7 +286,8 @@ GitHub Pages, doğrulanmış Windows 0.11.0 paketini ve birleşik Chrome eklenti
 - Giriş gerektiren sitelerde **URL ekle → İstek başlıkları** bölümünden çerezi elle girebilirsiniz. Çerezler hesap erişimi sağlayabilir. Yalnızca güvendiğiniz doğru hedefle kullanın. Bazı siteler yine 403 döndürebilir.
 - Zamanlayıcı uygulama açıkken çalışır. Bilgisayarı uyandırmaz. Aralık veya boyut bilgisi sunmayan kaynaklarda kesinti sonrası indirme baştan başlayabilir.
 - Eski parçaların taşınması ve video birleştirme işlemleri ek disk alanı gerektirebilir. Devam eden işlerin mutlak hedef yolları taşınabilir dizin değiştiğinde otomatik olarak güncellenmez.
-- Site tarama ve torrent desteklenmez. Tek tıkla indirme yalnızca herkese açık, kaydetme hakkınız olan YouTube videoları içindir. Canlı yayınlar, DRM korumalı içerikler ve giriş veya ödeme gerektiren videolar desteklenmez. Site değişiklikleri ve Windows denetimleri indirmeyi engelleyebilir. Video yardımcısı Chrome oturumunu kullanmaz. Masaüstü geliştirme sürümünde video duraklatıldıktan sonra baştan başlar. Hız sınırı iş başlangıcında işlem başına uygulanır, ayrı ses ve görüntü indirilirken gösterge yeni akışa geçer.
+- Site tarama ve torrent desteklenmez. Tek tıkla indirme yalnızca YouTube, X, Instagram Reels ve TikTok’ta herkese açık, kaydetme hakkınız olan tekil videolar içindir. Devam eden canlı yayınlar, DRM korumalı içerikler ve giriş veya ödeme gerektiren videolar desteklenmez. Site değişiklikleri ve Windows denetimleri indirmeyi engelleyebilir. Video yardımcısı Chrome oturumunu kullanmaz.
+- Masaüstü geliştirme sürümünde video duraklatıldıktan sonra baştan başlar. Hız sınırı iş başlangıcında işlem başına uygulanır, ayrı ses ve görüntü indirilirken gösterge yeni akışa geçer.
 - Firefox’ta küçük dosyalar yakalanmadan bitebilir. Tarayıcının iptal ettiği geçici dosyaları temizlemesi kendi sürümüne ve ayarlarına bağlıdır. Eklenti Downloads dizininden doğrudan dosya silmez.
 - Araç için azami bağlantı süresi 5 saniyedir. İletiler 8 KiB’ı aşarsa, aynı anda sekiz URL penceresi açıksa veya uygulama yanıt vermezse otomatik yakalama başarısız olabilir. Birden fazla taşınabilir kurulumdan yalnız biri kayıtlı olabilir.
 

@@ -1,7 +1,7 @@
 idmLite • Windows 10/11 • 64 bit
 
 ZIP’e sağ tıkla ve Tümünü ayıkla’yı seç.
-Masaüstü uygulaması 0.11.0 ve birleşik Chrome eklentisi 0.12.12.
+Masaüstü uygulaması 0.11.0 ve birleşik Chrome eklentisi 0.12.13.
 
 Sadece masaüstü için idmLite.exe’yi aç. URL ekle’ye bas, adresi
 yapıştır ve onayla. İndirmeler varsayılan olarak Downloads klasörüne

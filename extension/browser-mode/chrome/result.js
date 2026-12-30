@@ -9,7 +9,7 @@ function render(job) {
   document.title="idmLite · "+el("badge").textContent;
   el("note").textContent=job.message;
   if(job.title) el("title").textContent=job.title;
-  if(job.id) el("source").textContent="YouTube · "+job.id+(job.height?" · "+job.height+"p":"");
+  if(job.id) el("source").textContent=job.label+" · "+job.id+(job.height?" · "+job.height+"p":"");
   el("bar").hidden=error;
   if(done) el("bar").value=1;
   if(job.sha256 && !error) {

@@ -1,5 +1,6 @@
 import "./badge.js";
 import {publicVideo,videoId} from "./sources.mjs";
+import {socialVideo} from "./social.mjs";
 import {installDesktop} from "./desktop.mjs";
 
 const videoNames = new Map();
@@ -40,7 +41,7 @@ async function receive(job,msg) {
   if(msg?.state!=="ready" || !Number.isInteger(msg.port) || msg.port<1024 || msg.port>65535 ||
      !/^[a-f0-9]{64}$/.test(msg.token) || !/^[a-f0-9]{64}$/.test(msg.sha256) ||
      !["mp4","webm","mkv"].includes(msg.ext) || !Number.isSafeInteger(msg.height) ||
-     msg.height<job.status.height || !msg.channels || !msg.audio || !msg.bytes) {
+     msg.height<(job.status.height??1) || msg.height>16384 || !msg.channels || !msg.audio || !msg.bytes) {
     return failure(job,"Yardımcıdan geçerli bir sesli dosya alınamadı.");
   }
   job.delivering=true;
@@ -48,6 +49,7 @@ async function receive(job,msg) {
   Object.assign(job.status,{height,width,channels,audio,video,sha256,seconds,transferSeconds,
     bytes,duration,formats,message:"Doğrulandı. Chrome’a kaydediliyor…"});
   const title=String(msg.title||job.id).replace(/[<>:"/\\|?*\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,"_").slice(0,100).trim();
+  if(!job.status.title) job.status.title=title;
   const url="http://127.0.0.1:"+msg.port+"/"+msg.token;
   const filename="idmLite - "+title+"."+msg.ext;
   videoNames.set(url,filename);
@@ -78,41 +80,54 @@ chrome.downloads.onChanged.addListener(({id,state})=>{
   for(const job of jobs.values()) if(job.status.downloadId===id) void updateDownload(job);
 });
 
-async function start(id) {
-  if(!validId(id)) return false;
-  for(const other of jobs.values()) if(other.id===id && !other.finished) {
+async function start(id,social) {
+  if(!social && !validId(id)) return false;
+  const platform=social?.platform??"youtube";
+  const label=social?.label??"YouTube";
+  for(const other of jobs.values()) if(other.platform===platform && other.id===id && !other.finished) {
     if(other.tabId) await chrome.tabs.update(other.tabId,{active:true}).catch(()=>{});
     return true;
   }
   const key=crypto.randomUUID();
-  const job={id,status:{id,state:"running",message:"YouTube’daki en yüksek çözünürlük belirleniyor…"}};
+  const job={id,platform,status:{id,label,state:"running",message:"En yüksek çözünürlük belirleniyor…"}};
   jobs.set(key,job);
   try {
     const tab=await chrome.tabs.create({url:page("result.html#"+key)});
     job.tabId=tab.id;
     await chrome.action.setBadgeText({text:"…"});
-    let selected;
-    try { selected=await publicVideo(id); }
-    catch(e) {
-      failure(job,e instanceof TypeError?"YouTube’a bağlanılamadı.":e.message);
-      return true;
+    let request;
+    if(social) {
+      // The helper checks the public post and selects the best audio/video.
+      request={platform,url:social.url};
+    } else {
+      try {
+        const selected=await publicVideo(id);
+        Object.assign(job.status,selected);
+        request={id,height:selected.height};
+      } catch(e) {
+        failure(job,e instanceof TypeError?"YouTube’a bağlanılamadı.":e.message);
+        return true;
+      }
     }
-    Object.assign(job.status,selected,{message:"Yerel yardımcı başlatılıyor…"});
+    job.status.message="Yerel yardımcı başlatılıyor…";
     const port=job.port=chrome.runtime.connectNative(host);
     port.onMessage.addListener(msg=>void receive(job,msg));
     port.onDisconnect.addListener(()=>{
       const error=chrome.runtime.lastError?.message;
       if(!job.finished && !job.delivering) failure(job,help+(error?" "+error:""));
     });
-    port.postMessage({id,height:selected.height});
+    port.postMessage(request);
     return true;
   } catch { failure(job,help);return false; }
 }
 
 chrome.action.onClicked.addListener(tab=>{
-  const id=!tab.incognito && videoId(tab.url);
-  if(id) void start(id);
-  else void options(tab).catch(()=>chrome.action.setBadgeText({text:"!"}));
+  if(!tab.incognito && !chrome.extension?.inIncognitoContext) {
+    const social=socialVideo(tab.url);
+    const id=social?.id ?? videoId(tab.url);
+    if(id) return void start(id,social);
+  }
+  void options(tab).catch(()=>chrome.action.setBadgeText({text:"!"}));
 });
 
 chrome.runtime.onMessage.addListener((m,sender,reply)=>{
@@ -123,8 +138,10 @@ chrome.runtime.onMessage.addListener((m,sender,reply)=>{
     return true;
   }
   if(sender.tab?.incognito || chrome.extension?.inIncognitoContext) return;
-  if(m.type==="best" && sender.url===page("popup.html") && !sender.tab && validId(m.id)) {
-    start(m.id).then(reply,()=>reply(false));
+  if(m.type==="best" && sender.url===page("popup.html") && !sender.tab) {
+    const social=socialVideo(m.url);
+    if(m.url!==undefined ? !social || m.id!==undefined : !validId(m.id)) return;
+    start(social?.id??m.id,social).then(reply,()=>reply(false));
     return true;
   }
   if(m.type!=="status" || sender.url?.split("#")[0]!==page("result.html") || sender.frameId!==0) return;

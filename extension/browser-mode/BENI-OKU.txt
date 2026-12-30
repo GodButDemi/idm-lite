@@ -1,4 +1,4 @@
-Chrome için tek eklenti • idmLite 0.12.12
+Chrome için tek eklenti • idmLite 0.12.13
 
 1. Eski bir idmLite açıksa indirmelerini bitir. Saatin yanındaki
    simgesine sağ tıkla ve Çıkış’ı seç.
@@ -21,10 +21,12 @@ Bağlantı kurulamazsa Chrome indirmeyi sürdürür. Diğer sayfalarda
 eklenti simgesinden yakalamayı açıp kapatabilir, dosya türlerini ve
 hariç tutacağın siteleri seçebilirsin.
 
-İndirme hakkın olan herkese açık YouTube videosunda aynı simgeye
-bir kez tıkla. En yüksek çözünürlükte görüntü ve ses birlikte alınır.
-Sonucu Chrome’da Ctrl+J ile bul. Canlı, özel ve korumalı içerikler
-desteklenmez. Sunucu erişimi reddedebilir.
+YouTube, X, Instagram Reels veya TikTok’ta indirme hakkın olan
+herkese açık videonun kendi sayfasını aç. Videoyu başlatmadan
+aynı simgeye bir kez tıkla. Eklenti erişebildiği en yüksek kalitedeki
+görüntüyü sesle birlikte kaydeder. Sonucu Chrome’da Ctrl+J ile bul.
+Akış sayfasındaysan önce tek gönderiyi aç. Devam eden canlı yayınlar,
+özel ve korumalı videolar desteklenmez. Sunucu erişimi reddedebilir.
 
 Windows engellerse güvenliği kapatma. Hata metnini ve sürümünü bildir.
 Çerez veya özel bağlantı paylaşma. Kaldırmak için uzantıyı Chrome’dan

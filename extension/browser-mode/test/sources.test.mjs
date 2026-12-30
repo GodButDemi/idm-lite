@@ -1,5 +1,5 @@
 import test from "node:test";
-import {localPage} from "../chrome/sources.mjs";
+import {localPage, publicVideo} from "../chrome/sources.mjs";
 import assert from "node:assert/strict";
 import { freshChoice, stale, available, streamingURL, mediaURL, readResponse, resolve, resolveWithSession, sessionFetch, videoId, watch, fileSummary } from "../chrome/sources.mjs";
 
@@ -46,7 +46,8 @@ function fixture(p, {status=200}={}) {
 test("canonical watch, short links and Shorts drop unrelated parameters, lists and seek offsets", () => {
   assert.equal(watch(id), "https://www.youtube.com/watch?v="+id);
   for (const link of [watch(id)+"&list=abc", "https://m.youtube.com/watch?v="+id,
-    "https://youtu.be/"+id+"?t=22", "https://youtube.com/shorts/"+id+"/"]) assert.equal(videoId(link),id);
+    "https://youtu.be/"+id+"?t=22", "https://youtube.com/shorts/"+id+"/",
+    "https://www.youtube.com/live/"+id+"?feature=share"]) assert.equal(videoId(link),id);
   for (const bad of [watch(id)+"Z",watch(id).replace("https:","http:"),watch(id).replace("com","com.invalid"),
     watch(id).replace("www.","user@www."),watch(id).replace("com","com:8888"),"not a link"])
     assert.equal(videoId(bad), undefined);
@@ -145,6 +146,38 @@ test("private, mismatched, live, gated or DRM responses stop before transfer",as
     const f=fixture(p);
     await assert.rejects(f.run());
     assert.equal(f.calls.length,1);
+  }
+});
+
+test("replays and completed premieres with historical live markers work in both download paths",async()=>{
+  for (const [isLiveContent,details] of [[true,undefined], [true,{}], [false,{isLiveNow:false}], [true,{
+      startTimestamp:"2021-02-03T10:00:00Z",endTimestamp:"2021-02-03T10:01:04Z"}]]) {
+    const p=page();
+    p.videoDetails.isLiveContent=isLiveContent;
+    p.microformat.playerMicroformatRenderer.liveBroadcastDetails=details;
+    if (details?.endTimestamp) {
+      delete p.videoDetails.lengthSeconds;
+      p.streamingData.formats=[{...mp4,approxDurationMs:undefined}];
+    }
+    assert.equal((await publicVideo(id,undefined,async()=>new Response(html(p)))).height,720);
+    assert.equal((await fixture(p).run()).sources[0].height,720);
+  }
+});
+
+test("active, scheduled, offline and still-processing broadcasts cannot start a download",async()=>{
+  for (const change of [
+    p=>p.videoDetails.isLive=true, p=>p.videoDetails.isLiveNow=true,
+    p=>p.microformat.playerMicroformatRenderer.liveBroadcastDetails={isLiveNow:true},
+    p=>p.videoDetails.isUpcoming=true,
+    p=>p.microformat.playerMicroformatRenderer.liveBroadcastDetails={startTimestamp:"2999-01-01T00:00:00Z"},
+    p=>{p.playabilityStatus.status="LIVE_STREAM_OFFLINE"; delete p.streamingData;},
+    p=>{p.videoDetails.lengthSeconds="0"; p.streamingData.formats=[{...mp4,approxDurationMs:"0"}];}
+  ]) {
+    const p=page();
+    p.videoDetails.isLiveContent=true;
+    change(p);
+    await assert.rejects(publicVideo(id,undefined,async()=>new Response(html(p))),/yayın/i);
+    await assert.rejects(fixture(p).run(),/yayın/i);
   }
 });
 

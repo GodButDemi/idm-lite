@@ -33,7 +33,7 @@ jobs:
             -H 'Accept: application/octet-stream' > desktop.zip
       - name: Build the unified download and verify the Windows-tested files
         env:
-          WINDOWS_MANIFEST: 'f82fcc01b5348fffb7f92c371995e4a3f5773edffd27f3fbb167ee88df580801'
+          WINDOWS_MANIFEST: '6de2b523413dd225189927d07dc61daff861bca5a5b3412e174edec4431719a1'
         run: |
           set -euo pipefail
           python3 -B extension/browser-mode/package.py --desktop desktop.zip --cache tools --output public
@@ -51,7 +51,7 @@ jobs:
           # draft or the current source tree. Serve no remote executable URL.
           version=$(unzip -p idmLite.zip extension/firefox/manifest.json | jq -er '.version')
           [[ "$version" == '0.11.0' ]]
-          unzip -p idmLite.zip extension/chrome/manifest.json | jq -e '.version=="0.12.12" and .background.service_worker=="worker.mjs"'
+          unzip -p idmLite.zip extension/chrome/manifest.json | jq -e '.version=="0.12.13" and .background.service_worker=="worker.mjs"'
           jq -n --arg v "$version" --arg sha "$EXPECTED_SHA256" '{version:$v,sha256:$sha}' > version.json
           unzip -p idmLite.zip 'Beni Oku.txt' > kullanim.txt
           test -s kullanim.txt

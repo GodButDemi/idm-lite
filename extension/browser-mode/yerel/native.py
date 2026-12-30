@@ -35,7 +35,7 @@ def receive(source):
     data = source.read(size)
     if len(data) != size:
         raise ValueError()
-    return indir.video_request(json.loads(data.decode("utf-8")))
+    return indir.native_request(json.loads(data.decode("utf-8")))
 
 
 def send(**fields):
@@ -105,7 +105,8 @@ def main():
         key, height = receive(sys.stdin.buffer)
         if not all(shutil.which(cmd) for cmd in ("ffprobe", "ffmpeg")):
             raise indir.Problem("FFmpeg veya FFprobe bulunamadı. Kurulumu ve Chrome’u yeniden başlatmayı deneyin.")
-        send(state="running", message="YouTube’dan ses ve görüntü indiriliyor.")
+        label = key.label if isinstance(key, indir.Post) else "YouTube"
+        send(state="running", message=f"{label} · En yüksek kalitede ses ve görüntü indiriliyor.")
         started = monotonic()
         with tempfile.TemporaryDirectory(prefix="idmLite-video-") as folder:
             path, facts = indir.download(key, height, Path(folder), lambda text: send(state="running", message=text))

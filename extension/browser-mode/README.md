@@ -1,8 +1,8 @@
-# idmLite • Chrome için dosyalar ve video 0.12.12
+# idmLite • Chrome için dosyalar ve video 0.12.13
 
-**[Windows ZIP’ini indir (113,9 MiB)](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.12.12)** · [Kullanım](https://godbutdemi.github.io/idm-lite/) · [Chrome test notları](TEST-0.12.12.md)
+**[Windows ZIP’ini indir (yaklaşık 114 MiB)](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.12.13)** · [Kullanım](https://godbutdemi.github.io/idm-lite/) · [Chrome test notları](TEST-0.12.13.md)
 
-**Tek eklenti, tek simge.** Chrome’daki normal dosya indirmelerini idmLite 0.11.0’a aktarabilir, YouTube sekmelerinde videoyu sesli kaydedebilirsiniz. Her ikisi de aynı ZIP’te bulunur.
+**Tek eklenti, tek simge.** Chrome’daki normal dosya indirmelerini idmLite 0.11.0’a aktarabilir, YouTube, X, Instagram Reels ve TikTok videolarını sesli kaydedebilirsiniz. Masaüstü uygulaması ve eklenti aynı ZIP’te bulunur.
 
 ## İlk kurulum
 
@@ -18,7 +18,7 @@ Chrome’da bir dosyanın indirme bağlantısına tıklayın. ZIP ve PDF dahil 3
 
 Chrome, pencerenin açıldığına dair yanıtı aldıktan sonra kendi indirmesini iptal eder. Uygulama yanıt vermezse dosyayı Chrome indirir. Formda vazgeçerseniz Chrome indirmeyi kendiliğinden yeniden başlatmaz. Gizli pencereler, `blob:` ve `data:` bağlantıları ile eklentilerin başlattığı indirmeler bu aktarıma dahil edilmez.
 
-YouTube video sekmesi dışındaki bir sayfada simgeye tıklayın.
+Ayarlar için video bağlantısı içermeyen bir sekmede, örneğin bu kılavuz açıkken simgeye tıklayın.
 
 - **Dosyaları idmLite ile indir** tüm otomatik dosya aktarımlarını açıp kapatır. **Bu sitede yakala** açık siteyi ve alt alanlarını yönetir.
 - **Dosya türleri** bölümünde uzantıları virgülle ayırıp **Kaydet**’i seçin. **Varsayılana dön** ilk listeyi geri getirir. Ayarlar bu Chrome profilinde tutulur.
@@ -27,15 +27,28 @@ YouTube video sekmesi dışındaki bir sayfada simgeye tıklayın.
 
 Eklenti, dosya adresini, varsa yönlendirilen son adresi, kaynak sayfayı, tarayıcı bilgisini ve dosya bilgilerini yerel uygulamaya gönderir. Tarayıcı çerezlerini aktarmaz. Kaynak sayfa ve indirme adresleri özel bilgiler içerebilir.
 
-## YouTube videosunu sesli kaydetme
+## Videoyu sesli kaydetme
 
-Kaydetme hakkınız olan herkese açık bir YouTube videosunun veya Shorts bağlantısının sekmesinde aynı simgeye **bir kez** tıklayın. Oynatmanız gerekmez. Yardımcı, erişilebilen en yüksek çözünürlükteki görüntüyü sesle birlikte alır. Sonuç sekmesinde çözünürlük ve süreyi görebilirsiniz. Kaydedilen dosyayı **Klasörde göster** veya **Ctrl+J** ile bulun.
+1. Kaydetme hakkınız olan herkese açık videonun kendi sayfasını açın. Ana akıştaysanız gönderiyi ayrı bir sekmede açın.
+2. Oynatmayı başlatmadan araç çubuğundaki **idmLite** simgesine **bir kez** tıklayın. Yardımcı erişilebilen en yüksek çözünürlükteki görüntüyü sesle birlikte alır. Chrome oturumunuz yardımcıya aktarılmaz.
+3. Sonuç sekmesinde çözünürlük, ses ve süreyi kontrol edin. Dosyayı **Klasörde göster** veya **Ctrl+J** ile bulun.
+
+| Platform | Hangi sayfayı açmalıyım? |
+| --- | --- |
+| YouTube | Tek bir video, Shorts veya bitmiş bir yayının izlenebilir kaydı. `/watch?v=…`, `/shorts/…`, `/live/…` ve `youtu.be/…` bağlantıları tanınır. |
+| X | Videolu gönderinin `x.com/kullanıcı/status/numara` biçimindeki adresini açın. Eski `twitter.com` bağlantıları ve gönderinin `/video/1` bağlantısı tanınır. Çoklu gönderide yalnızca ilk video hedeflenir. |
+| Instagram Reels | Tek bir Reel’in `instagram.com/reel/kod/` bağlantısını açın. |
+| TikTok | Videonun `tiktok.com/@kullanıcı/video/numara` biçimindeki adresini açın. Kısa paylaşım bağlantısını önce tarayıcıda açıp yönlendirmenin bitmesini bekleyin. |
+
+Bağlantıyı elle girmek için başka bir sayfada simgeyi açın. Tam video adresini yapıştırıp **Bul**’a basın. Kaydetme hakkınız varsa kutuyu işaretleyip sesli indirme düğmesini seçin.
 
 Bu indirmeyi Chrome kaydeder. Aynı video masaüstü kuyruğuna eklenmez. Dosyaların otomatik yakalanmasını kapatsanız bile video komutunu kullanabilirsiniz.
 
 ## Güncelleme ve kaldırma
 
-Yeni ZIP’i ayrı bir klasöre ayıklayın. **KUR.cmd** dosyasını çalıştırıp Chrome’da eklentiyi yenileyin. Mevcut FFmpeg ve FFprobe özetleri uyuşuyorsa araçlar tekrar indirilmez. Kurulum, daha önce kayıtlı ve doğrulanmış bir 0.11.0 uygulaması bulursa aynı uygulamayı kullanır. O klasörü silmeyin. Önceki uygulama taşınmışsa veya sürümü farklıysa kurulum bu kaydı korur. Masaüstü bağlantısı kurulamazsa dosyalar Chrome’da kalır, video özelliği ayrı çalışabilir.
+Yeni ZIP’i ayrı bir klasöre ayıklayın. Hem yardımcıyı hem eklentiyi güncellemek için **KUR.cmd** dosyasını çalıştırın. Chrome’da `chrome://extensions` sayfasında kurulumun gösterdiği klasöre ait idmLite kartını yenileyin. Kartta **0.12.13** göründüğünü kontrol edin. Başka bir klasörden yüklenmiş eski sürüm varsa o kartı kapatıp kurulumun gösterdiği klasörü yükleyin.
+
+Mevcut FFmpeg ve FFprobe özetleri uyuşuyorsa araçlar tekrar indirilmez. Kurulum, daha önce kayıtlı ve doğrulanmış bir 0.11.0 uygulaması bulursa aynı uygulamayı kullanır. O klasörü silmeyin. Önceki uygulama taşınmışsa veya sürümü farklıysa kurulum bu kaydı korur. Masaüstü bağlantısı kurulamazsa dosyalar Chrome’da kalır, video özelliği ayrı çalışabilir.
 
 Kaldırmak için Chrome’dan idmLite’ı kaldırın ve ZIP’ten çıkan **KALDIR.cmd** dosyasına çift tıklayın. Komut bu paketin iki Chrome bağlantısını kaldırır. Yardımcıyı da silmek isterseniz sonrasında `%LOCALAPPDATA%\idmLiteVideo` klasörünü kaldırabilirsiniz. Masaüstü uygulaması, ortak yerel araç ve indirilen dosyalar korunur.
 
@@ -43,11 +56,11 @@ Kaldırmak için Chrome’dan idmLite’ı kaldırın ve ZIP’ten çıkan **KAL
 
 Kurulum, [Python 3.14.11 taşınabilir dağıtımını](https://www.python.org/downloads/release/python-31411/) ve [yt-dlp 2026.12.12 paketini](https://pypi.org/project/yt-dlp/2026.12.12/) kendi klasörüne koyar. [FFmpeg 8.1.1 Essentials](https://github.com/GyanD/codexffmpeg/releases/tag/8.1.1) arşivini üreticiden alır. SHA-256 değerlerini ve sürümleri denetlemeden kaydı oluşturmaz. Sistem PATH’i değişmez. Lisanslar kurulumun `runtime` ve `tools` klasörlerindedir.
 
-[Chrome Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) bağlantıları `HKCU\Software\Google\Chrome\NativeMessagingHosts` altında aynı eklenti kimliğiyle sınırlıdır. `com.idmlite.files.portable` masaüstü uygulamasına dosya ve durum iletir. `com.idmlite.video.portable` her video işi için yalnızca video kimliğini ve istenen çözünürlüğü alır. Windows başlangıcına görev veya hizmet eklenmez. Kurulum yalnızca Chrome’a kayıt yapar.
+[Chrome Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) bağlantıları `HKCU\Software\Google\Chrome\NativeMessagingHosts` altında aynı eklenti kimliğiyle sınırlıdır. `com.idmlite.files.portable` masaüstü uygulamasına dosya ve durum iletir. `com.idmlite.video.portable` YouTube için video kimliğini ve istenen çözünürlüğü alır. X, Instagram Reels ve TikTok için yalnızca platform adı ve tekil gönderinin adresi gönderilir. Eklenti bu adreslerden sorgu parametrelerini ve `#` sonrasını çıkarır. Bu üç site için ek Chrome izni gerekmez. Windows başlangıcına görev veya hizmet eklenmez. Kurulum yalnızca Chrome’a kayıt yapar.
 
 Doğrulanan dosya, yalnızca bu bilgisayarda rastgele bir bağlantı noktasından tek kullanımlık bir adresle Chrome'a aktarılır. İşlem bitince yardımcı kapanır. Teslim isteği gelmezse iki dakika sonra bağlantı kapanır.
 
-yt-dlp yeniden YouTube'a başvurur. Kaynak seçimi, doğrudan medya dosyalarını ve HLS akışlarını kapsar. Çözünürlük panelde belirtilen alt sınırdan düşükse, bir parça eksikse veya ses ve görüntü doğrulanamazsa işlem durur. Yardımcı geçici dizin kullanır. Dosya Chrome'a iletildikten sonra geçici kopyayı siler. Diskte geçici parçalar, birleştirilmiş dosya ve Chrome'un kaydı için yeterli boş alan bulunmalıdır. Tekrar başlatmak için eklentiyi açın. Sonuç sayfasını yenilemek yeni iş başlatmaz.
+Yardımcı ilgili platformdaki kaynakları yt-dlp ile bulur. YouTube için doğrudan medya dosyalarını ve HLS akışlarını değerlendirebilir. Çözünürlük istenen alt sınırdan düşükse, bir parça eksikse veya ses ve görüntü doğrulanamazsa işlem durur. Yardımcı geçici dizin kullanır. Dosya Chrome’a iletildikten sonra geçici kopyayı siler. Diskte geçici parçalar, birleştirilmiş dosya ve Chrome’un kaydı için yeterli boş alan bulunmalıdır. Tekrar başlatmak için videonun sekmesine dönüp simgeye tıklayın. Sonuç sayfasını yenilemek yeni iş başlatmaz.
 
 Tek tıkla çalışan yardımcı, Chrome oturumunu ve çerezleri kullanmaz. Bazı videoların biçimleri bu koşullarda sunulmayabilir. Windows güvenlik ayarlarını değiştirmeyin.
 
@@ -63,8 +76,8 @@ Oturum tercihi kaydedilmez. İlerleme sekmesine geçiş için yalnız bir kez ku
 
 ## Kaynak ve sınırlar
 
-- Tarayıcı yolu herkese açık YouTube sayfasının sunduğu medya sunucularını kullanır. Yerel yardımcı kaynakları yt-dlp ile YouTube’dan alır. Başka arşivlere veya video dönüştürme sitelerine istek gitmez.
-- Kategori videonun indirilip indirilemeyeceğini belirlemez. İçeriği kaydetme hakkınız olduğunu kontrol edin. Canlı yayınlar, DRM, giriş isteyen, gizli ve liste dışı içerikler desteklenmez.
+- YouTube’da **Tarayıcıyla indir** seçeneği herkese açık izleme sayfasının sunduğu medya sunucularını kullanır. Tek tıkla indirmede yardımcı, gönderinin bulunduğu platforma başvurur. Başka arşivlere veya video dönüştürme sitelerine istek gitmez.
+- Kategori videonun indirilip indirilemeyeceğini belirlemez. İçeriği kaydetme hakkınız olduğunu kontrol edin. Devam eden canlı yayınlar, DRM korumalı, giriş veya ödeme gerektiren, gizli ve liste dışı içerikler desteklenmez. Video ses içermiyorsa yardımcı sessiz dosya teslim etmez.
 - Eklenti sesli tek dosyayı, ayrı görüntü ve ses bağlantılarını veya YouTube’un herkese açık SABR akışını arar. Kaliteler çözünürlük, kare hızı ve ardından bit hızına göre sıralanır. Listede bir kalitenin görünmesi, sunucunun aktarıma izin verdiğini garanti etmez.
 - Tek dosya indirmesini [Chrome](https://developer.chrome.com/docs/extensions/reference/api/downloads) yönetir. Ayrı akışlar için yalnızca ilgili medya sunucusuna erişim istenir. Kullanıcının çerezleri alınmaz. Kaynağın sunduğu adresin süresi geçerse sayfadan yeni adres istenir. Yetki reddedilirse video kaydı başlatılmaz. Eksik akış dosya olarak teslim edilmez.
 - [GoogleVideo](https://www.ytjs.dev/googlevideo/) kütüphanesi herkese açık akışın ses ve görüntü parçalarını ayırır. İki akış geçici OPFS dizinine yazılır. Mediabunny, zaman damgalarını ve sonucu denetleyerek parçaları yeniden kodlamadan birleştirir. İlerleme sekmesini açık tutun. Windows uygulamasındaki bağlantı sayısı bu mod için geçerli değildir.
@@ -73,7 +86,11 @@ Oturum tercihi kaydedilmez. İlerleme sekmesine geçiş için yalnız bir kez ku
 
 ## Hata teşhisi
 
-İzleme sayfasının reddedilmesi, doğrudan dosya adresi bulunmaması, Chrome alan adı izni ve medya sunucusunun reddi farklı durumlardır. Özellikle geçerli bir sayfa yanıtından sonra bile video sunucusu HTTP 403 döndürebilir. İzin verilmeyen akışlar için kimlik doğrulama verisi üretilmez ve sunucu yetkileri aşılmaz. Hata raporuna süreli medya adreslerini veya oturum bilgilerini eklemeyin.
+- **Canlı yayın uyarısı** alırsanız kaydın yayımlandığını kontrol edin. 0.12.13, bitmiş yayınlarda veya eski ilk gösterimlerde kalan canlı yayın işaretini tek başına engel saymaz. Yayın sürüyorsa ya da kayıt henüz işleniyorsa daha sonra deneyin.
+- **HTTP 403** sunucunun aktarımı reddettiğini gösterir. YouTube’da yardımcı belirli aktarım hatalarında aynı çözünürlükteki alternatif kaynağı bir kez dener. Sunucu yine izin vermeyebilir. Yardımcı oturum açmaz ve kaliteyi kendiliğinden düşürmez.
+- **İndirilebilir sesli video bulunamadı** uyarısında tekil video bağlantısını kontrol edin. Bir gönderiyi oturumunuz açıkken görebilmeniz sitenin herkese açık bir indirme kaynağı sunduğunu garanti etmez.
+
+Hata bildiriminde eklenti sürümünü, platformu ve hata metnini yazın. Süreli medya adreslerini veya oturum bilgilerini eklemeyin.
 
 ## Yerel geliştirme
 
