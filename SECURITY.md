@@ -1,6 +1,6 @@
 # Güvenlik politikası
 
-0.13.2 imzasız test sürümüdür. Garanti veya belirli bir destek süresi verilmez. Windows, bu imzasız paketin çalışmasını engelleyebilir. Windows güvenlik özelliklerini kapatmayın. [Paket özetini doğrulayın](README.md#sha-256-doğrulaması). Beklenen özeti ayrıca güvendiğiniz bir kanaldan teyit edin.
+0.13.3 imzasız test sürümüdür. Garanti veya belirli bir destek süresi verilmez. Windows, bu imzasız paketin çalışmasını engelleyebilir. Windows güvenlik özelliklerini kapatmayın. [Paket özetini doğrulayın](README.md#sha-256-doğrulaması). Beklenen özeti ayrıca güvendiğiniz bir kanaldan teyit edin.
 
 ## Güvenlik açığı bildirimi
 
@@ -12,5 +12,5 @@
 
 - Dağıtmak için temiz paket bağlantısını paylaşın. Kullanılmış klasör, yerel geçmişi, ayarları ve indirilmiş dosyaları içerebilir.
 - Chrome’dan otomatik çerez aktarımı kapalı başlar. Oturum çerezleri hesabınıza erişim verebilir. Yalnız güvendiğiniz HTTPS sitelerine izin verin. Eklentinin **Oturum gerektiren dosyalar** bölümünden izni geri alın.
-- 0.13.2 geri bildirimleri FormSubmit üzerinden gönderilir. İstemciler alıcı adresi yerine herkese açık form kimliğini kullanır. Bu değişiklik eski paketleri ve eski depo kayıtlarını geriye dönük olarak değiştirmez.
+- 0.13.3 geri bildirimleri FormSubmit üzerinden gönderilir. İstemciler alıcı adresi yerine herkese açık form kimliğini kullanır. Bu değişiklik eski paketleri ve eski depo kayıtlarını geriye dönük olarak değiştirmez.
 - Eski sürümlerdeki geri bildirim penceresi adres gösterebilir. Güncel web formunu kullanın. Hata raporlarına parola ve özel bağlantı eklemeyin.

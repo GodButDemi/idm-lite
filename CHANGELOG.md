@@ -4,6 +4,14 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenini ve [
 
 ## [Unreleased]
 
+## [0.13.3] · TikTok ses seçimi
+
+Chrome eklentisi ve video yardımcısı 0.13.3, Windows uygulaması 0.13.1 sürümündedir.
+
+### Fixed
+
+- Birden fazla ses izi içeren TikTok videolarında yardımcı artık görüntüyle uyumlu bir ses izi seçer. Görüntüyü ve seçilen sesi yeniden kodlamadan birleştirir, ardından dosyanın tamamını kontrol eder.
+
 ## [0.13.2] · Instagram Reels kalitesi
 
 Bu paket Chrome eklentisini ve video yardımcısını günceller. Windows uygulaması 0.13.1 sürümündedir.

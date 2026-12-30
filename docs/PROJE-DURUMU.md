@@ -1,6 +1,21 @@
-# idmLite 0.13.2 · Instagram Reels
+# idmLite 0.13.3 · TikTok ses seçimi
 
-ZIP'te Chrome eklentisi ve video yardımcısı 0.13.2, Windows uygulaması 0.13.1 sürümündedir. Smart App Control açık test bilgisayarında yeni masaüstü derlemesi engellendi. Bu nedenle çalışan 0.13.1 Windows dosyaları değiştirilmeden kullanıldı. Kurulum hem masaüstü hem eklenti sürümünü doğrular.
+ZIP'te Chrome eklentisi ve video yardımcısı 0.13.3, Windows uygulaması 0.13.1 sürümündedir. Smart App Control açık test bilgisayarında yeni masaüstü derlemesi engellendi. Bu nedenle çalışan 0.13.1 Windows dosyaları değiştirilmeden kullanıldı. Kurulum hem masaüstü hem eklenti sürümünü doğrular.
+
+Önceki yardımcı, TikTok birden fazla ses izi sunduğunda dosyayı reddediyordu. Yeni yardımcı görüntüyle uyumlu bir ses izini ve görüntüyü yeniden kodlamadan tek dosyaya aktarır. Çıktıyı baştan sona kontrol eder. Kaynağın çözünürlüğünü yapay olarak artırmaz.
+
+### 0.13.3 Windows denemesi
+
+Temiz ZIP’ten kurulan yardımcıyla Chrome’daki idmLite simgesine her gönderi için bir kez tıklandı. Kaynak sekmelerinde oynatıcı yüklenmemişti. Smart App Control açıktı. İki indirme de masaüstü kuyruğundan Geçmiş’e geçti. Dosyaların SHA-256 değerleri geçmişle eşleşti ve FFmpeg her iki dosyayı da baştan sona hatasız çözdü.
+
+| Gönderi | Kaydedilen görüntü | Ses | Kare | Toplam süre |
+| --- | --- | --- | ---: | ---: |
+| [TikTok kamera testi](https://www.tiktok.com/@riuyuan/video/7689526049910066433) | 2160 × 3840 HEVC | AAC stereo | 483 | 13,53 sn |
+| [Instagram Reels](https://www.instagram.com/reel/DPRA3qyEgWw/) | 1080 × 1920 H.264 | AAC stereo | 3.363 | 7,10 sn |
+
+TikTok dosyasındaki ikinci ses izi bozuktu. Kaydedilen görüntü ve ilk ses izinin ayrı ayrı SHA-256 değerleri kaynakla aynıydı. Reels gönderisinin erişilebilen en yüksek seçeneği 1080 × 1920 idi. Instagram'da 2160 × 3840 aktarımı henüz doğrulanmadı.
+
+## 0.13.2 · Instagram Reels
 
 Chrome'daki denemede aynı herkese açık Reels videosu önce 720 × 1280, düzeltmeden sonra 1080 × 1920 indi. Tek tıklamayla başlatılan yeni işlem 11,2 saniye sürdü. FFmpeg, 3.363 kareyi ve 44,1 kHz stereo AAC sesi hatasız çözdü. İndirme geçmişi ile dosyanın SHA-256 değeri eşleşti. Testte SAC açıktı. Bu sonuç tüm videolarda 1080p bulunacağı anlamına gelmez.
 

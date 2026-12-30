@@ -1,8 +1,8 @@
-# idmLite 0.13.2 · Chrome eklentisi
+# idmLite 0.13.3 · Chrome eklentisi
 
-**[Windows test ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.13.2)** · [Kurulum ve doğrulama](../../README.md) · [Geri bildirim ver](https://godbutdemi.github.io/idm-lite/feedback/)
+**[Windows test ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.13.3)** · [Kurulum ve doğrulama](../../README.md) · [Geri bildirim ver](https://godbutdemi.github.io/idm-lite/feedback/)
 
-Bu paket imzasızdır. Windows, bu imzasız paketin çalışmasını engelleyebilir. Güvenlik ayarlarınızı kapatmayın. Bu belge 0.13.2 kullanımını anlatır. Bu klasördeki 0.12.x test raporları önceki sürümlere aittir.
+Bu paket imzasızdır. Windows, bu imzasız paketin çalışmasını engelleyebilir. Güvenlik ayarlarınızı kapatmayın. Bu belge 0.13.3 kullanımını anlatır. Bu klasördeki 0.12.x test raporları önceki sürümlere aittir.
 
 ## İlk kurulum
 
@@ -48,6 +48,7 @@ Sonuç sekmesi indirme durumunu gösterir. Boyut ve hız biliniyorsa yüzde ve k
 - **Video araçları eksikse** internet bağlantısını kontrol edip **KUR.cmd**’yi çalıştırın. Dosya aktarımı ayrı kurulur.
 - **HTTP 403** sunucunun erişimi reddettiğini gösterir. Videoyu tarayıcıda görebilmeniz aynı çözünürlüğün yardımcıya sunulacağını garanti etmez. Erişilebilen en iyi sesli kalite hedeflenir.
 - Instagram için çözünürlük eksikse yardımcı, en fazla dört farklı MP4 adresinin ilk 256 KiB’ını çerez göndermeden inceleyebilir. FFprobe görüntü boyutlarını ve ses izini okur. Başlık bu aralıkta yoksa veya sunucu yanıt vermezse o seçeneğin çözünürlüğü doğrulanamayabilir.
+- TikTok birden fazla ses izi sunarsa yardımcı görüntüyle uyumlu tek bir iz seçer. Ses ve görüntüyü yeniden kodlamadan birleştirir ve dosyanın tamamını kontrol eder.
 - Devam eden canlı yayınlar, özel, giriş veya ödeme gerektiren ve DRM korumalı videolar desteklenmez. Eski canlı yayınların herkese açık kayıtları denenebilir. Ses ve görüntü için yeterli geçici disk alanı gerekir.
 
 Video olmayan bir sayfada simgeyi açıp bağlantıyı elle de girebilirsiniz. **YouTube oturumuyla bul** tarayıcı içindeki ayrı bir seçenektir. İzin istenirse medya sunucusunu kontrol edin. Tarayıcıyla aktarımlarda ilerleme sekmesini açık tutun.

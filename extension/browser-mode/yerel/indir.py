@@ -99,9 +99,49 @@ def run(argv, folder, timeout):
                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
-def check_media(path, info, height):
+def aligned_audio(video, audio):
+    # A container may report the same duration for two tracks even if one is corrupt.
+    # Timing only shortlists candidates. The chosen output must also decode in full.
+    try:
+        duration = float(video["duration"])
+        length = float(audio["duration"])
+        offset = float(audio.get("start_time", 0)) - float(video.get("start_time", 0))
+        return (audio.get("channels", 0) > 0 and duration > 0 and length > 0
+                and abs(offset) <= 0.5 and abs(duration - length) <= 0.5
+                and abs(offset + length - duration) <= 0.5)
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def select_tiktok_audio(path, info, height, video, audios):
+    candidates = [i for i, audio in enumerate(audios) if aligned_audio(video, audio)]
+    candidates.sort(key=lambda i: not audios[i].get("disposition", {}).get("default"))
+    selected = path.with_name("selected" + path.suffix)
+    if selected.exists() or selected.is_symlink():
+        raise Problem("Geçici ses seçimi dosyası zaten var.")
+    # Bound retries on untrusted input. Preserve video packets and original timestamps.
+    for index in candidates[:3]:
+        try:
+            copy = run(["ffmpeg", "-v", "error", "-nostdin", "-xerror", "-protocol_whitelist", "file",
+                        "-i", path.name, "-map", "0:v:0", "-map", f"0:a:{index}", "-c", "copy",
+                        "-map_metadata", "-1", "-map_chapters", "-1", "-n", selected.name], path.parent, 3600)
+            if copy.returncode:
+                continue
+            try:
+                facts = check_media(selected, info, height, allow_selection=False)
+            except Problem:
+                continue
+            selected.replace(path)
+            return facts
+        finally:
+            selected.unlink(missing_ok=True)
+    raise Problem("TikTok videosuyla uyumlu, okunabilir bir ses izi bulunamadı.")
+
+
+def check_media(path, info, height, *, allow_selection=True):
     probe = run(["ffprobe", "-v", "error", "-protocol_whitelist", "file",
-                 "-show_entries", "stream=codec_type,codec_name,width,height,channels,duration:format=duration",
+                 "-show_entries", "stream=codec_type,codec_name,width,height,channels,duration,start_time:"
+                                  "stream_disposition=default:format=duration",
                  "-of", "json", path.name], path.parent, 60)
     if probe.returncode:
         raise Problem("FFprobe dosyayı okuyamadı.")
@@ -109,6 +149,8 @@ def check_media(path, info, height):
     streams = result["streams"]
     videos = [s for s in streams if s["codec_type"] == "video"]
     audios = [s for s in streams if s["codec_type"] == "audio"]
+    if allow_selection and info.get("extractor_key") == "TikTok" and len(videos) == 1 and len(audios) > 1:
+        return select_tiktok_audio(path, info, height, videos[0], audios)
     if len(videos) != 1 or len(audios) != 1 or not audios[0].get("channels"):
         raise Problem("Dosyada tek görüntü ve ses izi doğrulanamadı.")
     v, a = videos[0], audios[0]
@@ -473,7 +515,7 @@ if __name__=="__main__":
         app=Service(once=args.once)
     except OSError:
         sys.exit("Yerel port kullanılamıyor. Başka bir yardımcı açıksa onu kontrol edin.")
-    print("idmLite 0.13.2",app.origin,"ready",flush=True)
+    print("idmLite 0.13.3",app.origin,"ready",flush=True)
     try:
         with app:
             app.serve_forever()

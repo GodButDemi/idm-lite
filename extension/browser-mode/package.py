@@ -8,7 +8,7 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.13.2"
+VERSION = "0.13.3"
 DESKTOP_VERSION = "0.13.1"
 PINS = [
     {

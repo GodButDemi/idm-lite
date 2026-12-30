@@ -1,6 +1,7 @@
 import http.client
 import json
 import re
+from subprocess import CompletedProcess
 import sys
 import tempfile
 import threading
@@ -109,6 +110,88 @@ class LocalTests(unittest.TestCase):
             with self.assertRaises(indir.Problem):verify()
             streams.pop()
             with self.assertRaises(indir.Problem):verify()
+
+
+class TikTokAudioTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.source = Path(directory.name) / "media.mp4"
+        self.source.write_bytes(b"original")
+        self.info = dict(width=2160, height=3840, duration=8, extractor_key="TikTok")
+        self.video = dict(codec_type="video", codec_name="hevc", width=2160, height=3840,
+                          duration="8.05", start_time="0.20")
+        self.audio = [dict(codec_type="audio", codec_name="aac", channels=2, duration="8.01",
+                           start_time="0", disposition={"default": 1}) for _ in range(2)]
+        self.bad = set()
+        self.decoded = []
+        self.remuxed = []
+        mock = patch.object(indir, "run", side_effect=self.media_tool)
+        mock.start()
+        self.addCleanup(mock.stop)
+
+    def media_tool(self, args, folder, timeout):
+        folder = Path(folder)
+        if args[0] == "ffprobe":
+            path = folder / args[-1]
+            audio = self.audio if path == self.source else [self.audio[int(path.read_bytes())]]
+            result = dict(streams=[self.video, *audio], format=dict(duration="8.25"))
+            return CompletedProcess(args, 0, json.dumps(result), "")
+        self.assertEqual(args[0], "ffmpeg")
+        source = folder / args[args.index("-i") + 1]
+        if args[-1] == "-":
+            self.assertEqual(args[-3:], ["-f", "null", "-"])
+            self.assertIn("-xerror", args)
+            index = int(source.read_bytes())
+            self.decoded.append(index)
+            return CompletedProcess(args, int(index in self.bad), "", "")
+        self.assertEqual(source.read_bytes(), b"original")
+        self.assertEqual(args[args.index("-c") + 1], "copy")
+        self.assertIn("-n", args)
+        tracks = [args[i + 1] for i, arg in enumerate(args) if arg == "-map"]
+        self.assertEqual(tracks[0], "0:v:0")
+        self.assertRegex(tracks[1], r"^0:a:[0-9]+$")
+        index = int(tracks[1].split(":")[-1])
+        self.remuxed.append(index)
+        with (folder / args[-1]).open("xb") as output:
+            output.write(str(index).encode())
+        return CompletedProcess(args, 0, "", "")
+
+    def test_first_valid_audio_keeps_original_4k(self):
+        facts = indir.check_media(self.source, self.info, None)
+        self.assertEqual((facts["width"], facts["height"], facts["audio"]), (2160, 3840, "aac"))
+        self.assertEqual(self.source.read_bytes(), b"0")
+        self.assertEqual(self.decoded, [0])
+        self.assertEqual(facts["bytes"], self.source.stat().st_size)
+
+    def test_prefer_default_track_then_retry_on_decode_failure(self):
+        self.audio[0]["disposition"]["default"] = 0
+        self.bad.add(1)
+        indir.check_media(self.source, self.info, None)
+        self.assertEqual(self.decoded, [1, 0])
+        self.assertEqual(self.source.read_bytes(), b"0")
+
+    def test_all_audio_corrupt_keeps_original(self):
+        self.bad.update([0, 1])
+        with self.assertRaises(indir.Problem):
+            indir.check_media(self.source, self.info, None)
+        self.assertEqual(self.decoded, [0, 1])
+        self.assertEqual(self.source.read_bytes(), b"original")
+
+    def test_misaligned_or_missing_audio_is_not_used(self):
+        self.audio.append(dict(self.audio[0], channels=0))
+        self.audio[0]["duration"] = "80.1"
+        self.audio[1]["start_time"] = "2"
+        with self.assertRaises(indir.Problem):
+            indir.check_media(self.source, self.info, None)
+        self.assertEqual(self.remuxed, [])
+        self.assertEqual(self.source.read_bytes(), b"original")
+
+    def test_multiple_tracks_still_rejected_outside_tiktok(self):
+        self.info["extractor_key"] = "Instagram"
+        with self.assertRaises(indir.Problem):
+            indir.check_media(self.source, self.info, None)
+        self.assertEqual(self.remuxed, [])
 
 
 if __name__=="__main__":
