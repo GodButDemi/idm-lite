@@ -8,7 +8,7 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.13.0"
+VERSION = "0.13.1"
 PINS = [
     {
         "name": "python-3.14.11-embed-amd64.zip",
@@ -57,7 +57,8 @@ def video(cache):
                     raw = raw.replace(b"\n",b"\r\n")
             files[sub+"/"+f.name] = raw
     for required in ("chrome/popup.html", "chrome/version.mjs", "chrome/video-queue.mjs",
-                     "yerel/video_job.py", "chrome/worker.mjs", "yerel/kur.py"):
+                     "yerel/video_job.py", "chrome/worker.mjs", "yerel/kur.py",
+                     "yerel/dosya.cmd", "yerel/dosya.py", "yerel/masaustu.py"):
         if not files.get(required):
             raise ValueError("Missing bundle file " + required)
     if json.loads(files["chrome/manifest.json"])["version"] != VERSION:

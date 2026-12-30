@@ -60,6 +60,7 @@ jobs:
             $state = Get-Content -Raw "$installed\setup.json" | ConvertFrom-Json
             $hostInfo = Get-Content -Raw "$installed\native\app.json" | ConvertFrom-Json
             if (!$state.filesReady -or !$state.videoReady -or $hostInfo.appPath -ne "$target\idmLite.exe") { throw 'Incomplete setup' }
+            ./scripts/test-chrome-files.ps1 -DesktopFolder $target -Stage $(if ($target -eq $dir) { 'fresh' } else { 'moved' })
           }
           & "$moved\KALDIR.cmd" --no-open
           if ($LASTEXITCODE -or (Test-Path "$installed\native\app.json")) { throw 'Removal failed' }

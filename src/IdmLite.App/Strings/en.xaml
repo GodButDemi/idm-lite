@@ -231,6 +231,7 @@
     <sys:String x:Key="TxtBundleFirst">Click Install or repair. KUR.cmd sets up files and video together.</sys:String>
     <sys:String x:Key="TxtBundleFifth">Choose the chrome folder that opens. Already installed? Click Reload on the idmLite card.</sys:String>
     <sys:String x:Key="TxtBundleOther">Pin idmLite and click its icon in Chrome to check the connection. If you moved the ZIP folder, run setup again from its new location.</sys:String>
+    <sys:String x:Key="TxtBundlePing">Click the idmLite icon on a file page in Chrome to verify the connection.</sys:String>
     <sys:String x:Key="TxtBundleInstall">Install or repair</sys:String>
     <sys:String x:Key="TxtBundleFailed">Setup did not finish. Extract the whole ZIP and check the message shown by KUR.cmd.</sys:String>
     <sys:String x:Key="TxtBundleRepair">Folder or version changed. Use Tools → Extension setup → Install or repair to reconnect.</sys:String>

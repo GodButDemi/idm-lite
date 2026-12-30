@@ -62,6 +62,15 @@ public partial class BrowserSetupDialog : Window
             ShowDiagnostic(HostHealth.Error);
             return;
         }
+        // Only a real extension ping exercises the portable Chrome registration.
+        // The separate legacy EXE is not used in this package.
+        if (PortableSetup.Enabled)
+        {
+            HostDiagnostic.Text = Text("TxtBundlePing");
+            HostDiagnostic.Foreground = Brush("Ink");
+            HostDiagnostic.Visibility = Visibility.Visible;
+            return;
+        }
         using var stop = new CancellationTokenSource();
         _probe = stop;
         ShowDiagnostic(null);
@@ -69,7 +78,7 @@ public partial class BrowserSetupDialog : Window
         try
         {
             health = await Task.Run(() => HostHealthProbe.CheckAsync(
-                PortableSetup.Enabled ? PortableSetup.Host : BrowserRegistration.InstalledHostPath,
+                BrowserRegistration.InstalledHostPath,
                 BrowserInstall.ShippedHostPath, stop.Token));
         }
         catch (Exception)

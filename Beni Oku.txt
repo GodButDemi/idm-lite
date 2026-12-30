@@ -1,4 +1,4 @@
-idmLite 0.13.0  |  Windows 10 ve 11 • 64 bit
+idmLite 0.13.1  |  Windows 10 ve 11 • 64 bit
 
 1. ZIP’e sağ tıklayıp “Tümünü ayıkla”yı seç.
 2. Açılan klasörde idmLite.exe’ye çift tıkla. Yanındaki dosyaları silme.

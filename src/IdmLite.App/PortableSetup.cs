@@ -19,7 +19,7 @@ internal static class PortableSetup
     private static readonly string Setup = Path.Combine(Home, "setup.json");
     private static readonly string Receipt = Path.Combine(Home, "bridge.json");
     private static readonly string Settings = Path.Combine(Home, "native", "app.json");
-    internal static string Host => Path.Combine(Home, "native", "IdmLite.NativeHost.exe");
+    private static readonly string Host = Path.Combine(Home, "yerel", "dosya.cmd");
     private static readonly string App = Path.Combine(Bundle, "idmLite.exe");
     private static bool Same(string? first, string second) => string.Equals(first, second, StringComparison.OrdinalIgnoreCase);
     private static JsonElement Read(string path)
@@ -54,6 +54,10 @@ internal static class PortableSetup
             string manifest = Path.Combine(Home, "yerel", "com.idmlite.files.portable.json");
             return Same(Registry.GetValue(key, "", null) as string, manifest)
                 && Same(Read(manifest).GetProperty("path").GetString(), Host)
+                && File.Exists(Path.Combine(Home, "yerel", "dosya.py"))
+                && File.Exists(Path.Combine(Home, "runtime", "python.exe"))
+                && Read(Receipt).GetProperty("helper").GetString() == "dosya"
+                && Read(Setup).GetProperty("filesReady").GetBoolean()
                 && Same(Read(Settings).GetProperty("appPath").GetString(), App) && File.Exists(Host)
                 && Read(Setup).GetProperty("version").GetString() == AboutDialog.AppVersion;
         }
@@ -95,11 +99,12 @@ internal static class PortableSetup
                     && Same(Path.GetFileName(old), "idmLite.exe") && !File.Exists(old)
                     && Same(Read(Settings).GetProperty("appPath").GetString(), old)
                     && !File.GetAttributes(Home).HasFlag(FileAttributes.ReparsePoint)
-                    && !File.GetAttributes(Path.GetDirectoryName(Host)!).HasFlag(FileAttributes.ReparsePoint)
-                    && Same(digest, Hash(Host)) && Same(digest, Hash(BrowserInstall.ShippedHostPath)))
+                    && !File.GetAttributes(Path.GetDirectoryName(Settings)!).HasFlag(FileAttributes.ReparsePoint)
+                    && receipt.GetProperty("helper").GetString() == "dosya"
+                    && Same(digest, Hash(App)))
                 {
                     byte[] backup = File.ReadAllBytes(Receipt);
-                    Replace(Receipt, JsonSerializer.SerializeToUtf8Bytes(new { appPath = App, sha256 = digest }));
+                    Replace(Receipt, JsonSerializer.SerializeToUtf8Bytes(new { appPath = App, sha256 = digest, helper = "dosya" }));
                     try { Replace(Settings, JsonSerializer.SerializeToUtf8Bytes(new { appPath = App })); }
                     catch { Replace(Receipt, backup); throw; }
                 }

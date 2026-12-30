@@ -69,8 +69,7 @@ def registered_views(reg, path, key=KEY):
 
 def configure(reg, root, *, override=None, remove=False, dry_run=False, desktop=False):
     name,key = (FILES,FILES_KEY) if desktop else (NAME,KEY)
-    launcher = (root.parent / "native" / "IdmLite.NativeHost.exe"
-                if desktop else root / "baslat.cmd")
+    launcher = root / ("dosya.cmd" if desktop else "baslat.cmd")
     path = root / (name + ".json")
     views = registered_views(reg, path, key)
     if any(p.is_symlink() or getattr(p, "is_junction", lambda: False)() for p in (path, root, root.parent)):
@@ -81,7 +80,8 @@ def configure(reg, root, *, override=None, remove=False, dry_run=False, desktop=
         # Rebind the portable entry only. Leave the old app's host and keys untouched.
         known = {str(launcher)}
         if desktop:
-            known.add(str(root.parents[1] / "idmLite" / "native" / launcher.name))
+            known.add(str(root.parents[1] / "idmLite" / "native" / "IdmLite.NativeHost.exe"))
+            known.add(str(root.parent / "native" / "IdmLite.NativeHost.exe"))
         if (not isinstance(old, dict) or old.get("name") != name or old.get("type") != "stdio"
                 or not isinstance(old.get("path"), str) or old["path"] not in known):
             raise ValueError("Kayıt dosyası bu pakete ait görünmüyor.")
@@ -97,7 +97,8 @@ def configure(reg, root, *, override=None, remove=False, dry_run=False, desktop=
 
     manifest = host_manifest(root, override)
     if desktop:
-        if not launcher.is_file() or launcher.is_symlink():
+        script = root / "dosya.py"
+        if not launcher.is_file() or launcher.is_symlink() or not script.is_file() or script.is_symlink():
             raise ValueError("Masaüstü bağlantısı bulunamadı.")
         manifest.update(name=name, path=str(launcher), description="idmLite desktop")
     if not dry_run:

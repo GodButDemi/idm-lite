@@ -3,11 +3,10 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import re
-import shutil
 import tempfile
 import time
 
-VERSION = "0.13.0"
+VERSION = "0.13.1"
 HOST = "IdmLite.NativeHost.exe"
 HOST_FILE = "native-host/" + HOST
 REQUIRED = {"idmLite.exe", "idmLite.dll", "IdmLite.Core.dll", "IdmLite.Browser.dll",
@@ -48,7 +47,7 @@ def validate(folder):
             target = target / part
             check_path(target)
         verify(target, sha)
-    return pins[HOST_FILE]
+    return pins["idmLite.exe"]
 
 
 def owned(root):
@@ -65,6 +64,7 @@ def owned(root):
     data = json.loads(receipt.read_text(encoding="utf-8"))
     if (not isinstance(data, dict) or not isinstance(data.get("appPath"), str)
             or Path(data["appPath"]).name.lower() != "idmlite.exe"
+            or ("helper" in data and data["helper"] != "dosya")
             or not isinstance(data.get("sha256"), str)
             or not re.fullmatch("[0-9a-f]{64}", data["sha256"])
             or native.exists() and any(p not in (host, config) for p in native.iterdir())):
@@ -74,6 +74,8 @@ def owned(root):
         if current != {"appPath": data["appPath"]}:
             raise ValueError("Başka bir uygulamanın kaydı korunuyor.")
     if host.exists():
+        if "helper" in data:
+            raise ValueError("Yeni bağlantı klasöründeki beklenmedik dosya korunuyor.")
         verify(host, data["sha256"])
     return data
 
@@ -90,20 +92,17 @@ def stop_host(host, destination):
             time.sleep(.1)
 
 
-def replace(root, app=None, digest=None, source=None):
+def replace(root, app=None, digest=None):
     native = root / "native"
     host, config = native / HOST, native / "app.json"
     receipt = root / "bridge.json"
     native.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         stage = Path(tmp)
-        if source is not None:
-            # Python's Windows copy2 uses CopyFile2, including the source's zone data.
-            shutil.copy2(source, stage / HOST)
-            verify(stage / HOST, digest)
+        if app is not None:
             record = {"appPath": str(app)}
             (stage / "app.json").write_text(json.dumps(record), encoding="utf-8")
-            (stage / receipt.name).write_text(json.dumps({**record, "sha256": digest}), encoding="utf-8")
+            (stage / receipt.name).write_text(json.dumps({**record, "sha256": digest, "helper":"dosya"}), encoding="utf-8")
         # Keep working files available for rollback until all replacements succeed.
         moved, installed = [], []
         try:
@@ -115,8 +114,8 @@ def replace(root, app=None, digest=None, source=None):
                     else:
                         part.rename(backup)
                     moved.append((part, backup))
-            if source is not None:
-                for part in (host, receipt, config):
+            if app is not None:
+                for part in (receipt, config):
                     (stage / part.name).rename(part)
                     installed.append(part)
         except OSError:
@@ -125,7 +124,7 @@ def replace(root, app=None, digest=None, source=None):
             for part, backup in reversed(moved):
                 backup.rename(part)
             raise
-    if source is None and not any(native.iterdir()):
+    if app is None and not any(native.iterdir()):
         native.rmdir()
 
 
@@ -135,10 +134,10 @@ def prepare(bundle, root):
     digest = validate(bundle)
     prior = owned(root)
     app = bundle / "idmLite.exe"
-    if (prior == {"appPath": str(app), "sha256": digest}
-            and (root / "native" / HOST).is_file() and (root / "native" / "app.json").is_file()):
+    if (prior == {"appPath": str(app), "sha256": digest, "helper":"dosya"}
+            and (root / "native" / "app.json").is_file()):
         return app
-    replace(root, app, digest, bundle / HOST_FILE)
+    replace(root, app, digest)
     return app
 
 

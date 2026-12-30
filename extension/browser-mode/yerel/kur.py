@@ -154,7 +154,8 @@ def apply_files(stage, dst, files):
 def stage_files(stage, existing_chrome):
     files = json.loads((SRC / "files.json").read_text(encoding="utf-8"))
     if (not isinstance(files, dict) or not {"chrome/manifest.json", "yerel/baslat.cmd", "yerel/video_job.py",
-                                            "runtime/python.exe"}.issubset(files)):
+                                            "yerel/dosya.cmd", "yerel/dosya.py", "yerel/masaustu.py",
+                                            "yerel/social.py", "runtime/python.exe"}.issubset(files)):
         raise ValueError("Paket eksik. ZIP’in tamamını yeniden ayıklayın.")
     if existing_chrome is not None:
         masaustu.check_path(existing_chrome)

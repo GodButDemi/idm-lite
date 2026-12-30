@@ -14,7 +14,7 @@ internal sealed class PipeClientIdentity : IDisposable
     private const uint Synchronize = 0x100000;
     private const uint WaitTimeout = 258;
     private readonly string _registered;
-    private readonly string? _portable;
+    private readonly string? _portableHome;
     private readonly string _shipped;
     private readonly Dictionary<uint, SafeProcessHandle> _verified = [];
 
@@ -22,11 +22,11 @@ internal sealed class PipeClientIdentity : IDisposable
     {
         _registered = LocalPath(registered);
         _shipped = LocalPath(shipped);
-        // The unified extension has its own HKCU registration. Keep older
-        // browser installations isolated and require the shipped image for both.
+        // The unified extension has its own HKCU registration. Keep the
+        // self-contained host checks separate from the portable helper.
         if (production)
-            _portable = LocalPath(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "idmLiteVideo", "native", "IdmLite.NativeHost.exe"));
+            _portableHome = LocalPath(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "idmLiteVideo"));
         if (production && (Equal(_registered, _shipped)
             || !Equal(Path.GetFileName(_registered), "IdmLite.NativeHost.exe")
             || !Equal(Path.GetFileName(_shipped), "IdmLite.NativeHost.exe")))
@@ -79,7 +79,7 @@ internal sealed class PipeClientIdentity : IDisposable
                 int size = 32768;
                 var path = new StringBuilder(size);
                 if (process.IsInvalid || !QueryFullProcessImageNameW(process, 0, path, ref size)
-                    || !SameImage(LocalPath(path.ToString()))
+                    || !TrustedClient(process, LocalPath(path.ToString()))
                     || WaitForSingleObject(process, 0) != WaitTimeout) return false;
                 _verified.Add(pid, process);
                 return true;
@@ -96,9 +96,18 @@ internal sealed class PipeClientIdentity : IDisposable
         }
     }
 
+    private bool TrustedClient(SafeProcessHandle process, string image)
+    {
+        if (SameImage(image)) return true;
+        if (_portableHome is not { } home || Environment.ProcessPath is not { } app) return false;
+        return Equal(image, Path.Combine(home, "runtime", "python.exe"))
+            && PortableClientIdentity.Matches(home, app, image, PortableClientIdentity.ReadArguments(process));
+    }
+
     private bool SameImage(string installedPath)
     {
-        if (!Equal(installedPath, _registered) && (_portable == null || !Equal(installedPath, _portable)))
+        if (!Equal(installedPath, _registered) && (_portableHome == null
+            || !Equal(installedPath, Path.Combine(_portableHome, "native", "IdmLite.NativeHost.exe"))))
             return false;
         if ((File.GetAttributes(installedPath) & FileAttributes.ReparsePoint) != 0
             || (File.GetAttributes(_shipped) & FileAttributes.ReparsePoint) != 0)

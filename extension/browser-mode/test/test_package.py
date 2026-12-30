@@ -46,7 +46,7 @@ class PackageTests(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(value)
         (dest / "config.json").write_text('{"setting":"user"}')
-        self.assertEqual(masaustu.validate(dest), package.sha(contents[masaustu.HOST_FILE]))
+        self.assertEqual(masaustu.validate(dest), package.sha(contents["idmLite.exe"]))
         (dest / "IdmLite.Core.dll").write_bytes(b"changed")
         with self.assertRaises(ValueError):
             masaustu.validate(dest)

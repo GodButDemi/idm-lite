@@ -58,12 +58,13 @@ class UnifiedTests(unittest.TestCase):
         (self.src / "desktop.json").write_text(
             json.dumps({"version": masaustu.VERSION, "sha256": self.pins}), encoding="utf-8")
 
-    def test_fresh_bridge_uses_packaged_executable_and_verified_host_only(self):
+    def test_fresh_bridge_pins_desktop_and_never_installs_the_legacy_host(self):
         app = masaustu.prepare(self.bundle, self.local)
         self.assertEqual(app, self.bundle / "idmLite.exe")
-        self.assertEqual(set(self.native.iterdir()), {self.host, self.config})
+        self.assertEqual(set(self.native.iterdir()), {self.config})
         self.assertEqual(json.loads(self.config.read_text(encoding="utf-8")), {"appPath": str(app)})
-        self.assertEqual(self.host.read_bytes(), (self.bundle / "native-host" / masaustu.HOST).read_bytes())
+        record = json.loads((self.local / "bridge.json").read_text())
+        self.assertEqual(record, {"appPath":str(app), "helper":"dosya", "sha256": self.pins["idmLite.exe"]})
 
     def test_existing_verified_application_is_reused_without_rewriting_config(self):
         app = masaustu.prepare(self.bundle, self.local)
@@ -81,11 +82,11 @@ class UnifiedTests(unittest.TestCase):
             masaustu.prepare(other, self.local)
             self.assertEqual(json.loads(self.config.read_text())["appPath"], str(other / "idmLite.exe"))
         self.src = other / "Video"
-        (other / masaustu.HOST_FILE).write_bytes(b"new")
-        self.pins[masaustu.HOST_FILE] = hashlib.sha256(b"new").hexdigest()
+        (other / "idmLite.exe").write_bytes(b"new")
+        self.pins["idmLite.exe"] = hashlib.sha256(b"new").hexdigest()
         self.write_manifest()
         masaustu.prepare(other, self.local)
-        self.assertEqual(self.host.read_bytes(), b"new")
+        self.assertEqual(json.loads((self.local / "bridge.json").read_text())["sha256"], self.pins["idmLite.exe"])
 
     def test_foreign_config_is_preserved_during_repair_and_removal(self):
         masaustu.prepare(self.bundle, self.local)
@@ -95,8 +96,25 @@ class UnifiedTests(unittest.TestCase):
                 operation()
         self.assertEqual(self.config.read_text(), '{"appPath":"unrelated"}')
 
-    def test_host_update_failure_restores_original_config(self):
+    def legacy_install(self):
         masaustu.prepare(self.bundle, self.local)
+        self.host.write_bytes(b"old host")
+        (self.local / "bridge.json").write_text(json.dumps({
+            "appPath":str(self.bundle / "idmLite.exe"), "sha256":hashlib.sha256(b"old host").hexdigest()}))
+
+    def test_owned_legacy_install_upgrades_but_modified_host_is_preserved(self):
+        self.legacy_install()
+        self.host.write_bytes(b"foreign")
+        with self.assertRaises(ValueError):
+            masaustu.prepare(self.bundle, self.local)
+        self.assertEqual(self.host.read_bytes(), b"foreign")
+        self.host.write_bytes(b"old host")
+        masaustu.prepare(self.bundle, self.local)
+        self.assertFalse(self.host.exists())
+        self.assertTrue(self.config.is_file())
+
+    def test_host_update_failure_restores_original_config(self):
+        self.legacy_install()
         other = self.bundle.rename(self.bundle.with_name("Moved"))
         original = self.config.read_bytes()
         with patch.object(masaustu, "stop_host", side_effect=PermissionError):
@@ -110,6 +128,10 @@ class UnifiedTests(unittest.TestCase):
                                                  "name": "idmLite", "permissions": ["nativeMessaging"]}).encode(),
             "runtime/python.exe": b"test runtime",
             "yerel/baslat.cmd": b"test launcher",
+            "yerel/dosya.cmd": b"file launcher",
+            "yerel/dosya.py": b"file helper",
+            "yerel/masaustu.py": b"integrity",
+            "yerel/social.py": b"allowed sites",
             "yerel/video_job.py": b"test helper"
         }
         for key, data in files.items():
@@ -131,7 +153,7 @@ class UnifiedTests(unittest.TestCase):
         state = json.loads((self.local / "setup.json").read_text())
         self.assertTrue(state["filesReady"])
         self.assertFalse(state["videoReady"])
-        self.assertTrue(self.host.is_file())
+        self.assertFalse(self.host.exists())
         # Simulate an update where the files manifest still points to the legacy application.
         old = self.local.parent / "idmLite" / "native" / masaustu.HOST
         old.parent.mkdir(parents=True)
@@ -143,7 +165,11 @@ class UnifiedTests(unittest.TestCase):
         with patch.object(kur, "TOOLS", {}), patch.object(kur, "check_tools"):
             kur.install(reg, self.local)
             self.assertEqual({k[1] for k in reg.views}, {kaydet.FILES_KEY, kaydet.KEY})
-            self.assertEqual(json.loads(manifest.read_text(encoding="utf-8"))["path"], str(self.host))
+            self.assertEqual(json.loads(manifest.read_text(encoding="utf-8"))["path"], str(self.local / "yerel" / "dosya.cmd"))
+            data["path"] = str(self.host)
+            manifest.write_text(json.dumps(data), encoding="utf-8")
+            kur.install(reg, self.local)
+            self.assertEqual(json.loads(manifest.read_text(encoding="utf-8"))["path"], str(self.local / "yerel" / "dosya.cmd"))
             self.assertTrue(json.loads((self.local / "setup.json").read_text())["videoReady"])
             with patch.object(kur, "fetch_tools", side_effect=kur.http.client.IncompleteRead(b"")):
                 kur.install(reg, self.local)
@@ -200,6 +226,9 @@ class UnifiedTests(unittest.TestCase):
         root.mkdir(parents=True)
         launcher = root / "baslat.cmd"
         launcher.touch()
+        files_launcher = root / "dosya.cmd"
+        files_launcher.touch()
+        (root / "dosya.py").touch()
         chrome = root.parent / "chrome"
         chrome.mkdir()
         (chrome / "manifest.json").write_text(json.dumps({
@@ -208,7 +237,7 @@ class UnifiedTests(unittest.TestCase):
         for override in (None, "p" * 32):
             origin = f"chrome-extension://{override or kaydet.unpacked_id(chrome)}/"
             for desktop, name, path in ((False, "com.idmlite.video.portable", launcher),
-                                        (True, "com.idmlite.files.portable", self.host)):
+                                        (True, "com.idmlite.files.portable", files_launcher)):
                 kaydet.configure(reg, root, override=override, desktop=desktop)
                 key = ("HKCU", rf"Software\Google\Chrome\NativeMessagingHosts\{name}", reg.KEY_WOW64_32KEY)
                 manifest = root / (name + ".json")
@@ -223,5 +252,5 @@ class UnifiedTests(unittest.TestCase):
         self.assertTrue((root / (kaydet.NAME + ".json")).exists())
         kaydet.configure(reg, root, remove=True)
         self.assertFalse(reg.views)
-        self.assertTrue(self.host.is_file())
+        self.assertFalse(self.host.exists())
         self.assertTrue(self.config.is_file())
