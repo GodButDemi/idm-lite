@@ -20,6 +20,11 @@ try {
     if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a three-part version.' }
     if (!$UsePublished) { & "$PSScriptRoot\publish-windows.ps1" -Variant folder }
     $root = (Resolve-Path -LiteralPath 'publish\folder\win-x64').Path
+    # The vendor-signed library must still be the original signed PE after publish.
+    $sqlite = Get-AuthenticodeSignature -LiteralPath "$root\Microsoft.Data.Sqlite.dll"
+    if ($sqlite.Status -ne 'Valid' -or $sqlite.SignerCertificate.Subject -notmatch '(^|,\s*)O=Microsoft Corporation(,|$)') {
+        throw 'The original Microsoft.Data.Sqlite.dll signature was not preserved.'
+    }
     foreach ($binary in 'idmLite.exe','native-host\IdmLite.NativeHost.exe') {
         if ((Get-Item -LiteralPath "$root\$binary").VersionInfo.FileVersion -ne "$version.0") {
             throw "Unexpected file version for $binary."

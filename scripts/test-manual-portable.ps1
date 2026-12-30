@@ -1,6 +1,6 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([switch]$WithoutBrowser, [string]$ArchivePath)
+param([switch]$WithoutBrowser, [string]$ArchivePath, [string]$ExpectedCommit = $env:GITHUB_SHA)
 
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'This check requires Windows.' }
@@ -107,7 +107,7 @@ try {
     if (!$proof.windowVisible -or $proof.browserNoticeVisible -eq $proof.browserAvailable) {
         throw 'Window or browser warning state mismatch.'
     }
-    if ($env:GITHUB_SHA -match '^[a-f0-9]{40}$' -and $proof.commit -ne $env:GITHUB_SHA.Substring(0,8)) {
+    if ($ExpectedCommit -and ($ExpectedCommit -notmatch '^[a-f0-9]{40}$' -or $proof.commit -ne $ExpectedCommit.Substring(0,8))) {
         throw 'Expected the selected commit.'
     }
     if ($WithoutBrowser -and $report.browserAvailable) { throw 'Browser dependency unexpectedly available.' }
@@ -142,7 +142,7 @@ try {
         if ($report.has0x800711C7 -or $details -match 'Uygulama Denetimi ilkesi|App(?:lication)? Control policy|0xc0e90002') {
             $report.status = 'Blocked'
             if ($report.stage -eq 'Launch') { $report.blockedFile = 'idmLite.exe' }
-            elseif ($details -match '\b(idmLite(?:\.(?:Core|Browser|NativeHost))?\.(?:dll|exe))\b') {
+            elseif ($details -match '\b((?:Microsoft\.Data\.Sqlite|idmLite(?:\.(?:Core|Browser|Video|NativeHost))?)\.(?:dll|exe))\b') {
                 $report.blockedFile = $Matches[1]
             }
         }

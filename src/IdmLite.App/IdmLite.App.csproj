@@ -38,6 +38,9 @@
     </ItemGroup>
   </Target>
   <ItemGroup>
+    <!-- Crossgen2 rewrites PE images and invalidates publisher signatures.
+         Preserve vendor binaries; keep ReadyToRun for idmLite's own assemblies. -->
+    <PublishReadyToRunExclude Include="Microsoft.Data.Sqlite.dll;SQLitePCLRaw.*.dll;Wpf.Ui.dll;System.Security.Cryptography.ProtectedData.dll" />
     <Resource Include="Assets\idm.ico" />
     <AssemblyMetadata Include="RepositoryUrl" Value="$(RepositoryUrl)" />
     <PackageReference Include="WPF-UI" Version="3.0.5" />
