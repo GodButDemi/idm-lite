@@ -24,43 +24,87 @@ jobs:
           sparse-checkout: |
             docs/download
             extension/browser-mode
-      - name: Download only the approved Windows archive
+      - name: Download only the verified combined ZIP
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/releases/assets/964863752" \
-            -H 'Accept: application/octet-stream' > desktop.zip
-      - name: Build the unified download and verify the Windows-tested files
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/971289689" \
+            -H 'Accept: application/octet-stream' > idmLite.zip
+      - name: Check the exact Windows-tested ZIP and every file inside
         env:
-          WINDOWS_MANIFEST: '6de2b523413dd225189927d07dc61daff861bca5a5b3412e174edec4431719a1'
+          EXPECTED: '19cc0df78635a293fa85f9ffdc57fb0fe297465ed8d8f95a1b966ac59a544a05'
         run: |
           set -euo pipefail
-          python3 -B extension/browser-mode/package.py --desktop desktop.zip --cache tools --output public
-          cp docs/download/index.html public/index.html
+          mkdir public
+          cp -r docs/download/. public/
+          cp idmLite.zip public/
           cd public
+          echo "$EXPECTED  idmLite.zip" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          # Compression varies by platform. Verify the SHA-256 list of every extracted file, too.
-          test "$(unzip -p idmLite.zip SHA256SUMS.txt | sha256sum | cut -d' ' -f1)" = "$WINDOWS_MANIFEST"
           unzip -tq idmLite.zip
-          # Keep older shared links useful, with the exact same unified ZIP.
+          unzip -q idmLite.zip -d "$RUNNER_TEMP/check"
+          (cd "$RUNNER_TEMP/check" && sha256sum -c SHA256SUMS.txt --quiet)
+          version=$(unzip -p idmLite.zip extension/chrome/manifest.json | jq -er '.version')
+          [[ "$version" == '0.13.0' ]]
+          unzip -p idmLite.zip Video/desktop.json | jq -e --arg v "$version" '.version==$v'
+          unzip -p idmLite.zip idmLite.deps.json | jq -e --arg v "idmLite/$version" '.libraries|has($v)'
+          test -s feedback/index.html
           cp idmLite.zip idmLite-Video.zip
           sha256sum idmLite-Video.zip >> SHA256SUMS.txt
-          EXPECTED_SHA256=$(sha256sum idmLite.zip | cut -d' ' -f1)
-          # The stable channel describes the verified public ZIP, never a newer
-          # draft or the current source tree. Serve no remote executable URL.
-          version=$(unzip -p idmLite.zip extension/firefox/manifest.json | jq -er '.version')
-          [[ "$version" == '0.11.0' ]]
-          unzip -p idmLite.zip extension/chrome/manifest.json | jq -e '.version=="0.12.13" and .background.service_worker=="worker.mjs"'
-          jq -n --arg v "$version" --arg sha "$EXPECTED_SHA256" '{version:$v,sha256:$sha}' > version.json
+          jq -n --arg v "$version" --arg sha "$EXPECTED" '{version:$v,extensionVersion:$v,sha256:$sha}' > version.json
           unzip -p idmLite.zip 'Beni Oku.txt' > kullanim.txt
           test -s kullanim.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: verified-zip
+          path: |
+            public/idmLite.zip
+            public/SHA256SUMS.txt
+          compression-level: 0
+          retention-days: 1
       - uses: actions/upload-pages-artifact@v4
         with:
           path: public
 
-  deploy:
+  check-distribution:
     needs: package
+    runs-on: windows-2022
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: verified-zip
+          path: package
+      - name: Verify the exact public ZIP on a second Windows image
+        shell: pwsh
+        run: |
+          $archive = (Resolve-Path package/idmLite.zip).Path
+          ./scripts/test-manual-portable.ps1 -ArchivePath $archive -ExpectedCommit '92dd6231f70fd6f5602f392cab42f70f31cf5be5'
+          $root = Join-Path $env:RUNNER_TEMP 'new idmLite user'
+          [IO.Compression.ZipFile]::ExtractToDirectory($archive, $root)
+          $app = Start-Process -FilePath "$root\idmLite.exe" -WorkingDirectory $root -ArgumentList '--smoke-test' -PassThru -RedirectStandardError "$root\test.log"
+          if (!$app.WaitForExit(90000) -or $app.ExitCode -ne 0) {
+            Get-Content "$root\test.log"
+            throw 'Combined WPF smoke check failed'
+          }
+          Write-Output 'WPF smoke check passed'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: public-zip-proof
+          path: |
+            TestResults/manual-full.json
+            TestResults/manual-full.png
+          retention-days: 14
+
+  deploy:
+    needs: check-distribution
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

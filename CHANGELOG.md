@@ -4,6 +4,34 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenini ve [
 
 ## [Unreleased]
 
+## [0.13.0] · İmzasız test paketi
+
+### Added
+
+- Masaüstü ve Chrome’da **Geri bildirim ver** düğmesi. Chrome web formunu açar. İletiler `[idmLite]` ve kaynak bilgisiyle ayrılır. Yeni istemcilerde alıcı adresinin yerini herkese açık FormSubmit kimliği aldı.
+- Chrome’dan masaüstü video kuyruğuna aktarım, ilerleme, hız, kalan süre, iptal ve geçmiş desteği.
+- Birleşik Chrome eklentisinde dosya indirmeleri için isteğe bağlı HTTPS site izni ve çerezlerin sığmadığı durumlarda uyarı.
+
+### Changed
+
+- Masaüstü ve Chrome aynı sürümde, tek ZIP içinde. Uygulamadaki **Kur veya onar** ve `KUR.cmd` aynı kurulumu kullanır. Kaldırma bu paketin sahip olduğu bağlantılarla ve doğrulanabilir dosyalarla sınırlıdır.
+- Video araçları kurulamazsa dosya bağlantısı bağımsız çalışabilir. Aynı sürücüde taşıma sonrası doğrulanmış yardımcı yeni konuma bağlanabilir.
+- Windows internet bölgesi işaretini destekleyen masaüstü bileşenleri pakete dahil edildi.
+
+### Fixed
+
+- Aynı kaynaktan gelen farklı hedef veya farklı dosya adı artık mükerrer istek sayılmıyor.
+
+### Bilinen engel
+
+- İlk Windows denemesinde Smart App Control imzasız ana programı engelledi. Bu paket tüm Windows kurulumlarında doğrulanmış sayılmaz. Güvenlik ayarlarınızı kapatmayın.
+
+## [0.12.13] · Önceki paket
+
+- 0.11.0 masaüstü ve 0.12.13 Chrome eklentisi bir arada sunuldu. YouTube’da geçmiş canlı yayın kayıtlarını ayırt etme ve aynı kalitede alternatif aktarım denemesi eklendi.
+
+## [0.12.x] · Önceki geliştirme notları
+
 ### 0.12.6 · Bağımsız tarayıcı modu
 
 - Chrome ve Edge için masaüstü uygulaması gerektirmeyen deneysel eklenti, kaynak seçimi, geçici disk alanı, ses ve görüntü birleştirme ve 28 yerel test eklendi.

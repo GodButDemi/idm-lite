@@ -1,6 +1,6 @@
 # idmLite · Proje ağacı
 
-29 Aralık 2026 · **226 dosya** · [Proje durumu ve açık işler](PROJE-DURUMU.md) · [Kurulum](../README.md)
+0.13.0 · **279 dosya** · [Proje durumu ve açık işler](PROJE-DURUMU.md) · [Kurulum](../README.md)
 
 Bu liste Git'in izlediği kaynakları gösterir. Derleme çıktıları, kişisel indirmeler, tarayıcı profilleri, ZIP'ler, yerel SDK, ayarlar, veritabanları ve ham test kayıtları ağaca dahil değildir.
 
@@ -14,7 +14,8 @@ Bu liste Git'in izlediği kaynakları gösterir. Derleme çıktıları, kişisel
 | Ekran ve geçmiş | [TransferWindow.xaml](../src/IdmLite.App/TransferWindow.xaml) · [RecordManagement.cs](../src/IdmLite.Core/RecordManagement.cs) · [Strings](../src/IdmLite.App/Strings/) | Bağlantı grafiği, kayıt işlemleri ve Türkçe/İngilizce metinler. |
 | Masaüstü eklentileri | [Chrome ve Edge](../extension/chrome/) · [Firefox](../extension/firefox/) → [NativeHost](../src/IdmLite.NativeHost/Program.cs) → [Browser](../src/IdmLite.Browser/) | Tarayıcı olayı, yerel mesaj çerçevesi, pipe, kimlik ve protokol kontrolü. |
 | Windows video işi | [VideoDialog](../src/IdmLite.App/VideoDialog.xaml.cs) → [IVideoProvider](../src/IdmLite.Core/IVideoProvider.cs) → [IdmLite.Video](../src/IdmLite.Video/) | Onay, araçların doğrulanması, video işinin çalıştırılması ve kontrolü. |
-| Bağımsız eklenti | [Tarayıcı modu](../extension/browser-mode/) → [popup.js](../extension/browser-mode/chrome/popup.js) → [sources.mjs](../extension/browser-mode/chrome/sources.mjs) → [save.mjs](../extension/browser-mode/chrome/save.mjs) | Seçenek bulma ve tarayıcı içinde aktarım. HTTP 403 incelemesi [stream.mjs](../extension/browser-mode/chrome/stream.mjs) dosyasında başlar. |
+| Birleşik Chrome eklentisi | [İşçi](../extension/browser-mode/chrome/worker.mjs) · [Yardımcı](../extension/browser-mode/yerel/video_job.py) · [Kurulum](../extension/browser-mode/yerel/kur.py) | Dosya ve video aktarımı, masaüstü kuyruğu ve gerektiğinde bağımsız video yolu. |
+| Geri bildirim | [Windows](../src/IdmLite.Core/Feedback.cs) · [Chrome](download/feedback/) | Alıcı bilgisi FormSubmit’te saklanır. |
 | Testler | [xUnit](../tests/IdmLite.Tests/) · [Masaüstü eklentisi](../tests/browser/) · [Bağımsız eklenti](../extension/browser-mode/test/) | `CrashWorker` yalnız çökme testi içindir. [VideoSmoke](../tests/VideoSmoke/) ayrı bir proje olarak [test-video.ps1](../scripts/test-video.ps1) ile çalışır. |
 | Paket ve dağıtım | [package-portable.ps1](../scripts/package-portable.ps1) · [build.yml](../.github/workflows/build.yml) · [download.yml](../.github/workflows/download.yml) | Taşınabilir paket üretimi, Windows doğrulaması ve elle güncellenen indirme sayfası. `installer.iss` eski kurulum seçeneğidir. |
 
@@ -31,6 +32,11 @@ idm-lite/
 │       └── download.yml
 ├── docs/
 │   ├── download/
+│   │   ├── feedback/
+│   │   │   ├── feedback.css
+│   │   │   ├── feedback.js
+│   │   │   ├── icon48.png
+│   │   │   └── index.html
 │   │   └── index.html
 │   ├── BROWSER-VERIFICATION.md
 │   ├── idmLite-setup.png
@@ -55,6 +61,8 @@ idm-lite/
 │   │   │   ├── Apache-2.0.txt
 │   │   │   ├── badge.js
 │   │   │   ├── browser.css
+│   │   │   ├── desktop-panel.mjs
+│   │   │   ├── desktop.mjs
 │   │   │   ├── disk.mjs
 │   │   │   ├── GoogleVideo-LICENSE.txt
 │   │   │   ├── googlevideo.mjs
@@ -72,20 +80,64 @@ idm-lite/
 │   │   │   ├── popup.js
 │   │   │   ├── Protobuf-BSD.txt
 │   │   │   ├── publisher.js
+│   │   │   ├── result.css
+│   │   │   ├── result.html
+│   │   │   ├── result.js
 │   │   │   ├── save.css
 │   │   │   ├── save.html
 │   │   │   ├── save.mjs
+│   │   │   ├── social.mjs
 │   │   │   ├── sources.mjs
 │   │   │   ├── stream.mjs
 │   │   │   ├── style.css
-│   │   │   └── watch.js
+│   │   │   ├── version.mjs
+│   │   │   ├── video-queue.mjs
+│   │   │   ├── watch.js
+│   │   │   └── worker.mjs
 │   │   ├── test/
 │   │   │   ├── browser.test.mjs
+│   │   │   ├── desktop.test.mjs
+│   │   │   ├── feedback.test.mjs
+│   │   │   ├── loopback.cjs
+│   │   │   ├── smoke_portable.py
+│   │   │   ├── social.test.mjs
 │   │   │   ├── sources.test.mjs
-│   │   │   └── transfer.test.mjs
+│   │   │   ├── test_kaydet.py
+│   │   │   ├── test_local.py
+│   │   │   ├── test_native.py
+│   │   │   ├── test_package.py
+│   │   │   ├── test_setup.py
+│   │   │   ├── test_unified.py
+│   │   │   ├── test_video_job.py
+│   │   │   ├── test_video_sources.py
+│   │   │   ├── transfer.test.mjs
+│   │   │   ├── update.test.mjs
+│   │   │   └── worker.test.mjs
+│   │   ├── yerel/
+│   │   │   ├── baslat.cmd
+│   │   │   ├── indir.py
+│   │   │   ├── kaydet.py
+│   │   │   ├── kur.py
+│   │   │   ├── masaustu.py
+│   │   │   ├── native.py
+│   │   │   ├── social.py
+│   │   │   ├── ui.html
+│   │   │   ├── ui.js
+│   │   │   └── video_job.py
+│   │   ├── .gitignore
 │   │   ├── BENI-OKU.txt
+│   │   ├── package.py
+│   │   ├── PAKET.txt
 │   │   ├── README.md
-│   │   └── sabr-entry.mjs
+│   │   ├── sabr-entry.mjs
+│   │   ├── TEST-0.12.10.md
+│   │   ├── TEST-0.12.12.md
+│   │   ├── TEST-0.12.13.md
+│   │   ├── TEST-0.12.7.md
+│   │   ├── TEST-0.12.8.md
+│   │   ├── TEST-0.12.9.md
+│   │   ├── VIDEO-KALDIR.cmd
+│   │   └── VIDEO-KUR.cmd
 │   ├── chrome/
 │   │   ├── background.js
 │   │   ├── content.js
@@ -190,6 +242,7 @@ idm-lite/
 │   │   ├── ManualCookieInput.cs
 │   │   ├── OptionalBrowser.cs
 │   │   ├── OptionalVideo.cs
+│   │   ├── PortableSetup.cs
 │   │   ├── Presentation.cs
 │   │   ├── RemoveDialog.xaml
 │   │   ├── RemoveDialog.xaml.cs
@@ -205,7 +258,8 @@ idm-lite/
 │   │   ├── IdmLite.Browser.csproj
 │   │   ├── NativeBridge.cs
 │   │   ├── OnboardingState.cs
-│   │   └── PipeClientIdentity.cs
+│   │   ├── PipeClientIdentity.cs
+│   │   └── QueueVideoUrl.cs
 │   ├── IdmLite.Core/
 │   │   ├── AdaptiveConnections.cs
 │   │   ├── BandwidthLimiter.cs
@@ -228,6 +282,7 @@ idm-lite/
 │   │   └── Program.cs
 │   └── IdmLite.Video/
 │       ├── IdmLite.Video.csproj
+│       ├── PortableVideoProvider.cs
 │       ├── VideoDownload.cs
 │       └── VideoTools.cs
 ├── tests/
@@ -256,6 +311,7 @@ idm-lite/
 │   │   ├── OnboardingTests.cs
 │   │   ├── OptionalBrowserTests.cs
 │   │   ├── RecordManagementTests.cs
+│   │   ├── VideoQueueTests.cs
 │   │   └── VideoTests.cs
 │   └── VideoSmoke/
 │       ├── Program.cs
