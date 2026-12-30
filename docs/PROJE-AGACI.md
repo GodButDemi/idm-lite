@@ -1,6 +1,6 @@
 # idmLite · Proje ağacı
 
-0.13.1 · **285 dosya** · [Proje durumu ve açık işler](PROJE-DURUMU.md) · [Kurulum](../README.md)
+0.13.2 · **286 dosya** · [Proje durumu ve açık işler](PROJE-DURUMU.md) · [Kurulum](../README.md)
 
 Bu liste Git'in izlediği kaynakları gösterir. Derleme çıktıları, kişisel indirmeler, tarayıcı profilleri, ZIP'ler, yerel SDK, ayarlar, veritabanları ve ham test kayıtları ağaca dahil değildir.
 
@@ -108,6 +108,7 @@ idm-lite/
 │   │   │   ├── test_native.py
 │   │   │   ├── test_package.py
 │   │   │   ├── test_setup.py
+│   │   │   ├── test_reels.py
 │   │   │   ├── test_unified.py
 │   │   │   ├── test_video_job.py
 │   │   │   ├── test_video_sources.py

@@ -19,10 +19,10 @@ class PackageTests(unittest.TestCase):
         self.archive = self.root / "desktop.zip"
         self.files = {key: ("fixture " + key).encode() for key in masaustu.REQUIRED}
         self.files.update({
-            "idmLite.deps.json": json.dumps({"libraries": {"idmLite/" + package.VERSION: {}}}).encode(),
+            "idmLite.deps.json": json.dumps({"libraries": {"idmLite/" + package.DESKTOP_VERSION: {}}}).encode(),
             "extension/chrome/manifest.json": b"old",
             "extension/chrome/legacy.js": b"old",
-            "extension/firefox/manifest.json": json.dumps({"version": package.VERSION}).encode(),
+            "extension/firefox/manifest.json": json.dumps({"version": package.DESKTOP_VERSION}).encode(),
             "config.json": b"{}",
         })
         self.chrome = {"extension/chrome/manifest.json": b"new"}

@@ -198,7 +198,9 @@ def install(reg, dst, existing_chrome=None):
         apply_files(stage, dst, files)
 
         print("2/3   Dosya aktarımı bağlanıyor…", flush=True)
-        ready = {"version": masaustu.VERSION, "chromePath": str(chrome), "filesReady": False, "videoReady": False}
+        # The WPF bridge binds "version" to its assembly. Track the extension independently.
+        ready = {"version": masaustu.DESKTOP_VERSION, "extensionVersion": masaustu.VERSION,
+                 "chromePath": str(chrome), "filesReady": False, "videoReady": False}
         try:
             if not masaustu.prepare(SRC.parent, dst):
                 raise ValueError("Tam Windows ZIP’ini ayıklayıp KUR.cmd’yi açın.")

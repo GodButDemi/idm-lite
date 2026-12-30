@@ -1,6 +1,11 @@
-"""Only canonical, single-post URLs may be handed to the social video extractors."""
+"""Validate public social posts and measure incomplete Instagram MP4 formats before ranking."""
 from dataclasses import dataclass
+from http.client import HTTPException, HTTPSConnection
+import json
 import re
+import subprocess
+import sys
+from urllib.parse import urlsplit
 
 SITES = {
     "x": ("X", "Twitter", re.compile(r"https://x\.com/[A-Za-z0-9_]{1,15}/status/([0-9]{1,20})")),
@@ -39,3 +44,98 @@ class Post:
                 and info.get("availability") in (None, "public")
                 and info.get("live_status") in (None, "not_live", "was_live")
                 and not info.get("is_live") and not info.get("is_drm"))
+
+
+PREFIX = 256 * 1024
+MAX_PROBES = 4
+
+
+def read_prefix(url):
+    """Request just a bounded prefix from a public media CDN. No cookies or redirects."""
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    if (parts.scheme != "https" or parts.netloc.lower() != host or parts.fragment
+            or not re.fullmatch(r"(?:[a-z0-9-]+\.)+(?:cdninstagram\.com|fbcdn\.net)", host)):
+        return None
+    conn = HTTPSConnection(host, timeout=4)
+    try:
+        target = parts.path + ("?" + parts.query if parts.query else "")
+        conn.request("GET", target, headers={"Range": f"bytes=0-{PREFIX - 1}",
+                                            "Accept-Encoding": "identity"})
+        with conn.getresponse() as response:
+            if response.status == 206:
+                if not response.getheader("Content-Range", "").startswith("bytes 0-"):
+                    return None
+            elif response.status != 200:
+                return None
+            return response.read(PREFIX)
+    finally:
+        conn.close()
+
+
+def measure(url):
+    raw = read_prefix(url)
+    if not raw or raw[4:8] != b"ftyp":
+        return None
+    # Probe bytes on stdin only. The post URL and CDN query never enter argv or logs.
+    result = subprocess.run(
+        ["ffprobe", "-v", "error", "-protocol_whitelist", "pipe", "-f", "mov",
+         "-probesize", "32", "-analyzeduration", "1", "-show_entries",
+         "stream=codec_type,codec_name,width,height,channels", "-of", "json", "pipe:0"],
+        input=raw, capture_output=True, timeout=5,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if result.returncode:
+        return None
+    streams = json.loads(result.stdout)["streams"]
+    videos = [s for s in streams if s["codec_type"] == "video"]
+    audio = [s for s in streams if s["codec_type"] == "audio" and s.get("channels")]
+    if len(videos) != 1 or len(audio) > 1:
+        return None
+    v = videos[0]
+    if not all(type(v.get(k)) is int and 0 < v[k] <= 16384 for k in ("width", "height")):
+        return None
+    return dict(width=v["width"], height=v["height"], vcodec=v["codec_name"],
+                acodec=audio[0]["codec_name"] if audio else "none")
+
+
+def enrich(post, info):
+    if post.platform != "instagram" or not post.matches(info):
+        return
+    cache = {}
+    for fmt in info.get("formats") or []:
+        url = fmt.get("url")
+        if (not isinstance(url, str) or fmt.get("vcodec") == "none" or fmt.get("has_drm")
+                or fmt.get("fragments") or fmt.get("protocol") not in (None, "https")
+                or fmt.get("ext") not in (None, "mp4") or (fmt.get("width") and fmt.get("height"))):
+            continue
+        if url not in cache:
+            if len(cache) >= MAX_PROBES:
+                continue
+            try:
+                cache[url] = measure(url)
+            except (HTTPException, OSError, subprocess.TimeoutExpired, KeyError, ValueError, TypeError):
+                cache[url] = None
+        if cache[url]:
+            fmt.update(cache[url])
+
+
+def main():
+    from yt_dlp import YoutubeDL, parse_options
+    from yt_dlp.globals import plugin_dirs
+
+    parsed = parse_options()
+    plugin_dirs.value = []
+    url, = parsed.urls
+    post = Post("instagram", url)
+
+    class ReelsDL(YoutubeDL):
+        def process_video_result(self, info_dict, download=True):
+            enrich(post, info_dict)
+            return super().process_video_result(info_dict, download)
+
+    with ReelsDL(parsed.ydl_opts) as ydl:
+        return ydl.download([url])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,8 +1,8 @@
-# idmLite 0.13.1 · Chrome eklentisi
+# idmLite 0.13.2 · Chrome eklentisi
 
-**[Windows test ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.13.1)** · [Kurulum ve doğrulama](../../README.md) · [Geri bildirim ver](https://godbutdemi.github.io/idm-lite/feedback/)
+**[Windows test ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.13.2)** · [Kurulum ve doğrulama](../../README.md) · [Geri bildirim ver](https://godbutdemi.github.io/idm-lite/feedback/)
 
-Bu paket imzasızdır. Windows, bu imzasız paketin çalışmasını engelleyebilir. Güvenlik ayarlarınızı kapatmayın. Bu belge 0.13.1 kullanımını anlatır. Bu klasördeki 0.12.x test raporları önceki sürümlere aittir.
+Bu paket imzasızdır. Windows, bu imzasız paketin çalışmasını engelleyebilir. Güvenlik ayarlarınızı kapatmayın. Bu belge 0.13.2 kullanımını anlatır. Bu klasördeki 0.12.x test raporları önceki sürümlere aittir.
 
 ## İlk kurulum
 
@@ -39,7 +39,7 @@ Kaydetme hakkınız olan herkese açık videonun kendi sayfasını açın. Oynat
 | --- | --- |
 | YouTube | Tek bir video, Shorts veya bitmiş bir yayının izlenebilir kaydı. `/watch?v=…`, `/shorts/…`, `/live/…` ve `youtu.be/…` bağlantıları tanınır. |
 | X | Videolu gönderinin `x.com/kullanıcı/status/numara` biçimindeki adresini açın. Eski `twitter.com` bağlantıları ve gönderinin `/video/1` bağlantısı tanınır. Çoklu gönderide yalnızca ilk video hedeflenir. |
-| Instagram Reels | Tek bir Reel’in `instagram.com/reel/kod/` bağlantısını açın. |
+| Instagram Reels | Tek bir Reel’in `instagram.com/reel/kod/` veya `instagram.com/reels/kod/` bağlantısını açın. |
 | TikTok | Videonun `tiktok.com/@kullanıcı/video/numara` biçimindeki adresini açın. Kısa paylaşım bağlantısını önce tarayıcıda açıp yönlendirmenin bitmesini bekleyin. |
 
 Sonuç sekmesi indirme durumunu gösterir. Boyut ve hız biliniyorsa yüzde ve kalan süreyi izleyebilirsiniz. Masaüstü kuyruğundaki işleri uygulamadan yönetebilirsiniz. Video duraklatıldıktan sonra baştan başlayabilir. Masaüstünde **Klasörü aç**, Chrome’a kaydedilen dosyalarda **Ctrl+J** kullanın.
@@ -47,6 +47,7 @@ Sonuç sekmesi indirme durumunu gösterir. Boyut ve hız biliniyorsa yüzde ve k
 - **Kuyruktan onay alınamadı** mesajında tekrar tıklamadan önce uygulamadaki listeyi kontrol edin. İki kopya başlamaması için belirsiz aktarım yeniden gönderilmez.
 - **Video araçları eksikse** internet bağlantısını kontrol edip **KUR.cmd**’yi çalıştırın. Dosya aktarımı ayrı kurulur.
 - **HTTP 403** sunucunun erişimi reddettiğini gösterir. Videoyu tarayıcıda görebilmeniz aynı çözünürlüğün yardımcıya sunulacağını garanti etmez. Erişilebilen en iyi sesli kalite hedeflenir.
+- Instagram için çözünürlük eksikse yardımcı, en fazla dört farklı MP4 adresinin ilk 256 KiB’ını çerez göndermeden inceleyebilir. FFprobe görüntü boyutlarını ve ses izini okur. Başlık bu aralıkta yoksa veya sunucu yanıt vermezse o seçeneğin çözünürlüğü doğrulanamayabilir.
 - Devam eden canlı yayınlar, özel, giriş veya ödeme gerektiren ve DRM korumalı videolar desteklenmez. Eski canlı yayınların herkese açık kayıtları denenebilir. Ses ve görüntü için yeterli geçici disk alanı gerekir.
 
 Video olmayan bir sayfada simgeyi açıp bağlantıyı elle de girebilirsiniz. **YouTube oturumuyla bul** tarayıcı içindeki ayrı bir seçenektir. İzin istenirse medya sunucusunu kontrol edin. Tarayıcıyla aktarımlarda ilerleme sekmesini açık tutun.

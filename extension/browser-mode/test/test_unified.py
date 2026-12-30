@@ -56,7 +56,7 @@ class UnifiedTests(unittest.TestCase):
 
     def write_manifest(self):
         (self.src / "desktop.json").write_text(
-            json.dumps({"version": masaustu.VERSION, "sha256": self.pins}), encoding="utf-8")
+            json.dumps({"version": masaustu.DESKTOP_VERSION, "sha256": self.pins}), encoding="utf-8")
 
     def test_fresh_bridge_pins_desktop_and_never_installs_the_legacy_host(self):
         app = masaustu.prepare(self.bundle, self.local)
@@ -143,6 +143,21 @@ class UnifiedTests(unittest.TestCase):
         self.local.rmdir()
         self.enterContext(patch.object(kur, "SRC", self.src))
 
+    def test_setup_rejects_modified_or_unlisted_reels_module_before_registration(self):
+        self.setup_source()
+        reg = DualRegistry()
+        (self.src / "yerel/social.py").write_bytes(b"modified")
+        with self.assertRaisesRegex(ValueError, r"social\.py"):
+            kur.install(reg, self.local)
+        manifest = self.src / "files.json"
+        files = json.loads(manifest.read_text(encoding="utf-8"))
+        del files["yerel/social.py"]
+        manifest.write_text(json.dumps(files), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Paket eksik"):
+            kur.install(reg, self.local)
+        self.assertFalse(reg.views)
+        self.assertFalse(self.local.exists())
+
     def test_offline_setup_registers_file_bridge_without_video_and_repairs_both(self):
         self.setup_source()
         reg = DualRegistry()
@@ -170,7 +185,10 @@ class UnifiedTests(unittest.TestCase):
             manifest.write_text(json.dumps(data), encoding="utf-8")
             kur.install(reg, self.local)
             self.assertEqual(json.loads(manifest.read_text(encoding="utf-8"))["path"], str(self.local / "yerel" / "dosya.cmd"))
-            self.assertTrue(json.loads((self.local / "setup.json").read_text())["videoReady"])
+            receipt = json.loads((self.local / "setup.json").read_text())
+            self.assertTrue(receipt["videoReady"])
+            self.assertEqual(receipt["version"], masaustu.DESKTOP_VERSION)
+            self.assertEqual(receipt["extensionVersion"], masaustu.VERSION)
             with patch.object(kur, "fetch_tools", side_effect=kur.http.client.IncompleteRead(b"")):
                 kur.install(reg, self.local)
             self.assertEqual({k[1] for k in reg.views}, {kaydet.FILES_KEY})

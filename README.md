@@ -1,14 +1,18 @@
-# idmLite 0.13.1 · Test sürümü
+# idmLite 0.13.2 · Test sürümü
 
-**[0.13.1 test ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.13.1)** · [Kısa kullanım rehberi](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.13.1) · [Sürüm notları](CHANGELOG.md)
+**[0.13.2 test ZIP’ini indir](https://godbutdemi.github.io/idm-lite/idmLite.zip?v=0.13.2)** · [Kısa kullanım rehberi](https://godbutdemi.github.io/idm-lite/) · [SHA-256](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.13.2) · [Sürüm notları](CHANGELOG.md)
 
 Windows 10/11 x64 için ücretsiz, çok bağlantılı indirme yöneticisi. Bağlantıları kendiniz ekleyebilir veya tek Chrome eklentisiyle dosya ve video indirmelerini masaüstü kuyruğuna gönderebilirsiniz. GitHub hesabı ve yönetici yetkisi gerekmez.
 
 **Chrome’da ZIP veya PDF bağlantısına tıklayın.** idmLite kapalıysa açılır. Adresi kontrol edip **URL ekle** ile onaylayın. Pencere arkada kalırsa görev çubuğundaki idmLite simgesine tıklayın. [Smart App Control açıkken iki başarılı aktarımın sonuçları](docs/PROJE-DURUMU.md) · [Windows uyarısı](#windows-uyarısı)
 
-**0.13.0’dan geçiyorsanız** eski uygulamayı kapatın, ZIP’i ayrı bir klasöre ayıklayın, yeni **KUR.cmd** dosyasını çalıştırın ve `chrome://extensions` sayfasında idmLite kartını yenileyin. Yalnızca uygulamayı açmak eski Chrome kaydını güncellemez.
+**Önceki bir sürümden geçiyorsanız** eski uygulamayı kapatın, ZIP’i ayrı bir klasöre ayıklayın, yeni **KUR.cmd** dosyasını çalıştırın ve `chrome://extensions` sayfasında idmLite kartını yenileyin. Yalnızca uygulamayı açmak eski Chrome kaydını güncellemez.
 
-Paket kişisel kullanım içindir, garanti verilmez. Aşağıdaki yönergeler 0.13.1 içindir.
+**Sürümler.** Bu ZIP, 0.13.1 Windows uygulamasını 0.13.2 Chrome eklentisi ve yardımcısıyla birlikte içerir. Hakkında ekranında 0.13.1 görünmesi normaldir.
+
+**0.13.2’de Instagram Reels** için çözünürlüğü belirtilmeyen MP4 seçeneklerinin dosya başlığı da okunur. Böylece kalite seçiminde yüksek çözünürlüklü sesli dosyalar da hesaba katılır.
+
+Paket kişisel kullanım içindir, garanti verilmez. Aşağıdaki yönergeler 0.13.2 içindir.
 
 ## ZIP’ten başlama
 
@@ -68,7 +72,7 @@ Olay günlükleri `%APPDATA%\idmLite\logs` altında yedi gün tutulur. Taşınab
 
 ## SHA-256 doğrulaması
 
-ZIP’in yanına [SHA256SUMS.txt](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.13.1) dosyasını indirin. PowerShell’i bu klasörde açın. Beklenen özeti ayrıca gönderen kişiden güvenilir bir kanalla teyit edin.
+ZIP’in yanına [SHA256SUMS.txt](https://godbutdemi.github.io/idm-lite/SHA256SUMS.txt?v=0.13.2) dosyasını indirin. PowerShell’i bu klasörde açın. Beklenen özeti ayrıca gönderen kişiden güvenilir bir kanalla teyit edin.
 
 ```powershell
 $zip = 'idmLite.zip'

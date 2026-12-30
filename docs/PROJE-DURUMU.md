@@ -1,4 +1,12 @@
-# idmLite 0.13.1 · Chrome dosya aktarımı
+# idmLite 0.13.2 · Instagram Reels
+
+ZIP'te Chrome eklentisi ve video yardımcısı 0.13.2, Windows uygulaması 0.13.1 sürümündedir. Smart App Control açık test bilgisayarında yeni masaüstü derlemesi engellendi. Bu nedenle çalışan 0.13.1 Windows dosyaları değiştirilmeden kullanıldı. Kurulum hem masaüstü hem eklenti sürümünü doğrular.
+
+Chrome'daki denemede aynı herkese açık Reels videosu önce 720 × 1280, düzeltmeden sonra 1080 × 1920 indi. Tek tıklamayla başlatılan yeni işlem 11,2 saniye sürdü. FFmpeg, 3.363 kareyi ve 44,1 kHz stereo AAC sesi hatasız çözdü. İndirme geçmişi ile dosyanın SHA-256 değeri eşleşti. Testte SAC açıktı. Bu sonuç tüm videolarda 1080p bulunacağı anlamına gelmez.
+
+Temiz ZIP'te 388 dosyanın özeti ve masaüstü indirme testi doğrulandı. Yerel JavaScript ve Python testleri geçti. Yerel Windows xUnit keşfi uygulama denetimi tarafından engellendi. [GitHub Actions sonuçları](https://github.com/GodButDemi/idm-lite/actions/workflows/build.yml)
+
+## 0.13.1 · Chrome dosya aktarımı
 
 [İndirme ve kurulum](../README.md) · [Kaynak kodu](https://github.com/GodButDemi/idm-lite/commit/2097cd78eca72dfe5b153bbacf01714d8946e6a7) · [Windows test kaydı](https://github.com/GodButDemi/idm-lite/actions/runs/52744766542/job/163246612296)
 

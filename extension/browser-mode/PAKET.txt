@@ -1,4 +1,5 @@
-idmLite 0.13.1 • Windows 10/11, 64 bit
+idmLite 0.13.2 • Windows 10/11, 64 bit
+Chrome eklentisi ve video yardımcısı 0.13.2. Masaüstü sürümü 0.13.1.
 
 Test sürümüdür. Windows imzasız programı engelleyebilir. Güvenliği kapatma.
 Masaüstü açılamazsa dosyalar Chrome'da kalır. Video yardımcısı ayrı çalışabilir.

@@ -25,9 +25,8 @@ IDLE = 900
 LOCAL_PYTHON = ROOT.parent / "runtime" / "python.exe"
 if not LOCAL_PYTHON.is_file():
     LOCAL_PYTHON = ROOT.parent / ".venv" / "Scripts" / "python.exe"
-YTDLP = [str(LOCAL_PYTHON) if LOCAL_PYTHON.is_file() else sys.executable,
-         "-E", "-P", "-X", "utf8", "-m", "yt_dlp",
-         "--ignore-config", "--no-plugin-dirs", "--no-cache-dir", "--no-js-runtimes",
+PYTHON = str(LOCAL_PYTHON) if LOCAL_PYTHON.is_file() else sys.executable
+OPTIONS = ["--ignore-config", "--no-plugin-dirs", "--no-cache-dir", "--no-js-runtimes",
          "--no-remote-components", "--no-playlist", "--no-progress", "--no-update",
          "--socket-timeout", "20", "--retries", "1", "--extractor-retries", "0"]
 
@@ -80,7 +79,11 @@ def command(key, height, route=None):
         filters = "availability=public & live_status~=^(not_live|was_live)$ & !is_live & !is_drm"
         formats = selection(height, route)
     # No browser data, externally supplied flags, scripts or arbitrary output paths.
-    return YTDLP + [
+    launcher = [PYTHON, "-E", "-P", "-X", "utf8", "-m", "yt_dlp"]
+    if isinstance(key, Post) and key.platform == "instagram":
+        # Keep one extraction: enrich incomplete MP4 metadata before yt-dlp sorts it.
+        launcher = [PYTHON, "-I", "-B", "-X", "utf8", str(ROOT / "social.py")]
+    return launcher + OPTIONS + [
         "--use-extractors", "^" + extractor + "$", "--playlist-items", "1",
         "--no-simulate", "--no-overwrites", "--check-formats", "--abort-on-unavailable-fragments",
         "--fragment-retries", "2", "--match-filter", filters,
@@ -470,7 +473,7 @@ if __name__=="__main__":
         app=Service(once=args.once)
     except OSError:
         sys.exit("Yerel port kullanılamıyor. Başka bir yardımcı açıksa onu kontrol edin.")
-    print("idmLite 0.13.1",app.origin,"ready",flush=True)
+    print("idmLite 0.13.2",app.origin,"ready",flush=True)
     try:
         with app:
             app.serve_forever()

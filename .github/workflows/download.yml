@@ -29,11 +29,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/releases/assets/971434170" \
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/971838019" \
             -H 'Accept: application/octet-stream' > idmLite.zip
       - name: Check the exact Windows-tested ZIP and every file inside
         env:
-          EXPECTED: '5607106fa1a6d23dcf74a153ddc9ce55c7193400cecbfb32364d6effbee026c8'
+          EXPECTED: 'e437caced7b4a9b0b17b378800f4e4686e31e4682e228093813e5c8c2a7aea8a'
         run: |
           set -euo pipefail
           mkdir public
@@ -46,13 +46,13 @@ jobs:
           unzip -q idmLite.zip -d "$RUNNER_TEMP/check"
           (cd "$RUNNER_TEMP/check" && sha256sum -c SHA256SUMS.txt --quiet)
           version=$(unzip -p idmLite.zip extension/chrome/manifest.json | jq -er '.version')
-          [[ "$version" == '0.13.1' ]]
-          unzip -p idmLite.zip Video/desktop.json | jq -e --arg v "$version" '.version==$v'
-          unzip -p idmLite.zip idmLite.deps.json | jq -e --arg v "idmLite/$version" '.libraries|has($v)'
+          desktop=$(unzip -p idmLite.zip Video/desktop.json | jq -er '.version')
+          [[ "$version" == '0.13.2' && "$desktop" == '0.13.1' ]]
+          unzip -p idmLite.zip idmLite.deps.json | jq -e --arg v "idmLite/$desktop" '.libraries|has($v)'
           test -s feedback/index.html
           cp idmLite.zip idmLite-Video.zip
           sha256sum idmLite-Video.zip >> SHA256SUMS.txt
-          jq -n --arg v "$version" --arg sha "$EXPECTED" '{version:$v,extensionVersion:$v,sha256:$sha}' > version.json
+          jq -n --arg v "$version" --arg d "$desktop" --arg sha "$EXPECTED" '{version:$v,extensionVersion:$v,desktopVersion:$d,sha256:$sha}' > version.json
           unzip -p idmLite.zip 'Beni Oku.txt' > kullanim.txt
           test -s kullanim.txt
       - uses: actions/upload-artifact@v7
@@ -98,6 +98,10 @@ jobs:
           Write-Output 'WPF smoke check passed'
           & "$root\KUR.cmd" --no-open
           if ($LASTEXITCODE) { throw 'Chrome registration failed' }
+          $setup = Get-Content "$env:LOCALAPPDATA\idmLiteVideo\setup.json" -Raw | ConvertFrom-Json
+          if ($setup.extensionVersion -ne '0.13.2' -or $setup.version -ne '0.13.1' -or !$setup.filesReady -or !$setup.videoReady) {
+            throw 'Desktop or video helper registration is incomplete.'
+          }
           ./scripts/test-chrome-files.ps1 -DesktopFolder $root -Stage fresh
           & "$root\KALDIR.cmd" --no-open
           if ($LASTEXITCODE) { throw 'Chrome removal failed' }

@@ -6,7 +6,8 @@ import re
 import tempfile
 import time
 
-VERSION = "0.13.1"
+VERSION = "0.13.2"
+DESKTOP_VERSION = "0.13.1"
 HOST = "IdmLite.NativeHost.exe"
 HOST_FILE = "native-host/" + HOST
 REQUIRED = {"idmLite.exe", "idmLite.dll", "IdmLite.Core.dll", "IdmLite.Browser.dll",
@@ -33,7 +34,7 @@ def validate(folder):
     manifest = folder / "Video" / "desktop.json"
     check_path(manifest)
     data = json.loads(manifest.read_text(encoding="utf-8"))
-    if (not isinstance(data, dict) or data.get("version") != VERSION
+    if (not isinstance(data, dict) or data.get("version") != DESKTOP_VERSION
             or not isinstance(data.get("sha256"), dict) or not REQUIRED.issubset(data["sha256"])):
         raise ValueError("Masaüstü paketi eksik veya eski. Yeni ZIP’i ayrı bir klasöre ayıklayın.")
     pins = data["sha256"]

@@ -8,7 +8,8 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.13.1"
+VERSION = "0.13.2"
+DESKTOP_VERSION = "0.13.1"
 PINS = [
     {
         "name": "python-3.14.11-embed-amd64.zip",
@@ -57,7 +58,7 @@ def video(cache):
                     raw = raw.replace(b"\n",b"\r\n")
             files[sub+"/"+f.name] = raw
     for required in ("chrome/popup.html", "chrome/version.mjs", "chrome/video-queue.mjs",
-                     "yerel/video_job.py", "chrome/worker.mjs", "yerel/kur.py",
+                     "yerel/video_job.py", "yerel/social.py", "chrome/worker.mjs", "yerel/kur.py",
                      "yerel/dosya.cmd", "yerel/dosya.py", "yerel/masaustu.py"):
         if not files.get(required):
             raise ValueError("Missing bundle file " + required)
@@ -100,8 +101,8 @@ def windows(path, additions, desktop_sha256):
     sums = base.pop("SHA256SUMS.txt").decode("utf-8-sig").splitlines()
     if sorted(sums) != sorted(sha(data) + "  " + key for key, data in base.items()):
         raise ValueError("Invalid desktop file checksums")
-    if ("idmLite/" + VERSION not in json.loads(base["idmLite.deps.json"])["libraries"]
-            or json.loads(base["extension/firefox/manifest.json"])["version"] != VERSION):
+    if ("idmLite/" + DESKTOP_VERSION not in json.loads(base["idmLite.deps.json"])["libraries"]
+            or json.loads(base["extension/firefox/manifest.json"])["version"] != DESKTOP_VERSION):
         raise ValueError("Desktop version mismatch")
     # Pin this build's loadable files, excluding editable settings and user data.
     pins = {k: sha(v) for k, v in base.items() if k.lower().endswith((".exe", ".dll",
@@ -111,7 +112,7 @@ def windows(path, additions, desktop_sha256):
                 "native-host/IdmLite.NativeHost.exe"}
     if not required.issubset(pins) or sum(k.startswith("native-host/") for k in base) != 1:
         raise ValueError("Expected a complete desktop build and a single native host")
-    base["Video/desktop.json"] = json.dumps({"version": VERSION, "sha256": pins}, sort_keys=True).encode()
+    base["Video/desktop.json"] = json.dumps({"version": DESKTOP_VERSION, "sha256": pins}, sort_keys=True).encode()
     # Only one unpacked Chrome extension. Keep independent Firefox support.
     base = {k:v for k,v in base.items() if not k.startswith("extension/chrome/")}
     base.update({k:v for k,v in additions.items() if k!="LICENSE"})

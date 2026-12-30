@@ -4,6 +4,15 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenini ve [
 
 ## [Unreleased]
 
+## [0.13.2] · Instagram Reels kalitesi
+
+Bu paket Chrome eklentisini ve video yardımcısını günceller. Windows uygulaması 0.13.1 sürümündedir.
+
+### Fixed
+
+- Instagram’ın çözünürlüğünü belirtmediği MP4 seçenekleri artık kalite sıralamasından önce incelenir. Bu, sesli 1080 × 1920 seçeneği varken 720 × 1280 seçilmesi sorununu giderir.
+- Kurulum ve masaüstü, kalite kontrol modülünün dosya özetini de doğrular. Güncelleme için yeni ZIP’teki KUR.cmd dosyasını çalıştırıp Chrome’da idmLite kartını yenileyin.
+
 ## [0.13.1] · Chrome dosya aktarımı
 
 ### Fixed
