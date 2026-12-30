@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from threading import Lock, Thread, Timer
+from threading import Event, Lock, Thread
 from time import monotonic
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote
@@ -94,6 +94,8 @@ def command(key, height, route=None):
 
 
 def run(argv, folder, timeout):
+    if timeout is None:
+        return stream_transfer(argv, folder, lambda _: None, 0)
     return subprocess.run(argv, cwd=folder, stdin=subprocess.DEVNULL, capture_output=True,
                           text=True, encoding="utf-8", errors="replace", timeout=timeout,
                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -242,7 +244,37 @@ class Progress:
         return result
 
 
-def stream_transfer(argv, folder, progress, limit):
+class IdleWatch:
+    """Only stall time counts, not time spent transferring or waiting for the rate limiter."""
+    def __init__(self, process, folder, timeout=600):
+        self.process, self.folder, self.timeout = process, Path(folder), timeout
+        self.stopped = Event()
+        self.expired = False
+        self.changed = monotonic()
+        self.sizes = {}
+
+    def check(self):
+        try:
+            sizes = {p.name: p.stat().st_size for p in self.folder.iterdir() if p.is_file()}
+        except OSError:
+            sizes = self.sizes
+        if sizes != self.sizes:
+            self.sizes = sizes
+            if self.changed is not None:
+                self.changed = monotonic()
+        last = self.changed
+        if last is not None and monotonic() - last >= self.timeout and self.process.poll() is None:
+            self.expired = True
+            self.process.kill()
+
+    def monitor(self):
+        while not self.stopped.wait(5):
+            self.check()
+            if self.expired:
+                break
+
+
+def stream_transfer(argv, folder, progress, limit, budget=None):
     template = ('download:IDM:{"id":%(info.format_id)j,"status":%(progress.status)j,'
                 '"done":%(progress.downloaded_bytes)j,'
                 '"size":%(progress.total_bytes)j,"estimate":%(progress.total_bytes_estimate)j,'
@@ -250,7 +282,13 @@ def stream_transfer(argv, folder, progress, limit):
     # Missing fields are otherwise rendered as bare NA, which is invalid JSON.
     flags = ["--progress", "--newline", "--progress-delta", "0.4", "--output-na-placeholder", "null",
              "--progress-template", template]
-    if limit:
+    if budget:
+        # A fixed buffer bounds the amount in flight while the shared ceiling
+        # changes. The progress hook is invoked even between UI updates.
+        argv = [PYTHON, "-I", "-B", "-X", "utf8", str(ROOT / "social.py"), "--desktop-budget",
+                *argv[argv.index("--ignore-config"):]]
+        flags += ["--no-resize-buffer", "--buffer-size", "64K"]
+    elif limit:
         flags += ["--limit-rate", str(limit * 1024)]
     args = argv[:-2] + flags + argv[-2:]
     counters = Progress()
@@ -258,15 +296,25 @@ def stream_transfer(argv, folder, progress, limit):
     # and mark metadata, so a full second pipe cannot stall the download.
     index = args.index("--print") + 1
     args[index] = "META:" + args[index]
-    with subprocess.Popen(args, cwd=folder, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+    with subprocess.Popen(args, cwd=folder, stdin=subprocess.PIPE if budget else subprocess.DEVNULL, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as proc:
-        timer = Timer(7200, proc.kill)
-        timer.start()
+        watch = IdleWatch(proc, folder)
+        monitor = Thread(target=watch.monitor, daemon=True)
+        monitor.start()
         messages, records = "", []
         try:
             for line in proc.stdout:
-                if line.startswith("META:"):
+                if budget and re.fullmatch(r"BLOCK:[0-9]{1,7}", line.strip()):
+                    size = int(line[6:])
+                    if not 0 < size <= 1048576:
+                        raise Problem("Geçersiz video blok boyutu.")
+                    watch.changed = None
+                    budget(size)
+                    proc.stdin.write("ok\n")
+                    proc.stdin.flush()
+                    watch.changed = monotonic()
+                elif line.startswith("META:"):
                     records.append(line[5:])
                     counters.metadata(line[5:])
                 elif line.startswith("IDM:"):
@@ -275,20 +323,22 @@ def stream_transfer(argv, folder, progress, limit):
                     except (ValueError, AttributeError, TypeError, KeyError):
                         continue
                     if event:
+                        watch.changed = monotonic()
                         progress(event)
                 else:
                     messages = (messages + line)[-32768:]
             code = proc.wait()
-            if not timer.is_alive():
-                raise Problem("İndirme iki saatte tamamlanamadı. Bağlantınızı kontrol edin.")
+            if watch.expired:
+                raise Problem("Video aktarımı 10 dakikadır ilerlemiyor. Bağlantınızı kontrol edin.")
             return subprocess.CompletedProcess(args, code, "".join(records), messages)
         finally:
-            timer.cancel()
+            watch.stopped.set()
+            monitor.join()
             if proc.poll() is None:
                 proc.kill()
 
 
-def transfer(key, height, folder, update, progress=None, limit=0):
+def transfer(key, height, folder, update, progress=None, limit=0, budget=None):
     social = isinstance(key, Post)
     label = key.label if social else "YouTube"
     route = None
@@ -297,7 +347,7 @@ def transfer(key, height, folder, update, progress=None, limit=0):
         target = folder / f"transfer-{attempt}"
         target.mkdir()
         args = command(key, height, route)
-        result = stream_transfer(args, target, progress, limit) if progress else run(args, target, 7200)
+        result = stream_transfer(args, target, progress, limit, budget) if progress else run(args, target, None)
         if re.search(r"no space left|disk full|winerror 112", result.stderr, re.I):
             raise Problem("Disk alanı yetersiz. Yer açıp yeniden deneyin.")
         if result.returncode and re.search(r"permission denied|access is denied|winerror 5\b", result.stderr, re.I):
@@ -333,9 +383,9 @@ def transfer(key, height, folder, update, progress=None, limit=0):
         raise Problem(f"{label} üzerinden indirilebilir bir sesli video bulunamadı. Herkese açık tek bir video bağlantısı seçin.")
 
 
-def download(key, height, folder, update, progress=None, limit=0):
+def download(key, height, folder, update, progress=None, limit=0, budget=None):
     started = monotonic()
-    folder, info = transfer(key, height, folder, update, progress, limit)
+    folder, info = transfer(key, height, folder, update, progress, limit, budget)
     transfer_seconds = round(monotonic()-started,2)
     paths = [folder / ("media."+ext) for ext in ("mp4", "webm", "mkv")]
     files = [p for p in paths if p.is_file() and not p.is_symlink()]
@@ -530,7 +580,7 @@ if __name__=="__main__":
         app=Service(once=args.once)
     except OSError:
         sys.exit("Yerel port kullanılamıyor. Başka bir yardımcı açıksa onu kontrol edin.")
-    print("idmLite 0.13.4",app.origin,"ready",flush=True)
+    print("idmLite 0.14.0",app.origin,"ready",flush=True)
     try:
         with app:
             app.serve_forever()

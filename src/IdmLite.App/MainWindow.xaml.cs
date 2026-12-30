@@ -242,6 +242,7 @@ public partial class MainWindow : FluentWindow
         ResumeLabel.Text = Text(item?.Status switch
         {
             DownloadStatus.Scheduled => "TxtStartNow",
+            DownloadStatus.Paused when item.IsVideo => "TxtVideoRestart",
             DownloadStatus.Cancelled or DownloadStatus.Failed => "TxtRetry",
             _ => "TxtResume"
         });
@@ -304,7 +305,7 @@ public partial class MainWindow : FluentWindow
             ResetFilter();
             Guid last = Guid.Empty;
             foreach (var request in dialog.Requests)
-                last = _manager.Add(request);
+                last = SubmitOrRenew(request);
             Refresh();
             if (_byId.TryGetValue(last, out var row))
             {
@@ -316,13 +317,15 @@ public partial class MainWindow : FluentWindow
 
     private void OnResume(object sender, RoutedEventArgs e)
     {
-        if (ResumeButton.IsEnabled && Selected is { } row) Run(() => _manager.Resume(row.Item.Id));
+        if (ResumeButton.IsEnabled && Selected is { } row) Run(() => ResumeOrRenewSession(row.Item));
     }
 
     private async void OnPause(object sender, RoutedEventArgs e)
     {
-        if (PauseButton.IsEnabled && Selected is { } row)
-            await StopTransferAsync(row.Item.Id, false);
+        if (!PauseButton.IsEnabled || Selected is not { } row) return;
+        if (row.Item.IsVideo && Active(row.Item) && MessageBox.Show(this, Text("TxtPauseVideoWarning"),
+            Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        await StopTransferAsync(row.Item.Id, false);
     }
 
     private async void OnCancel(object sender, RoutedEventArgs e)
@@ -417,7 +420,7 @@ public partial class MainWindow : FluentWindow
         {
             var release = await PublishedVersion.FetchAsync();
             if (_stopping || (automatic && !_settings.CheckForUpdates)) return;
-            if (release.Version > Version.Parse(AboutDialog.AppVersion))
+            if (release.NeedsDesktop(Version.Parse(AboutDialog.AppVersion)))
             {
                 _availableUpdate = release;
                 UpdateVersion.Text = release.Version.ToString();
@@ -427,7 +430,17 @@ public partial class MainWindow : FluentWindow
             else
             {
                 UpdateBanner.Visibility = Visibility.Collapsed;
-                if (!automatic) MessageBox.Show(this, Text("TxtUpToDate"), Title);
+                if (!automatic)
+                {
+                    var outdated = release.NeedsExtension(PortableSetup.InstalledExtension)
+                        || release.NeedsExtension(PortableSetup.HelperVersion);
+                    if (outdated && release.Extension > PortableSetup.BundledExtension)
+                    {
+                        _availableUpdate = release;
+                        OnViewUpdate(this, new RoutedEventArgs());
+                    }
+                    else MessageBox.Show(this, Text(outdated ? "TxtUpdateHelper" : "TxtUpToDate"), Title);
+                }
             }
         }
         catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or

@@ -145,7 +145,7 @@ internal static class FileLayout
     public static void DeleteTarget(JobInfo info)
     {
         if (string.IsNullOrEmpty(info.TargetPath)) return;
-        string expected = Path.Combine(CategoryDirectory(info.Root, info.Category), info.FileName);
+        string expected = Path.Combine(info.UseExactDirectory ? info.Root : CategoryDirectory(info.Root, info.Category), info.FileName);
         if (Path.GetFileName(info.FileName) != info.FileName || info.FileName is "" or "." or ".." ||
             !string.Equals(expected, info.TargetPath, StringComparison.OrdinalIgnoreCase))
             throw new IOException($"Geçersiz dosya yolu: {info.TargetPath}");
@@ -153,9 +153,10 @@ internal static class FileLayout
         catch (DirectoryNotFoundException) { } // The target has already been removed.
     }
 
-    public static string Target(string root, Category category, string fileName, Func<string,bool> reserved)
+    public static string Target(string root, Category category, string fileName, Func<string,bool> reserved,
+        bool useExactDirectory = false)
     {
-        string directory = CategoryDirectory(root, category);
+        string directory = useExactDirectory ? root : CategoryDirectory(root, category);
         for (int i = 0; ; i++)
         {
             var name = i == 0 ? fileName : $"{Path.GetFileNameWithoutExtension(fileName)} ({i}){Path.GetExtension(fileName)}";

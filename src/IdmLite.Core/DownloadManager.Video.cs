@@ -64,12 +64,19 @@ public sealed partial class DownloadManager
                 job.Info = job.Info with { TotalBytes = total >= bytes && total > 0 ? total : null };
             }
         }
+        async ValueTask Charge(int bytes)
+        {
+            while (bytes > 0)
+                bytes -= await BandwidthLimiter.AcquireAsync(_global, job.Limiter, bytes, token).ConfigureAwait(false);
+        }
         VideoResult result;
         if (job.Info.QueuedVideo)
         {
             if (provider is not IQueuedVideoProvider queued || !queued.CanQueue(job.Info.Url, job.Info.MinimumHeight))
                 throw new VideoQueueException("Video yardımcısı hazır değil. Eklenti kurulumunu yenileyin.");
-            result = await queued.FetchQueuedAsync(job.Info.Url, job.Info.MinimumHeight, work, limit, Report, token);
+            result = queued is ISharedVideoBandwidth shared
+                ? await shared.FetchMeteredAsync(job.Info.Url, job.Info.MinimumHeight, work, Charge, Report, token)
+                : await queued.FetchQueuedAsync(job.Info.Url, job.Info.MinimumHeight, work, limit, Report, token);
             if (result.Details is not { Width: > 0, Height: > 0, Channels: > 0, Duration: > 0 } media ||
                 media.Height < job.Info.MinimumHeight || string.IsNullOrWhiteSpace(media.Audio) ||
                 string.IsNullOrWhiteSpace(media.Video))

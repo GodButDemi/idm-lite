@@ -73,6 +73,10 @@
                         </StackPanel>
                     </UniformGrid>
                 </Border>
+                <TextBlock Name="VideoStatus" Visibility="Collapsed" TextWrapping="Wrap" FontWeight="SemiBold"
+                           AutomationProperties.LiveSetting="Polite" Margin="0,0,0,8" />
+                <Button Name="TestDownload" Visibility="Collapsed" Style="{StaticResource Secondary}" Click="OnTestDownload"
+                        HorizontalAlignment="Left" Margin="0,0,0,10" Content="{DynamicResource TxtBundleSample}" />
                 <TextBlock Name="HostDiagnostic" Visibility="Collapsed" TextWrapping="Wrap"
                            AutomationProperties.LiveSetting="Polite" FontSize="13" Margin="0,0,0,6" />
                 <TextBlock Name="ManualHint" Text="{DynamicResource TxtSetupManualHint}"

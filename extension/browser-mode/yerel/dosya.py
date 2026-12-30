@@ -22,7 +22,7 @@ COMMON = {"type", "protocolVersion", "requestId"}
 TEXT = {"suggestedFilename": 512, "cookieHeader": 8000, "userAgent": 1024, "contentType": 256}
 ROW = {"id", "filename", "state", "progress", "speed", "totalBytes", "downloadedBytes",
        "elapsedSeconds", "etaSeconds", "error", "sha256", "width", "height", "audio",
-       "video", "duration", "channels"}
+       "video", "duration", "channels", "isVideo"}
 
 
 def unique(pairs):
@@ -99,7 +99,9 @@ def valid(m):
             or not m.get("requestId") or not text(m["requestId"], 128)):
         return False
     kind, keys = m.get("type"), m.keys() - COMMON
-    if kind in ("ping", "list"):
+    if kind == "list":
+        return not keys or (keys == {"id"} and guid(m["id"]))
+    if kind == "ping":
         return not keys
     if kind == "action":
         return (keys == {"id", "action"} and guid(m["id"])
@@ -218,6 +220,8 @@ def checked_response(m, response):
         rows = response["downloads"]
         if (not isinstance(rows, list) or len(rows) > 50 or
                 any(not isinstance(r, dict) or r.keys() - ROW or not guid(r.get("id")) for r in rows)):
+            raise ValueError()
+        if "id" in m and (len(rows) > 1 or (rows and rows[0]["id"].lower() != m["id"].lower())):
             raise ValueError()
         return reply(key, True, True, downloads=rows)
     return reply(key, True, True)

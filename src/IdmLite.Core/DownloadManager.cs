@@ -81,6 +81,14 @@ public sealed partial class DownloadManager : IAsyncDisposable
             || uri.Scheme is not ("http" or "https") || uri.UserInfo.Length != 0)
             throw new ArgumentException("HTTP veya HTTPS adresi gerekli.", nameof(request));
 
+        string? folder = null;
+        if (!string.IsNullOrWhiteSpace(request.SaveDirectory))
+        {
+            if (!Path.IsPathFullyQualified(request.SaveDirectory))
+                throw new ArgumentException("Tam bir klasör yolu seçin.", nameof(request));
+            folder = Path.GetFullPath(request.SaveDirectory);
+        }
+        string? requested = string.IsNullOrWhiteSpace(request.SaveName) ? null : FileLayout.Sanitize(request.SaveName);
         string? referer = null;
         if (!string.IsNullOrWhiteSpace(request.Referer))
         {
@@ -95,15 +103,15 @@ public sealed partial class DownloadManager : IAsyncDisposable
             ObjectDisposedException.ThrowIf(_closing, this);
             var agent = string.IsNullOrWhiteSpace(request.UserAgent)
                 ? _settings.UserAgent : AppSettings.HeaderValue(request.UserAgent);
-            string name = FileLayout.Name(uri);
+            string name = requested ?? FileLayout.Name(uri);
             var cookie = string.IsNullOrWhiteSpace(request.Cookie) ? null : AppSettings.HeaderValue(request.Cookie);
             // Browser session data stays in this process. Only manual values can be sealed for restart.
             bool memoryOnly = request.BrowserCookie || !OperatingSystem.IsWindows();
-            var info = new JobInfo(Guid.NewGuid(), uri.AbsoluteUri, _settings.DownloadDirectory,
+            var info = new JobInfo(Guid.NewGuid(), uri.AbsoluteUri, folder ?? _settings.DownloadDirectory,
                 agent, memoryOnly ? null : Cookies.Seal(cookie),
                 Math.Max(0, request.LimitKBps), request.StartAt,
                 DateTimeOffset.UtcNow, name) { Category = FileLayout.Classify(name, null), Referer = referer,
-                    BrowserCookie = request.BrowserCookie };
+                    UseExactDirectory = folder != null, RequestedName = requested, BrowserCookie = request.BrowserCookie };
             var job = new Job(info, []);
             if (memoryOnly) job.SessionCookie = cookie;
             _store.Save(job);
@@ -175,10 +183,32 @@ public sealed partial class DownloadManager : IAsyncDisposable
             job.Info = previous with
             {
                 Status = DownloadStatus.Queued, StartAt = null, Error = null, BrowserError = null, HiddenFromList = false,
+                NeedsAuthorization = false,
                 Retried = previous.Retried || previous.Error != null ||
                     previous.Status is DownloadStatus.Failed or DownloadStatus.Cancelled
             };
             _store.Save(job);
+        }
+    }
+
+    // Bind a replacement session to the same job and exact URL. Do not persist
+    // session material. A fresh HEAD still has to validate the checkpoint.
+    public bool RenewSession(Guid id, string url, string? cookie)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
+        var value = string.IsNullOrWhiteSpace(cookie) ? null : AppSettings.HeaderValue(cookie);
+        if (value != null && System.Text.Encoding.UTF8.GetByteCount(value) > 8192)
+            throw new ArgumentException("Çerez 8 KB sınırını aşıyor.", nameof(cookie));
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_closing, this);
+            if (!_jobs.TryGetValue(id, out var job) || !job.Info.NeedsAuthorization ||
+                job.Info.IsVideo || job.Info.Url != uri.AbsoluteUri || job.Removal != null ||
+                job.Info.Status is not (DownloadStatus.Paused or DownloadStatus.Failed)) return false;
+            job.SessionCookie = value;
+            job.Info = job.Info with { BrowserCookie = true, ProtectedCookie = null };
+            Resume(id);
+            return true;
         }
     }
 
@@ -323,10 +353,11 @@ public sealed partial class DownloadManager : IAsyncDisposable
 
     private JobInfo WithTarget(Job job, string fileName, string? contentType)
     {
+        fileName = job.Info.RequestedName ?? fileName;
         var category = FileLayout.Classify(fileName, contentType);
         string target = FileLayout.Target(job.Info.Root, category, fileName, path => _jobs.Values.Any(j =>
             j != job && (j.Removal != null || j.Info.Status is not (DownloadStatus.Cancelled or DownloadStatus.Completed)) &&
-            path.Equals(j.Info.TargetPath, StringComparison.OrdinalIgnoreCase)));
+            path.Equals(j.Info.TargetPath, StringComparison.OrdinalIgnoreCase)), job.Info.UseExactDirectory);
         return job.Info with
         {
             FileName = Path.GetFileName(target), Category = category, ContentType = contentType, TargetPath = target
@@ -360,7 +391,9 @@ public sealed partial class DownloadManager : IAsyncDisposable
         if (!resume)
         {
             FileLayout.Clean(job);
-            job.Parts = FileLayout.Plan(remote.Length, remote.Ranges, _settings.Connections);
+            // Independently fetched ranges can straddle revisions of a resource.
+            // Keep the Range request but read it as one response if If-Range is unavailable.
+            job.Parts = FileLayout.Plan(remote.Length, remote.Ranges, remote.Validator == null ? 1 : _settings.Connections);
         }
         bool wait = previous.StartAt > DateTimeOffset.UtcNow;
         job.Info = WithTarget(job, remote.FileName, remote.ContentType) with
@@ -383,7 +416,10 @@ public sealed partial class DownloadManager : IAsyncDisposable
     private void Interrupt(Job job, Exception? error, bool probe)
     {
         bool permanent = error is HttpFailure { Permanent: true };
-        if (job.CancelRequested || permanent || job.Info.IsVideo)
+        bool denied = !job.CancelRequested && !job.Info.IsVideo &&
+            error is HttpFailure { Status: System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden };
+        bool preserve = denied && job.Received > 0;
+        if (job.CancelRequested || (permanent && !preserve) || job.Info.IsVideo)
         {
             if (job.CancelRequested) job.SessionCookie = null;
             FileLayout.Clean(job);
@@ -391,15 +427,17 @@ public sealed partial class DownloadManager : IAsyncDisposable
         }
         job.Info = job.Info with
         {
-            Status = job.CancelRequested ? DownloadStatus.Cancelled :
+            Status = job.CancelRequested ? DownloadStatus.Cancelled : preserve ? DownloadStatus.Paused :
                 (permanent && probe || job.Info.QueuedVideo && error != null) ? DownloadStatus.Failed : DownloadStatus.Paused,
-            Error = job.CancelRequested ? null : error?.Message,
+            NeedsAuthorization = denied,
+            Error = job.CancelRequested ? null : denied ? $"{error!.Message} · Oturumu yenilemek için yeniden deneyin." : error?.Message,
             BrowserError = job.CancelRequested || !job.Info.QueuedVideo || error == null ? null
                 : error is VideoQueueException ? error.Message : "Video indirilemedi. Ayrıntılar için idmLite’ı açın.",
             Media = null,
-            ProtectedCookie = job.CancelRequested ? null : job.Info.ProtectedCookie,
+            ProtectedCookie = job.CancelRequested || denied ? null : job.Info.ProtectedCookie,
             Sha256 = null
         };
+        if (denied) job.SessionCookie = null;
         _store.Save(job, true);
     }
 

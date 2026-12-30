@@ -8,8 +8,8 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.13.4"
-DESKTOP_VERSION = "0.13.1"
+VERSION = "0.14.0"
+DESKTOP_VERSION = "0.14.0"
 PINS = [
     {
         "name": "python-3.14.11-embed-amd64.zip",
@@ -59,7 +59,7 @@ def video(cache):
             files[sub+"/"+f.name] = raw
     for required in ("chrome/popup.html", "chrome/version.mjs", "chrome/video-queue.mjs",
                      "yerel/video_job.py", "yerel/social.py", "chrome/worker.mjs", "yerel/kur.py",
-                     "yerel/dosya.cmd", "yerel/dosya.py", "yerel/masaustu.py"):
+                     "yerel/dosya.cmd", "yerel/dosya.py", "yerel/masaustu.py", "yerel/guncelle.py"):
         if not files.get(required):
             raise ValueError("Missing bundle file " + required)
     if json.loads(files["chrome/manifest.json"])["version"] != VERSION:
@@ -116,6 +116,9 @@ def windows(path, additions, desktop_sha256):
     # Only one unpacked Chrome extension. Keep independent Firefox support.
     base = {k:v for k,v in base.items() if not k.startswith("extension/chrome/")}
     base.update({k:v for k,v in additions.items() if k!="LICENSE"})
+    # Keep state portable, but put new personal downloads outside the disposable ZIP directory.
+    base["config.json"] = json.dumps({"DownloadDirectory": r"%USERPROFILE%\Downloads\idmLite"}).encode()
+    base["00-BASLA.cmd"] = text("00-BASLA.cmd")
     if [key for key in base if key.endswith("/chrome/manifest.json")] != ["extension/chrome/manifest.json"]:
         raise ValueError("Expected a single Chrome extension")
     base["Beni Oku.txt"] = b"\xef\xbb\xbf"+text("PAKET.txt")+b"\r\n\r\n"+text("BENI-OKU.txt")

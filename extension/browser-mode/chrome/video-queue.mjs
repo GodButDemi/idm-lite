@@ -3,7 +3,7 @@ import {createListReader} from "./desktop.mjs";
 const labels = {
   queued:"Masaüstünde sırada", probing:"Görüntü ve ses kaynakları aranıyor",
   scheduled:"Başlangıç saati bekleniyor", downloading:"Görüntü ve ses indiriliyor",
-  merging:"Ses ve görüntü birleştiriliyor", paused:"Duraklatıldı",
+  merging:"Ses ve görüntü birleştiriliyor", paused:"Duraklatıldı. Video baştan indirilecek.",
   completed:"Sesli video kaydedildi. Dosyanızı idmLite’ta açabilirsiniz.",
   cancelled:"İndirme iptal edildi", failed:"Video indirilemedi. idmLite’ı kontrol edin."
 };
@@ -41,7 +41,16 @@ let read;
 export async function refreshQueue(job) {
   if (job.finished || !job.queueId) return job.status;
   read ??= createListReader(chrome);
-  const reply = await read();
+  const reply = await read(job.queueId);
+  // An ID-scoped empty list is authoritative. Missing replies and temporary
+  // disconnects must retain the job to avoid submitting duplicates.
+  if (reply?.appRunning === true && !reply.legacyList && Array.isArray(reply.downloads) && !reply.downloads.length) {
+    job.finished = true;
+    job.status = {...job.status,state:"error",speed:0,eta:0,
+      message:"Bu kayıt artık listede yok. Yeniden indirmek için video sekmesinde idmLite simgesine tıklayın."};
+    void chrome.action.setBadgeText({text:""});
+    return job.status;
+  }
   const row = Array.isArray(reply?.downloads) && reply.downloads.find(item => item?.id === job.queueId);
   const status = row && rowStatus(row,job.minimum || 1);
   if (!status) {

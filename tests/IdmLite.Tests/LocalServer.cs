@@ -40,6 +40,7 @@ internal sealed class LocalServer : IAsyncDisposable
     public bool InvalidBounds { get; init; }
     public string? RedirectUrl { get; init; }
     public int DisconnectFirstGets { get; init; }
+    public bool ReplaceOnDisconnect { get; init; }
     public string? Disposition { get; init; }
     public string? GetDisposition { get; init; }
     public string? ContentEncoding { get; init; }
@@ -204,6 +205,7 @@ internal sealed class LocalServer : IAsyncDisposable
                 // has had a chance to consume bytes rather than losing just the headers.
                 await response.OutputStream.WriteAsync(body[..(MiB / 4)], _stop.Token);
                 await Task.Delay(100, _stop.Token);
+                if (ReplaceOnDisconnect) ReplaceContent();
                 response.Abort();
                 return;
             }

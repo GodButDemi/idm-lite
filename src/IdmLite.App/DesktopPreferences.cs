@@ -58,8 +58,22 @@ internal static class WindowsStartup
     }
 }
 
-internal sealed record PublishedVersion(Version Version, string Sha256)
+internal sealed record PublishedVersion(Version Version, string Sha256, Version Desktop, Version Extension)
 {
+    // The ZIP, Windows binary and browser helper can be released independently.
+    internal bool NeedsDesktop(Version installed) => Desktop > installed;
+    internal bool NeedsExtension(Version? installed) => installed != null && Extension > installed;
+
+    private static Version Component(JsonElement root, string key, Version fallback)
+    {
+        if (!root.TryGetProperty(key, out var value)) return fallback;
+        if (value.ValueKind != JsonValueKind.String ||
+            !System.Version.TryParse(value.GetString(), out var number) || number.Build < 0 ||
+            number.Revision >= 0 || number.ToString(3) != value.GetString())
+            throw new InvalidDataException();
+        return number;
+    }
+
     internal const string Site = "https://godbutdemi.github.io/idm-lite/";
     private static readonly HttpClient Client = new(new HttpClientHandler
     {
@@ -80,6 +94,7 @@ internal sealed record PublishedVersion(Version Version, string Sha256)
             !root.TryGetProperty("sha256", out var hash) || hash.ValueKind != JsonValueKind.String ||
             hash.GetString() is not { Length: 64 } sha || !sha.All(Uri.IsHexDigit))
             throw new InvalidDataException();
-        return new PublishedVersion(version, sha);
+        return new PublishedVersion(version, sha, Component(root, "desktopVersion", version),
+            Component(root, "extensionVersion", version));
     }
 }

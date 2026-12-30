@@ -23,11 +23,20 @@ public partial class AboutDialog : Window
         }
     }
 
+    internal static string ComponentVersions()
+    {
+        string Format(Version? version) => version?.ToString(3) ?? Text("TxtNotInstalled");
+        return string.Format(Text("TxtComponents"), Format(PortableSetup.BundledExtension),
+            Format(PortableSetup.InstalledExtension), Format(PortableSetup.HelperVersion));
+    }
+
     public AboutDialog(Window owner)
     {
         Owner = owner;
         InitializeComponent();
         VersionLabel.Text = string.Format(Text("TxtVersionLicense"), AppVersion);
+        if (PortableSetup.Enabled) Components.Text = ComponentVersions();
+        else Components.Visibility = Visibility.Collapsed;
         CommitLabel.Text = string.Format(Text("TxtBuildCommit"), ShortCommit ?? Text("TxtLocalBuild"));
         string? repository = AppAssembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .FirstOrDefault(a => a.Key == "RepositoryUrl")?.Value;

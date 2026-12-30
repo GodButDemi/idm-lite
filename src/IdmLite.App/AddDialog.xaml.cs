@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using IdmLite.Core;
@@ -12,6 +13,9 @@ public partial class AddDialog : Window
     public List<DownloadRequest> Requests { get; } = [];
     private readonly bool _fromBrowser;
     private bool _browserCookie;
+    private readonly bool _english;
+    private readonly string _defaultFolder;
+    private string? _chosenFolder;
 
     internal sealed record Suggestion(string? Url, string? FinalUrl, string? SuggestedFilename,
         string? ContentType, long? TotalBytes, string? Referrer, string? UserAgent, string? CookieHeader,
@@ -57,16 +61,54 @@ public partial class AddDialog : Window
         Owner = parent;
         MaxHeight = SystemParameters.WorkArea.Height - 30;
         InitializeComponent();
+        _english = settings.Language == "en";
+        _defaultFolder = settings.DownloadDirectory;
+        ResetFolder.Content = _english ? "Reset" : "Sıfırla";
+        UpdateDestination(null);
+        Addresses.TextChanged += (_, _) => UpdateSaveName();
         Cookie.PasswordChanged += (_, _) => CookieWarning.Visibility =
             ManualCookieInput.IsTooLong(Cookie.Password) ? Visibility.Visible : Visibility.Collapsed;
         SizeChanged += KeepActionsVisible;
         Addresses.Text = urls ?? "";
+        UpdateSaveName();
         Agent.Text = settings.UserAgent;
         var later = DateTime.Now.AddHours(1);
         Day.SelectedDate = later.Date;
         Day.DisplayDateStart = DateTime.Today;
         Time.Text = later.ToString("HH:mm", CultureInfo.InvariantCulture);
     }
+
+    private void UpdateSaveName()
+    {
+        bool single = Addresses.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length <= 1;
+        SaveAsName.IsEnabled = single;
+        if (!single) SaveAsName.Clear();
+        SaveAsName.PlaceholderText = single
+            ? (_english ? "File name with extension (optional)" : "Uzantısıyla dosya adı (isteğe bağlı)")
+            : (_english ? "Automatic names for multiple links" : "Çoklu bağlantıda adlar otomatik belirlenir");
+        System.Windows.Automation.AutomationProperties.SetName(SaveAsName, SaveAsName.PlaceholderText);
+    }
+
+    private void UpdateDestination(string? chosen)
+    {
+        _chosenFolder = chosen;
+        Destination.Text = chosen ?? _defaultFolder;
+        ResetFolder.Visibility = chosen == null ? Visibility.Collapsed : Visibility.Visible;
+        FolderHint.Text = chosen == null
+            ? (_english ? "Saved in a category subfolder. Browse to choose a different destination."
+                : "Kategori alt klasörüne kaydedilir. Başka bir hedef için klasör seçin.")
+            : (_english ? "Saved directly in this folder. Existing files are kept."
+                : "Doğrudan bu klasöre kaydedilir. Mevcut dosyaların üzerine yazılmaz.");
+    }
+
+    private void OnChooseFolder(object sender, RoutedEventArgs e)
+    {
+        var picker = new Microsoft.Win32.OpenFolderDialog { Title = Presentation.Text("TxtFolder") };
+        if (Directory.Exists(Destination.Text)) picker.InitialDirectory = Destination.Text;
+        if (picker.ShowDialog(this) == true) UpdateDestination(picker.FolderName);
+    }
+
+    private void OnResetFolder(object sender, RoutedEventArgs e) => UpdateDestination(null);
 
     private void KeepActionsVisible(object sender, SizeChangedEventArgs e)
     {
@@ -139,7 +181,12 @@ public partial class AddDialog : Window
         foreach (var link in links)
             Requests.Add(new DownloadRequest(link, cookie.Length == 0 ? null : cookie,
                 agent.Length == 0 ? null : agent, limit, scheduled, Referer: referer.Length == 0 ? null : referer)
-                { BrowserCookie = _browserCookie && cookie.Length > 0 });
+                {
+                    BrowserCookie = _browserCookie && cookie.Length > 0,
+                    SaveDirectory = _chosenFolder,
+                    SaveName = links.Count == 1 && !string.IsNullOrWhiteSpace(SaveAsName.Text)
+                        ? SaveAsName.Text.Trim() : null
+                });
 
         if (_fromBrowser) Close();
         else DialogResult = true;

@@ -96,6 +96,7 @@ function bytes(n) {
 
 async function issue(item, action) {
   if (busy || (action === "cancel" && !confirm(item.filename + " indirmesi iptal edilsin mi?"))) return;
+  if (action==="pause" && item.isVideo && !confirm("Videoyu duraklatırsanız indirilen bölüm silinir. Devam ettiğinizde video baştan indirilir. Duraklatılsın mı?")) return;
   busy = true;
   revision++;
   clearTimeout(poll);
@@ -124,7 +125,7 @@ function transfer(item) {
   const state = item.state;
   if (["queued","probing","downloading","merging","scheduled"].includes(state)) command("pause", "Duraklat");
   if (["paused","failed","cancelled","scheduled"].includes(state)) {
-    command("resume", state === "scheduled" ? "Başlat" : state === "paused" ? "Devam" : "Yeniden dene");
+    command("resume", state === "scheduled" ? "Başlat" : state === "paused" ? (item.isVideo ? "Baştan indir" : "Devam") : "Yeniden dene");
   }
   if (!["completed","cancelled"].includes(state)) command("cancel", "İptal");
   const parts = [states[state], "%" + Math.floor(item.progress)];

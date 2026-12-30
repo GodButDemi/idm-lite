@@ -8,7 +8,7 @@ namespace IdmLite.Video;
 
 // Desktop users may still opt in to the separate tools for generic manual URLs.
 // An automatic request can only run the bundled single-public-post helper.
-public sealed class PortableVideoProvider : IQueuedVideoProvider
+public sealed class PortableVideoProvider : ISharedVideoBandwidth
 {
     private const string Repair = "Video araçları doğrulanamadı. Eklenti kurulumunu yenileyin.";
     private const string Invalid = "Video yardımcısı geçerli bir sonuç döndürmedi.";
@@ -117,8 +117,16 @@ public sealed class PortableVideoProvider : IQueuedVideoProvider
         return start;
     }
 
-    public async Task<VideoResult> FetchQueuedAsync(string url, int? minimumHeight, string directory,
+    public Task<VideoResult> FetchQueuedAsync(string url, int? minimumHeight, string directory,
         int limitKBps, Action<VideoProgress> progress, CancellationToken token)
+        => FetchAsync(url, minimumHeight, directory, limitKBps, progress, token, null);
+
+    public Task<VideoResult> FetchMeteredAsync(string url, int? minimumHeight, string directory,
+        Func<int, ValueTask> charge, Action<VideoProgress> progress, CancellationToken token)
+        => FetchAsync(url, minimumHeight, directory, 0, progress, token, charge);
+
+    private async Task<VideoResult> FetchAsync(string url, int? minimumHeight, string directory,
+        int limitKBps, Action<VideoProgress> progress, CancellationToken token, Func<int, ValueTask>? charge)
     {
         if (!CanQueue(url, minimumHeight)) throw new VideoQueueException(Repair);
         RejectLink(directory);
@@ -133,9 +141,10 @@ public sealed class PortableVideoProvider : IQueuedVideoProvider
         if (OperatingSystem.IsWindows() && directory.Length is > 7 and < 240 &&
             directory.StartsWith(@"\\?\", StringComparison.Ordinal) && directory[5] == ':')
             directory = directory[4..];
-        var input = JsonSerializer.Serialize(new { url, height = minimumHeight, directory, limitKBps }, Options);
+        var input = JsonSerializer.Serialize(new { url, height = minimumHeight, directory, limitKBps,
+            sharedBandwidth = charge != null ? (bool?)true : null }, Options);
         var response = new Response(progress);
-        int exit = await VideoTools.ExecuteAsync(Command(directory), response.Read, token, input);
+        int exit = await VideoTools.ExecuteAsync(Command(directory), response.Read, token, input, charge);
         return response.Finish(exit);
     }
 

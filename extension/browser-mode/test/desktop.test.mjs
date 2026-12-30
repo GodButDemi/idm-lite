@@ -229,6 +229,23 @@ test("read-only list polling shares one process, retires it after idle and ignor
   assert.ok(x.requests.every(m=>m.type==="list"));
 });
 
+test("0.13.1 list rejection downgrades once without reopening the bridge or guessing that a job was deleted",async t=>{
+  const x=mock(t);
+  const read=createListReader({runtime:x.runtime});
+  const a=read(uuid);
+  assert.equal(x.requests[0].id,uuid);
+  x.ports[0].reply({ok:false,appRunning:true});
+  assert.equal(x.requests.length,2);
+  assert.equal(x.requests[1].id,undefined);
+  x.ports[0].reply({downloads:[{id:uuid}]});
+  assert.deepEqual((await a).downloads,[{id:uuid}]);
+  const b=read(uuid);
+  assert.equal(x.requests[2].id,undefined);
+  x.ports[0].reply({downloads:[]});
+  assert.equal((await b).legacyList,true);
+  assert.equal(x.ports.length,1);
+});
+
 test("empty cookies and API errors still hand off the download with an empty header",async t=>{
   const x=mock(t,{sessionOrigins:[origin]}, {permissions:{contains:async()=>true},
     cookies:{getAll:async({url})=>{if(url===fixture.finalUrl) throw Error("no permission");return [];}}});

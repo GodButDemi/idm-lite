@@ -42,6 +42,19 @@ def stdio(*messages):
 
 
 class DesktopHostTests(unittest.TestCase):
+    def test_indexed_listing_rejects_other_jobs_and_preserves_video_flag(self):
+        job = str(uuid4())
+        query = dict(BASE, type="list", id=job)
+        self.assertTrue(dosya.valid(query))
+        self.assertFalse(dosya.valid(dict(query, id="bad")))
+        self.assertFalse(dosya.valid(dict(query, url=FILE["url"])))
+        row = dict(id=job, isVideo=True)
+        answer = dict(BASE, ok=True, appRunning=True, downloads=[row])
+        self.assertEqual(dosya.checked_response(query, answer)["downloads"], [row])
+        self.assertEqual(dosya.checked_response(query, dict(answer, downloads=[]))["downloads"], [])
+        with self.assertRaises(ValueError):
+            dosya.checked_response(query, dict(answer, downloads=[dict(row,id=str(uuid4()))]))
+
     def test_reject_wrong_origin_and_manifest(self):
         manifest = dict(name=dosya.NAME, type="stdio", allowed_origins=[ORIGIN])
         self.assertTrue(dosya.allowed(ORIGIN, manifest))

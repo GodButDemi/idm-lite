@@ -56,8 +56,48 @@ public partial class MainWindow
         if (_busy || records.Length == 0 || !records.All(CanRetry)) return;
         Run(() =>
         {
-            foreach (var item in records) _manager.Resume(item.Id);
+            foreach (var item in records) ResumeOrRenewSession(item);
         });
+    }
+
+    private void ResumeOrRenewSession(DownloadSnapshot item)
+    {
+        if (!item.NeedsAuthorization)
+        {
+            _manager.Resume(item.Id);
+            return;
+        }
+        var dialog = new RenewSessionDialog(this, item, _settings.Language == "en");
+        if (dialog.ShowDialog() == true)
+            _manager.RenewSession(item.Id, item.Url, dialog.Value);
+    }
+
+    private Guid SubmitOrRenew(DownloadRequest request)
+    {
+        if (request.BrowserCookie && request.SaveName == null && request.SaveDirectory == null &&
+            request.StartAt == null && request.LimitKBps == 0)
+        {
+            string address = new Uri(request.Url).AbsoluteUri;
+            var candidates = _manager.GetAll().Where(x => x.NeedsAuthorization && !x.HiddenFromList &&
+                x.Status is DownloadStatus.Paused or DownloadStatus.Failed && x.Url == address).Take(2).ToArray();
+            if (candidates.Length == 1)
+            {
+                var item = candidates[0];
+                string detail = item.FileName + " · " + Presentation.Size(item.DownloadedBytes);
+                var text = _settings.Language == "en"
+                    ? $"Resume {detail} with this site session? If the server cannot verify the file it will restart. Choose No for a separate download."
+                    : $"{detail} için yeni oturumla devam edilsin mi? Sunucu aynı dosyayı doğrulayamazsa indirme baştan başlar. Ayrı bir indirme için Hayır’ı seçin.";
+                if (MessageBox.Show(this, text, Title, MessageBoxButton.YesNo, MessageBoxImage.Question,
+                        MessageBoxResult.No) == MessageBoxResult.Yes)
+                {
+                    if (!_manager.RenewSession(item.Id, address, request.Cookie))
+                        throw new InvalidOperationException(_settings.Language == "en"
+                            ? "Download changed. Check the queue." : "İndirme durumu değişti. Kuyruğu kontrol edin.");
+                    return item.Id;
+                }
+            }
+        }
+        return _manager.Add(request);
     }
 
     private void OnCopyLink(object sender, RoutedEventArgs e)

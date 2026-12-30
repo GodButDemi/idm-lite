@@ -8,9 +8,39 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "yerel"))
 import indir
 import video_job
+import social
 
 
 class VideoJobTests(unittest.TestCase):
+    def test_multi_track_budget_charges_deltas_without_double_counting(self):
+        calls = []
+        hook = social.BlockAccounting(calls.append)
+        for track, size, state in [("video", 9, "downloading"), ("video", 15, "downloading"),
+                                   ("video", 15, "finished"), ("audio", 12, "downloading"),
+                                   ("audio", 20, "finished")]:
+            hook(dict(filename=track, downloaded_bytes=size, status=state))
+        self.assertEqual(calls, [9, 6, 12, 8])
+
+    def test_two_hours_of_progress_are_not_a_timeout_and_budget_wait_is_free(self):
+        from unittest.mock import Mock
+        proc = Mock()
+        proc.poll.return_value = None
+        with tempfile.TemporaryDirectory() as temp, patch.object(indir, "monotonic", return_value=0) as clock:
+            watch = indir.IdleWatch(proc, temp)
+            for t in range(100, 9000, 100):
+                clock.return_value = t
+                watch.changed = t - 60
+                watch.check()
+            watch.changed = None
+            clock.return_value = 12000
+            watch.check()
+            proc.kill.assert_not_called()
+            watch.changed = 12000
+            clock.return_value += 601
+            watch.check()
+            proc.kill.assert_called_once()
+            self.assertTrue(watch.expired)
+
     def test_counts_audio_and_video_and_ignores_unknown_total(self):
         p = indir.Progress()
         p.metadata('{"format_id":"22+33","filesize_approx":1200}')

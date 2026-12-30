@@ -79,7 +79,7 @@ public sealed partial class VideoTools
     }
 
     internal static async Task<int> ExecuteAsync(ProcessStartInfo start, Action<string> read, CancellationToken token,
-        string? input = null)
+        string? input = null, Func<int, ValueTask>? charge = null)
     {
         token.ThrowIfCancellationRequested();
         using var process = new Process { StartInfo = start };
@@ -94,8 +94,22 @@ public sealed partial class VideoTools
         try
         {
             if (input != null) await process.StandardInput.WriteLineAsync(input.AsMemory(), token);
-            process.StandardInput.Close();
-            while (await process.StandardOutput.ReadLineAsync(token) is { } line) read(line);
+            if (charge == null) process.StandardInput.Close();
+            while (await process.StandardOutput.ReadLineAsync(token) is { } line)
+            {
+                // The isolated queue helper waits here before downloading another block.
+                // A single shared bucket accounts for all files and videos, including
+                // changes made to global and per-job limits while a transfer is active.
+                if (charge != null && line.StartsWith("debit:", StringComparison.Ordinal))
+                {
+                    if (line.Length > 14 || !int.TryParse(line.AsSpan(6), NumberStyles.None,
+                        CultureInfo.InvariantCulture, out int bytes) || bytes is <= 0 or > 1048576)
+                        throw new VideoQueueException("Video aracının hız denetimi geçersiz.");
+                    await charge(bytes);
+                    await process.StandardInput.WriteLineAsync("ok".AsMemory(), token);
+                }
+                else read(line);
+            }
             await process.WaitForExitAsync(token);
             return process.ExitCode;
         }

@@ -17,14 +17,15 @@ internal sealed class BrowserTransfers(DownloadManager manager)
         BrowserReply Reject() => new(false, true, request.RequestId);
         if (request.Type == "list")
         {
-            var rows = manager.GetAll().Where(item => !item.HiddenFromList)
+            var rows = manager.GetAll().Where(item => !item.HiddenFromList &&
+                    (request.Id is null || request.Id == item.Id))
                 .OrderByDescending(item => item.CreatedAt).Take(50).Select(item => new BrowserDownload(
                     item.Id, item.FileName, item.Status.ToString().ToLowerInvariant(),
                     item.Status == DownloadStatus.Completed ? 100 : item.TotalBytes is > 0
                         ? Math.Clamp(100d * item.DownloadedBytes / item.TotalBytes.Value, 0, 100) : 0,
                     (long)item.BytesPerSecond, item.TotalBytes)
                 {
-                    DownloadedBytes = item.DownloadedBytes, ElapsedSeconds = item.ElapsedSeconds,
+                    IsVideo = item.IsVideo, DownloadedBytes = item.DownloadedBytes, ElapsedSeconds = item.ElapsedSeconds,
                     EtaSeconds = item.EtaSeconds, Error = item.BrowserError,
                     Sha256 = item.Status == DownloadStatus.Completed ? item.Sha256 : null,
                     Width = item.Media?.Width, Height = item.Media?.Height,

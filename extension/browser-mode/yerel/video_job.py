@@ -12,7 +12,8 @@ from social import SITES, Post
 
 
 def parse(data, folder):
-    if not isinstance(data, dict) or set(data) - {"url", "height", "directory", "limitKBps"}:
+    if (not isinstance(data, dict) or set(data) - {"url", "height", "directory", "limitKBps", "sharedBandwidth"}
+            or type(data.get("sharedBandwidth", False)) is not bool):
         raise ValueError()
     if not Path(data["directory"]).is_absolute() or not Path(data["directory"]).samefile(folder):
         raise ValueError()
@@ -34,6 +35,12 @@ def emit(data):
     print(json.dumps(data, allow_nan=False), flush=True)
 
 
+def charge(size):
+    print(f"debit:{size}", flush=True)
+    if sys.stdin.buffer.readline(8).strip() != b"ok":
+        raise indir.Problem("Masaüstü ile hız denetimi kesildi. İndirmeyi yeniden deneyin.")
+
+
 def execute(data, folder):
     key, height, limit = parse(data, folder)
     if not all(shutil.which(cmd) for cmd in ("ffprobe", "ffmpeg")):
@@ -41,7 +48,8 @@ def execute(data, folder):
     if any(folder.iterdir()):
         raise indir.Problem("Geçici video klasörü boş değil. İndirmeyi yeniden başlatın.")
     try:
-        path, facts = indir.download(key, height, folder, lambda _: None, emit, limit)
+        budget = charge if data.get("sharedBandwidth") else None
+        path, facts = indir.download(key, height, folder, lambda _: None, emit, limit, budget)
         path.rename(folder / path.name)
         emit(dict(fileName=path.name, **{name: facts[name] for name in
              ("title", "width", "height", "video", "audio", "duration", "channels")}))

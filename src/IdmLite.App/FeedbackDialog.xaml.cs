@@ -68,7 +68,8 @@ public partial class FeedbackDialog : Window
         LogHint.Text = Text(unavailable ? "TxtNoLog" : "TxtLogNote");
         LogHint.Foreground = Brush(unavailable ? "Waiting" : "Muted");
         _message = new FeedbackMessage(CategoryBox.SelectedItem as string ?? "", DescriptionBox.Text,
-            EmailBox.Text, system ? AboutDialog.AppVersion : null,
+            EmailBox.Text, system ? AboutDialog.AppVersion + (PortableSetup.Enabled
+                ? Environment.NewLine + AboutDialog.ComponentVersions() : "") : null,
             system ? RuntimeInformation.OSDescription : null, _logText);
         Counter.Text = $"{DescriptionBox.Text.Length} / {DescriptionBox.MaxLength}";
         Summary.Text = _message.FormatSummary(_english);

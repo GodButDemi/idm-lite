@@ -1,6 +1,6 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([switch]$UsePublished)
+param([switch]$UsePublished, [string]$StagingDirectory, [string]$OutputDirectory)
 
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'Native Windows is required.' }
@@ -19,7 +19,9 @@ try {
     $version = $project.Project.PropertyGroup.Version
     if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a three-part version.' }
     if (!$UsePublished) { & "$PSScriptRoot\publish-windows.ps1" -Variant folder }
-    $root = (Resolve-Path -LiteralPath 'publish\folder\win-x64').Path
+    if ($StagingDirectory -and !$UsePublished) { throw 'Use -UsePublished with -StagingDirectory.' }
+    if (!$StagingDirectory) { $StagingDirectory = 'publish\folder\win-x64' }
+    $root = (Resolve-Path -LiteralPath $StagingDirectory).Path
     # The vendor-signed library must still be the original signed PE after publish.
     $sqlite = Get-AuthenticodeSignature -LiteralPath "$root\Microsoft.Data.Sqlite.dll"
     if ($sqlite.Status -ne 'Valid' -or $sqlite.SignerCertificate.Subject -notmatch '(^|,\s*)O=Microsoft Corporation(,|$)') {
@@ -44,7 +46,8 @@ try {
 
     $documents = @(Get-Item -LiteralPath 'Beni Oku.txt','ARKADASLAR-ICIN.txt','LICENSE','THIRD-PARTY-NOTICES.md') +
                  @(Get-ChildItem -LiteralPath 'licenses' -File -Recurse)
-    $dist = [IO.Directory]::CreateDirectory((Join-Path $PWD 'artifacts\windows')).FullName
+    if (!$OutputDirectory) { $OutputDirectory = Join-Path $PWD 'artifacts\windows' }
+    $dist = [IO.Directory]::CreateDirectory($OutputDirectory).FullName
     $filename = "idmLite-$version-win-x64-portable.zip"
     $archive = Join-Path $dist $filename
     $temp = "$archive.$([guid]::NewGuid().ToString('N')).tmp"

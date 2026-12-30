@@ -46,6 +46,35 @@ internal static class PortableSetup
         }
     }
 
+    private static Version? ReadVersion(string file, string field)
+    {
+        try
+        {
+            var raw = Read(file).GetProperty(field).GetString();
+            return Version.TryParse(raw, out var version) && version.Build >= 0 && version.Revision < 0
+                && version.ToString(3) == raw ? version : null;
+        }
+        catch (Exception) { return null; }
+    }
+
+    internal static Version? BundledExtension => !Enabled ? null :
+        ReadVersion(Path.Combine(Bundle, "extension", "chrome", "manifest.json"), "version");
+    internal static Version? InstalledExtension => !Enabled || !File.Exists(Setup) ? null :
+        ReadVersion(Path.Combine(ChromeDirectory, "manifest.json"), "version");
+    internal static Version? HelperVersion => !Enabled ? null : ReadVersion(Setup, "extensionVersion");
+    internal static bool VideoReady()
+    {
+        try
+        {
+            return Enabled && Read(Setup).GetProperty("videoReady").GetBoolean()
+                && File.Exists(Path.Combine(Home, "runtime", "python.exe"))
+                && File.Exists(Path.Combine(Home, "tools", "ffmpeg.exe"))
+                && File.Exists(Path.Combine(Home, "tools", "ffprobe.exe"))
+                && File.Exists(Path.Combine(Home, "yerel", "indir.py"));
+        }
+        catch (Exception) { return false; }
+    }
+
     internal static bool Registered()
     {
         try
@@ -109,8 +138,9 @@ internal static class PortableSetup
                     catch { Replace(Receipt, backup); throw; }
                 }
             }
-            if (!Registered()) return "TxtBundleRepair";
-            return setup.GetProperty("videoReady").GetBoolean() ? null : "TxtBundlePartial";
+            if (!Registered() || InstalledExtension != BundledExtension || HelperVersion != BundledExtension)
+                return "TxtBundleRepair";
+            return VideoReady() ? null : "TxtBundlePartial";
         }
         catch (Exception) { return "TxtBundleRepair"; }
     }

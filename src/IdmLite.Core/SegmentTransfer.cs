@@ -32,8 +32,9 @@ internal sealed class SegmentTransfer(StateStore store, BandwidthLimiter global)
                 await session.RetryAsync(async denials =>
                 {
                     part.State = ConnectionState.Connecting;
-                    // A non-range stream has to be restarted in its entirety after disconnect.
-                    if (!info.Ranges && part.Offset > 0)
+                    // Without a validator, the next response might be a different revision
+                    // of the same size. The plan contains only one segment in this case.
+                    if ((!info.Ranges || info.Validator == null) && part.Offset > 0)
                     {
                         if (!info.TotalBytes.HasValue) RandomAccess.SetLength(file, 0);
                         part.Offset = 0;

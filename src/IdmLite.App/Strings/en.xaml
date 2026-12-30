@@ -47,7 +47,7 @@
     <sys:String x:Key="TxtCheckAtStartup">Check for updates on startup</sys:String>
     <sys:String x:Key="TxtCheckUpdates">Check for updates</sys:String>
     <sys:String x:Key="TxtUpdateAvailable">View new version</sys:String>
-    <sys:String x:Key="TxtUpdatePrompt">idmLite {0} is available. Extract the new ZIP to a new folder, run KUR.cmd and reload the Chrome extension. Keep your old downloads. Open the download page?&#10;&#10;ZIP SHA-256&#10;{1}</sys:String>
+    <sys:String x:Key="TxtUpdatePrompt">idmLite {0} is available. Finish transfers and exit. Extract the ZIP to a new folder. Choose the update option in 00-BASLA.cmd, then reload idmLite in Chrome. Open the download page?&#10;&#10;ZIP SHA-256&#10;{1}</sys:String>
     <sys:String x:Key="TxtUpToDate">You have the latest version.</sys:String>
     <sys:String x:Key="TxtUpdateFailed">Could not check for updates. Please try again later.</sys:String>
     <sys:String x:Key="StatusPaused">Paused</sys:String>
@@ -142,7 +142,7 @@
     <sys:String x:Key="TxtFileLimit">Speed limit for this download (KB/s)</sys:String>
     <sys:String x:Key="TxtHelp">Help</sys:String>
     <sys:String x:Key="TxtAbout">About</sys:String>
-    <sys:String x:Key="TxtVersionLicense">Version {0}   ·   MIT License</sys:String>
+    <sys:String x:Key="TxtVersionLicense">Desktop {0}   ·   MIT License</sys:String>
     <sys:String x:Key="TxtBuildCommit">Commit {0}</sys:String>
     <sys:String x:Key="TxtLocalBuild">unknown (local build)</sys:String>
     <sys:String x:Key="TxtAboutDescription">An open source, multi-connection download manager for Windows.</sys:String>
@@ -228,7 +228,7 @@
     <sys:String x:Key="TxtSmartAppControlOn">Windows Smart App Control is on</sys:String>
     <sys:String x:Key="TxtSmartAppControlNotice">If Windows blocks the unsigned native host, the browser extension cannot connect.</sys:String>
     <sys:String x:Key="TxtGiveFeedback">Give feedback</sys:String>
-    <sys:String x:Key="TxtBundleFirst">Click Install or repair. KUR.cmd sets up files and video together.</sys:String>
+    <sys:String x:Key="TxtBundleFirst">Choose Install or repair. Video tools require a one-time download of about 109 MB.</sys:String>
     <sys:String x:Key="TxtBundleFifth">Choose the chrome folder that opens. Already installed? Click Reload on the idmLite card.</sys:String>
     <sys:String x:Key="TxtBundleOther">Pin idmLite and click its icon in Chrome to check the connection. If you moved the ZIP folder, run setup again from its new location.</sys:String>
     <sys:String x:Key="TxtBundlePing">Click the idmLite icon on a file page in Chrome to verify the connection.</sys:String>
@@ -236,4 +236,12 @@
     <sys:String x:Key="TxtBundleFailed">Setup did not finish. Extract the whole ZIP and check the message shown by KUR.cmd.</sys:String>
     <sys:String x:Key="TxtBundleRepair">Folder or version changed. Use Tools → Extension setup → Install or repair to reconnect.</sys:String>
     <sys:String x:Key="TxtBundlePartial">File transfer is set up. Video tools are missing. Check your connection and rerun setup.</sys:String>
+    <sys:String x:Key="TxtVideoRestart">Restart video</sys:String>
+    <sys:String x:Key="TxtPauseVideoWarning">Pausing discards the downloaded part of this video. The next download will start over. Pause anyway?</sys:String>
+    <sys:String x:Key="TxtComponents">Bundled extension {0}&#10;Installed extension files {1}&#10;Video helper {2}</sys:String>
+    <sys:String x:Key="TxtNotInstalled">not installed</sys:String>
+    <sys:String x:Key="TxtUpdateHelper">Desktop is current. Use Tools → Extension setup → Install or repair, then reload idmLite in Chrome.</sys:String>
+    <sys:String x:Key="TxtVideoToolsOk">Video tools ready</sys:String>
+    <sys:String x:Key="TxtVideoToolsMissing">Video tools missing. Check your connection and select Install or repair. Manual downloads remain available.</sys:String>
+    <sys:String x:Key="TxtBundleSample">Try a sample download ↗</sys:String>
 </ResourceDictionary>

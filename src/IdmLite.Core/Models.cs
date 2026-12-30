@@ -19,6 +19,9 @@ public sealed record DownloadRequest(string Url, string? Cookie = null, string? 
     int LimitKBps = 0, DateTimeOffset? StartAt = null, string? Referer = null)
 {
     public bool BrowserCookie { get; init; }
+    // Null directory uses the user's usual category folders.
+    public string? SaveDirectory { get; init; }
+    public string? SaveName { get; init; }
     public override string ToString() => nameof(DownloadRequest);
 }
 
@@ -28,6 +31,8 @@ public sealed record DownloadSnapshot(Guid Id, string Url, string FileName, stri
     string[] Redirects, DateTimeOffset CreatedAt)
 {
     public bool HiddenFromList { get; init; }
+    public bool NeedsAuthorization { get; init; }
+    public bool IsVideo { get; init; }
     public VideoDetails? Media { get; init; }
     public string? BrowserError { get; init; }
     public double? ElapsedSeconds { get; init; }

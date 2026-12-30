@@ -7,6 +7,7 @@ import os
 import re
 from pathlib import Path, PurePosixPath
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,7 @@ SRC = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SRC / "yerel"))
 import kaydet
 import masaustu
+import guncelle
 
 PRODUCT = "idmLiteVideo"
 ARCHIVE = "ffmpeg-8.1.1-essentials_build"
@@ -266,11 +268,90 @@ def remove(reg, dst):
         dst.rmdir()
 
 
+def choose(prompt, choices):
+    while True:
+        value = input(prompt).strip().lower()
+        if value in choices:
+            return value
+        print("Seçeneklerden birini yazıp Enter’a basın.")
+
+
+def launch(bundle):
+    masaustu.validate(bundle)
+    subprocess.Popen([str(bundle / "idmLite.exe")], cwd=bundle, close_fds=True)
+
+
+def guided_update(home, bundle):
+    previous = guncelle.previous(home, bundle)
+    if previous:
+        print("\nÖnceki idmLite klasörü", previous)
+        how = choose("1 Bu klasörü kullan   2 Başka klasör seç   0 Vazgeç  > ", {"0", "1", "2"})
+        if how == "0":
+            return False
+        if how == "2":
+            previous = None
+    if not previous:
+        previous = guncelle.pick_folder()
+    if previous is None:
+        return False
+    target = Path(os.environ["USERPROFILE"]) / "Downloads" / "idmLite"
+    print("\nÖnceki klasör", previous)
+    print("Yeni uygulama", bundle)
+    print("Önceki ayarlar ve geçmiş bu klasöre aktarılır. Yerel yedek de oluşturulur.")
+    print("Eski Downloads içindeki tüm dosyaların ve yarım işlerin kopyalanacağı yer")
+    print(target)
+    print("Özel klasörler yerinde kalır. Sıradaki işler kendiliğinden başlamaz.")
+    print("Eski klasörü silmeyin. İşlem bitince yeni uygulamayı kullanın.")
+    print("Önce eski uygulamada, saatin yanındaki idmLite simgesinden Çıkış’ı seçin.")
+    if choose("Kendi güvendiğiniz kurulumdan kopyalansın mı? E / H  > ", {"e", "h"}) != "e":
+        return False
+    with guncelle.exclusive():
+        masaustu.validate(bundle)
+        count = guncelle.migrate(previous, bundle, target)
+    print(f"{count} kayıt ve ayarlar doğrulandı. Yedek klasörü", bundle / guncelle.BACKUP)
+    print("Yedekler ve geçmiş özel bilgiler içerebilir. Başkalarıyla yalnız temiz ZIP’i paylaşın.")
+    return True
+
+
+def welcome(home, bundle):
+    print("\nidmLite  " + masaustu.VERSION + "  •  Başlangıç\n")
+    print("1   Dosya indir     Uygulamayı aç ve URL ekle’yi kullan.")
+    print("2   Chrome’u bağla  Dosya ve video desteği kur veya onar.")
+    print("3   Güncelle        Önceki sürümün ayar ve geçmişini aktar.")
+    print("0   Çık")
+    if not (bundle / "state.db").exists() and (home / "bridge.json").exists():
+        print("\nÖnceden Chrome bağlantısı kurulmuş. Eski kayıtlarınız için önce 3’ü seçin.")
+    print("\nWindows engellerse güvenliği kapatmayın.")
+    option = choose("Seçiminiz  > ", {"0", "1", "2", "3"})
+    if option == "3":
+        if not guided_update(home, bundle):
+            return False
+        option = choose("1 Uygulamayı aç   2 Chrome bağlantısını güncelle   0 Çık  > ", {"0", "1", "2"})
+    if option == "1":
+        launch(bundle)
+    return option == "2"
+
+
+def overview(home, chrome):
+    state = json.loads((home / "setup.json").read_text(encoding="utf-8"))
+    print("\nDosya aktarımı    ", "Hazır" if state["filesReady"] else "Kurulamadı. Chrome indirmeye devam eder.")
+    print("Video araçları    ", "Hazır" if state["videoReady"] else "Eksik. İnternet varken 00-BASLA → 2 ile onarın.")
+    print("Chrome eklentisi   Tarayıcıda yükleyin veya yenileyin.\n")
+    print("1. Chrome adres çubuğuna chrome://extensions yazıp Enter’a basın.")
+    print("2. Geliştirici modu’nu açın. Paketlenmemiş öğe yükle’yi seçin.")
+    print("3. Açılan klasörde chrome’u seçin. Zaten yüklüyse kartındaki Yenile’ye basın.")
+    print(str(chrome), flush=True)
+    print("4. idmLite simgesini sabitleyin. İlk dosyada URL ekle’yi onaylayın.")
+    print("Son durumu uygulamada Araçlar → Eklenti kurulumu bölümünden kontrol edin.")
+
+
 def main():
     import winreg
     dst = Path(os.environ["LOCALAPPDATA"]) / PRODUCT
     parser = argparse.ArgumentParser()
-    parser.add_argument("--remove", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--remove", action="store_true")
+    mode.add_argument("--guided", action="store_true")
     parser.add_argument("--no-open", action="store_true")
     parser.add_argument("--existing-chrome", type=Path)
     args = parser.parse_args()
@@ -281,21 +362,29 @@ def main():
         if dst.exists():
             print("Değiştirilmiş veya eski dosyalar korundu:", dst)
         return
+    if args.guided:
+        if args.no_open or args.existing_chrome:
+            parser.error("Etkileşimli başlangıç ayrı kullanılmalıdır.")
+        if not welcome(dst, SRC.parent):
+            return
+    elif not args.no_open and not args.existing_chrome and not (SRC.parent / "state.db").exists():
+        if guncelle.previous(dst, SRC.parent):
+            print("Önceki sürüm bulundu. Aktarım yalnız temiz bir klasöre yapılabilir.")
+            answer = choose("1 Geçmişi aktar   2 Yalnızca Chrome’u kur   0 Çık  > ", {"0", "1", "2"})
+            if answer == "0" or (answer == "1" and not guided_update(dst, SRC.parent)):
+                return
     chrome = install(winreg, dst, args.existing_chrome.resolve(strict=True) if args.existing_chrome else None)
-    print("\nChrome’da son adım\n")
-    print("1. Adres çubuğuna chrome://extensions yazın.")
-    print("2. Geliştirici modu’nu açın. Paketlenmemiş öğe yükle’yi seçin.")
-    print("3. Aşağıdaki chrome klasörünü seçin. Zaten yüklüyse Yenile’ye basın.")
-    print(str(chrome), flush=True)
-    print("\nKlasörü taşır veya yeni sürüme geçerseniz yeni konumdan KUR.cmd’yi tekrar açın.")
+    overview(dst, chrome)
     if not args.no_open:
         os.startfile(str(chrome.parent))
+        if args.guided and choose("1 Uygulamayı aç   0 Çık  > ", {"0", "1"}) == "1":
+            launch(SRC.parent)
 
 
 if __name__ == "__main__":
     try:
         main()
-    except SETUP_ERRORS as err:
+    except (*SETUP_ERRORS, sqlite3.Error, EOFError) as err:
         print("Kurulum tamamlanamadı.", str(err).split("?")[0][:240])
         print("ZIP’i ayrı bir klasöre ayıklayıp tekrar deneyin. Güvenlik ayarlarını kapatmayın.")
         sys.exit(1)

@@ -16,6 +16,7 @@ namespace IdmLite.App;
 public partial class BrowserSetupDialog : Window
 {
     private CancellationTokenSource? _probe;
+    private DateTime _lastVideoCheck;
 
     internal BrowserSetupDialog(Window owner, bool hidden)
     {
@@ -30,6 +31,7 @@ public partial class BrowserSetupDialog : Window
             OtherHint.Text = Text("TxtBundleOther");
             InstallButton.Content = Text("TxtBundleInstall");
             FirefoxFolder.Visibility = Visibility.Collapsed;
+            TestDownload.Visibility = Visibility.Visible;
         }
         ShowSmartAppControlNotice(App.SmartAppControlEnabled);
         UpdateStatus(default);
@@ -44,6 +46,12 @@ public partial class BrowserSetupDialog : Window
         SetStatus(HostStatus, status.Registered, "TxtHostReady", "TxtHostMissing");
         SetStatus(PingStatus, status.PingReceived, "TxtPingReady", "TxtPingMissing");
         SetStatus(LinkStatus, status.Connected, "TxtLinkReady", "TxtLinkMissing");
+        if (PortableSetup.Enabled && DateTime.UtcNow - _lastVideoCheck >= TimeSpan.FromSeconds(2))
+        {
+            _lastVideoCheck = DateTime.UtcNow;
+            VideoStatus.Visibility = Visibility.Visible;
+            SetStatus(VideoStatus, PortableSetup.VideoReady(), "TxtVideoToolsOk", "TxtVideoToolsMissing");
+        }
         if (!status.Registered || status.Connected) CancelProbe();
     }
 
@@ -118,6 +126,13 @@ public partial class BrowserSetupDialog : Window
         if (PortableSetup.Enabled) folder = PortableSetup.ChromeDirectory;
         if (!Directory.Exists(folder)) throw new DirectoryNotFoundException(Text(PortableSetup.Enabled ? "TxtBundleFirst" : "TxtSetupFirst"));
         Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
+    }
+
+    private void OnTestDownload(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo(PublishedVersion.Site + "#deneme") { UseShellExecute = true }); }
+        catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException)
+        { MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 
     private void OnFolder(object sender, RoutedEventArgs e)

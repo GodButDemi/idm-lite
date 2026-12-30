@@ -42,7 +42,8 @@ public partial class VideoDialog : Window
     private void ConfigureForAddress()
     {
         var provider = OptionalVideo.Provider!;
-        bool portable = provider is IQueuedVideoProvider queue && queue.CanQueue(Address.Text.Trim(), null);
+        var address = VideoShareLink.Normalize(Address.Text.Trim());
+        bool portable = provider is IQueuedVideoProvider queue && queue.CanQueue(address, null);
         Configure(!portable && !provider.Installed);
         if (portable) Repair.Visibility = Visibility.Collapsed;
     }
@@ -87,7 +88,9 @@ public partial class VideoDialog : Window
                 if (_stop.IsCancellationRequested) return;
                 Configure(false);
             }
-            _enqueue(address, address == _url ? _title : null);
+            var normalized = VideoShareLink.Normalize(address);
+            _enqueue(OptionalVideo.Provider is IQueuedVideoProvider queue && queue.CanQueue(normalized, null)
+                ? normalized : address, address == _url ? _title : null);
             Close();
         }
         catch (OperationCanceledException) when (_stop.IsCancellationRequested) { }

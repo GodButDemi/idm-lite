@@ -91,6 +91,17 @@ jobs:
           $archive = Get-Item 'artifacts/windows/*-portable.zip'
           $digest = (Get-Content -LiteralPath 'artifacts/windows/SHA256SUMS.txt').Split(' ')[0]
           ./scripts/test-video-portable.ps1 -Archive $archive.FullName -ExpectedSha256 $digest -ResultsDirectory TestResults/video
+      - name: Keep the tested, unsigned ZIP for acceptance checks
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: portable-candidate
+          path: |
+            public/idmLite.zip
+            public/SHA256SUMS.txt
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
       - name: Collect Windows verification evidence
         if: always()
         uses: actions/upload-artifact@v7

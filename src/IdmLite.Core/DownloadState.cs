@@ -20,6 +20,9 @@ internal sealed record JobInfo(Guid Id, string Url, string Root, string UserAgen
     public string? Error { get; init; }
     public string? Sha256 { get; init; }
     public bool HiddenFromList { get; init; }
+    public bool NeedsAuthorization { get; init; }
+    public bool UseExactDirectory { get; init; }
+    public string? RequestedName { get; init; }
     public bool Retried { get; init; }
     public bool IsVideo { get; init; }
     public bool QueuedVideo { get; init; }
@@ -131,6 +134,8 @@ internal sealed class Job(JobInfo info, Segment[] parts)
             Info.StartAt, Info.Error, Info.Sha256, Parts.Length, Info.ContentType, [..Info.Redirects], Info.CreatedAt)
         {
             HiddenFromList = Info.HiddenFromList,
+            NeedsAuthorization = Info.NeedsAuthorization,
+            IsVideo = Info.IsVideo,
             Media = Info.Media,
             BrowserError = Info.BrowserError,
             ElapsedSeconds = Info.Status == DownloadStatus.Downloading ? ElapsedSeconds : Info.ElapsedSeconds,

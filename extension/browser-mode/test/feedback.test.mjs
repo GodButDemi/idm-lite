@@ -26,7 +26,7 @@ for (const success of [true, false]) test("feedback requires explicit acceptance
     return fields.get(id);
   }
   vm.runInNewContext(source, {
-    window:{addEventListener(){}},document:{getElementById}, setInterval(){},AbortSignal,
+    window:{location:{hash:"#chrome=0.13.2"},addEventListener(){}},document:{getElementById}, setInterval(){},AbortSignal,
     localStorage:{getItem(){return null;},setItem(){}},
     async fetch(url, options) {
       count++;
@@ -34,6 +34,7 @@ for (const success of [true, false]) test("feedback requires explicit acceptance
       assert.equal(options.redirect,"error");
       const message=JSON.parse(options.body);
       assert.deepEqual(Object.keys(message).sort(),["_subject","category","message","version"]);
+      assert.equal(message.version,"0.13.2");
       assert.match(message._subject,/\[idmLite\].*Chrome/);
       return {ok:true, json:async()=>({success:String(success)})};
     }
@@ -46,4 +47,21 @@ for (const success of [true, false]) test("feedback requires explicit acceptance
   getElementById("message").value="test again";
   await submit();
   assert.equal(count,1);
+});
+
+test("extension identifies its installed version, not the website build", () => {
+  const link = {href:"https://godbutdemi.github.io/idm-lite/feedback/"};
+  const other = {href:"https://example.invalid/"};
+  const script = readFileSync(new URL("../chrome/feedback-version.js", import.meta.url),"utf8");
+  vm.runInNewContext(script,{chrome:{runtime:{getManifest:()=>({version:"0.14.7"})}},
+    document:{querySelectorAll:()=>[link,other]}});
+  assert.equal(link.href,"https://godbutdemi.github.io/idm-lite/feedback/#chrome=0.14.7");
+  assert.equal(other.href,"https://example.invalid/");
+  for (const hash of ["","#chrome=0.14.7&url=private","#chrome=malformed"]) {
+    const fields = {};
+    const getElementById = id => fields[id] ??= {value:"",addEventListener(){}};
+    vm.runInNewContext(source,{window:{location:{hash},addEventListener(){}},document:{getElementById},
+      setInterval(){},localStorage:{getItem:()=>null}});
+    assert.equal(fields.source.textContent,"Web · Sürüm bilinmiyor");
+  }
 });

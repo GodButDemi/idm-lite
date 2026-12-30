@@ -19,6 +19,13 @@ public interface IQueuedVideoProvider : IVideoProvider
         Action<VideoProgress> progress, CancellationToken token);
 }
 
+// Explicit capability so older providers retain their own per-process limiter.
+public interface ISharedVideoBandwidth : IQueuedVideoProvider
+{
+    Task<VideoResult> FetchMeteredAsync(string url, int? minimumHeight, string directory,
+        Func<int, ValueTask> charge, Action<VideoProgress> progress, CancellationToken token);
+}
+
 public sealed record VideoProgress(long Bytes, long? Total, double? Speed = null, double? Eta = null);
 public sealed record VideoDetails(int Width, int Height, string Audio, string Video, double Duration, int Channels);
 

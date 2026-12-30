@@ -136,21 +136,57 @@ def enrich(post, info):
                     fmt.update(measured)
 
 
+class BlockAccounting:
+    """One grant per downloaded block. The 'finished' event repeats the last count."""
+    def __init__(self, charge):
+        self.previous = {}
+        self.charge = charge
+
+    def __call__(self, event):
+        if event.get("status") not in ("downloading", "finished"):
+            return
+        size = event.get("downloaded_bytes")
+        if type(size) is not int or not 0 < size <= 2**53:
+            return
+        track = event.get("filename")
+        before = self.previous.get(track, 0)
+        self.previous[track] = size
+        delta = size - before if size >= before else size
+        while delta > 0:
+            block = min(delta, 1024 * 1024)
+            self.charge(block)
+            delta -= block
+
+
+def debit(size):
+    print(f"BLOCK:{size}", flush=True)
+    if sys.stdin.buffer.readline(8).strip() != b"ok":
+        raise RuntimeError("Transfer budget unavailable")
+
+
 def main():
     from yt_dlp import YoutubeDL, parse_options
     from yt_dlp.globals import plugin_dirs
 
+    managed = sys.argv[1:2] == ["--desktop-budget"]
+    if managed:
+        del sys.argv[1]
     parsed = parse_options()
     plugin_dirs.value = []
     url, = parsed.urls
-    post = Post("instagram", url)
+    post = Post("instagram", url) if SITES["instagram"][2].fullmatch(url) else None
+    if not managed and post is None:
+        raise ValueError("Not a Reels link")
 
     class ReelsDL(YoutubeDL):
         def process_video_result(self, info_dict, download=True):
-            enrich(post, info_dict)
+            if post:
+                enrich(post, info_dict)
             return super().process_video_result(info_dict, download)
 
     with ReelsDL(parsed.ydl_opts) as ydl:
+        if managed:
+            ydl.add_progress_hook(BlockAccounting(debit))
         return ydl.download([url])
 
 

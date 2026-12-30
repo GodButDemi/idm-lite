@@ -1,8 +1,8 @@
 "use strict";
 const endpoint = "https://formsubmit.co/ajax/dd4eb762cc0619b3822a9aa042d8168f";
 const element = id => document.getElementById(id);
-const version = "0.13.4";
-element("source").textContent = "Chrome · " + version;
+const version = /^#chrome=(\d{1,5}(?:\.\d{1,5}){2,3})$/.exec(window.location?.hash || "")?.[1] || "";
+element("source").textContent = version ? "Chrome · " + version : "Web · Sürüm bilinmiyor";
 const send = element("send");
 let waiting = false;
 let lastAttempt = 0;
@@ -27,7 +27,7 @@ function refresh() {
 }
 function fields() {
   const email = element("email").value.trim();
-  return {_subject:"[idmLite] Geri bildirim · Chrome", version,
+  return {_subject:"[idmLite] Geri bildirim · " + (version ? "Chrome" : "Web"), ...(version ? {version} : {}),
     category:element("category").value, message:element("message").value.trim(), ...(email ? {email} : {})};
 }
 function readCooldown() {

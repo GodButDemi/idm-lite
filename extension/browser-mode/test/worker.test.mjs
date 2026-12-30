@@ -224,6 +224,36 @@ test("v2 queues canonical video once, restores closed result, and binds controls
   frames.at(-1).port.onDisconnect.fire();
 });
 
+test("an indexed lookup distinguishes a removed Reel from a disconnected desktop and permits a new job",async t=>{
+  const {frames,reply}=bridge(t);
+  const stored={};
+  chrome.storage={session:{set:async values=>Object.assign(stored,values),remove:async key=>delete stored[key]}};
+  const reel={id:49,url:"https://www.instagram.com/reel/removed_job/"};
+  chrome.action.onClicked.fire(reel);
+  await tick();
+  reply({id:guid});
+  await tick();
+  chrome.tabs.onRemoved.fire(tabs.length);
+  await tick();
+  chrome.action.onClicked.fire(reel);
+  await tick();
+  const first=ask();
+  assert.equal(frames.at(-1).data.id,guid);
+  reply({appRunning:false,downloads:[]});
+  assert.equal((await first).state,"disconnected");
+  assert.equal(Object.keys(stored).length,1);
+  const second=ask();
+  reply({appRunning:true,downloads:[]});
+  assert.equal((await second).state,"error");
+  assert.deepEqual(stored,{});
+  chrome.action.onClicked.fire(reel);
+  await tick();
+  assert.equal(frames.filter(f=>f.data.type==="queueVideo").length,2);
+  reply({ok:false,error:"rejected"});
+  await tick();
+  frames.find(f=>f.data.type==="list").port.onDisconnect.fire();
+});
+
 test("a failed Reel can be retried after worker suspension without losing active jobs",async t=>{
   const {frames,reply}=bridge(t);
   const stored={};

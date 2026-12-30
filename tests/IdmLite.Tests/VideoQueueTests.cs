@@ -21,6 +21,50 @@ public sealed class VideoQueueTests : IDisposable
     };
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
+    [Theory]
+    [InlineData("https://youtu.be/aBCdeFG12_-?si=temp", Url)]
+    [InlineData("https://m.youtube.com/watch?t=10&v=aBCdeFG12_-#clip", Url)]
+    [InlineData("https://youtube.com/shorts/aBCdeFG12_-?list=shorts", Url)]
+    [InlineData("https://instagram.com/reels/Short_Id/?igsh=example", "https://www.instagram.com/reel/Short_Id/")]
+    [InlineData("https://twitter.com/i/web/status/123?s=20", "https://x.com/i/status/123")]
+    [InlineData("https://m.tiktok.com/@demo/video/1234?lang=en", "https://www.tiktok.com/@demo/video/1234")]
+    public void ManualShareLinksAreNormalizedBeforeChoosingTools(string original, string expected)
+    {
+        Assert.Equal(expected, VideoShareLink.Normalize(original));
+        Assert.False(BrowserProtocol.TryParse(JsonSerializer.SerializeToUtf8Bytes(new {type="queueVideo", url=original}), out _, out _));
+        Assert.True(BrowserProtocol.TryParse(JsonSerializer.SerializeToUtf8Bytes(new {type="queueVideo", url=expected}), out _, out _));
+    }
+
+    [Theory]
+    [InlineData("https://youtube.com@example.org/watch?v=aBCdeFG12_-")]
+    [InlineData("https://instagram.com/other/../reel/abc")]
+    [InlineData("https://x.com/one/status/123/video/2")]
+    [InlineData("https://youtu.be/aBCdeFG12_-/../aBCdeFG12_-")]
+    [InlineData("https://youtube.com/watch?v=aBCdeFG12_-&v=ignored")]
+    public void AmbiguousOrUnrelatedLinksRemainOutsideTheQueue(string url) =>
+        Assert.Equal(url, VideoShareLink.Normalize(url));
+
+    [Fact]
+    public async Task ScopedListFindsOlderVideoWithoutDisclosingOtherJobs()
+    {
+        await using var manager = new DownloadManager(_root, Settings, new Fixture());
+        var service = new BrowserTransfers(manager);
+        var first = (await service.HandleAsync(Request)).Id!.Value;
+        await DownloadTests.WaitForAsync(manager, first, DownloadStatus.Downloading, 3);
+        for (int i = 0; i < 51; ++i) await service.HandleAsync(Request);
+        var listing = new BrowserMessage { Type = "list" };
+        var rows = (await service.HandleAsync(listing)).Downloads!;
+        Assert.Equal(50, rows.Count);
+        Assert.DoesNotContain(rows, r => r.Id == first);
+        var query = listing with { Id = first };
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(query, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.True(BrowserProtocol.TryParse(bytes, out _, out _));
+        var row = Assert.Single((await service.HandleAsync(query)).Downloads!);
+        Assert.True(row.IsVideo);
+        Assert.Equal(first, row.Id);
+        Assert.Empty((await service.HandleAsync(listing with { Id = Guid.NewGuid() })).Downloads!);
+    }
+
     [Fact]
     public void NativeWindowMessagesRoundTripWithTheDefaultCamelCaseSerializer()
     {

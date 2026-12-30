@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://formsubmit.co; form-action 'none'; object-src 'none'; base-uri 'none'">
 <title>Geri bildirim · idmLite</title>
 <link href="feedback.css" rel="stylesheet">
-<script src="feedback.js" defer></script>
+<script src="feedback.js?v=0.14.0" defer></script>
 </head>
 <body><main>
 <header><img src="icon48.png" alt="" width="30" height="30"> idmLite <small id="source"></small></header>
@@ -20,7 +20,7 @@
 <label for="email">Yanıt için e-posta <span>· İsteğe bağlı</span></label>
 <input type="email" autocomplete="email" maxlength="254" id="email">
 </fieldset>
-<p class="note">Yalnızca yukarıdaki bilgiler ve eklenti sürümü gönderilir. Sekme adresi, indirmeler ve çerezler paylaşılmaz.</p>
+<p class="note">Yalnızca formdaki bilgiler ve varsa üstteki eklenti sürümü gönderilir. Sekme adresi, indirmeler ve çerezler paylaşılmaz.</p>
 <div class="row"><button type="submit" id="send">Gönder</button><button id="copy" type="button" hidden>Mesajı kopyala</button></div>
 <p id="outcome" role="status"></p>
 </form>

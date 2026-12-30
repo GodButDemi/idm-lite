@@ -93,7 +93,8 @@ public sealed partial class DownloadManager
         if (info.Status is DownloadStatus.Completed or DownloadStatus.Failed) return archived;
         return archived with
         {
-            Status = DownloadStatus.Cancelled, Error = null, Sha256 = null, ProtectedCookie = null
+            Status = DownloadStatus.Cancelled, Error = null, Sha256 = null, ProtectedCookie = null,
+            NeedsAuthorization = false
         };
     }
 }

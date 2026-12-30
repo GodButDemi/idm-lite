@@ -303,6 +303,118 @@ public sealed class DownloadTests : IDisposable
         Assert.Equal($"bytes=0-{2 * MiB - 1}", server.Gets[^1].Range);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(8)]
+    public async Task AutomaticReconnectWithoutValidatorNeverCombinesEqualLengthVersions(int connections)
+    {
+        const int length = 8 * MiB;
+        await using var server = new LocalServer(length)
+        {
+            OmitValidator = true, DisconnectFirstGets = 1, ReplaceOnDisconnect = true
+        };
+        await using var manager = new DownloadManager(State, Settings with { Connections = connections });
+        var id = manager.Add(new DownloadRequest(server.Url));
+        var result = await WaitForAsync(manager, id, DownloadStatus.Completed);
+        Assert.Equal(1, result.SegmentCount);
+        Assert.Equal(2, server.Gets.Length);
+        Assert.All(server.Gets, r => Assert.Equal($"bytes=0-{length - 1}", r.Range));
+        await VerifyAsync(server, result);
+    }
+
+    [Theory]
+    [InlineData(401, "HEAD", false)]
+    [InlineData(403, "GET", false)]
+    [InlineData(403, "HEAD", true)]
+    public async Task ExpiredSessionRetainsPartialUntilRevalidated(int denied, string phase, bool changed)
+    {
+        const int length = 4 * MiB;
+        const string marker = "testSession=rotated";
+        await using var server = new LocalServer(length) { HoldAtPercent = 50 };
+        var settings = Settings with { Connections = 1 };
+        Guid id;
+        long offset;
+        await using (var manager = new DownloadManager(State, settings))
+        {
+            id = manager.Add(new DownloadRequest(server.Url, "testSession=initial") { BrowserCookie = true });
+            await WaitForAsync(manager, id, DownloadStatus.Downloading, MiB);
+            await manager.PauseAsync(id);
+            offset = manager.GetAll().Single().DownloadedBytes;
+            Assert.InRange(offset, MiB, length / 2);
+        }
+        server.Release();
+        server.Status = r => r.Method == phase && r.Cookie != marker ? denied : 200;
+        await using (var manager = new DownloadManager(State, settings))
+        {
+            manager.Resume(id);
+            var item = await WaitForAsync(manager, id, DownloadStatus.Paused);
+            Assert.True(item.NeedsAuthorization);
+            Assert.Contains(denied.ToString(), item.Error);
+            Assert.Equal(offset, item.DownloadedBytes);
+            Assert.Single(Parts);
+        }
+        if (changed) server.ReplaceContent();
+        await using (var manager = new DownloadManager(State, settings))
+        {
+            Assert.True(Assert.Single(manager.GetAll()).NeedsAuthorization);
+            Assert.False(manager.RenewSession(id, server.Url + "?different", marker));
+            Assert.Throws<ArgumentException>(() => manager.RenewSession(id, server.Url, "x=bad\nvalue"));
+            Assert.True(manager.RenewSession(id, server.Url, marker));
+            Assert.False(manager.RenewSession(id, server.Url, marker));
+            var item = await WaitForAsync(manager, id, DownloadStatus.Completed);
+            Assert.False(item.NeedsAuthorization);
+            Assert.Equal(marker, server.Gets[^1].Cookie);
+            Assert.Equal($"bytes={(changed ? 0 : offset)}-{length - 1}", server.Gets[^1].Range);
+            await VerifyAsync(server, item);
+        }
+        using (var saved = new StateStore(State))
+            Assert.Null(Assert.Single(saved.Load()).Info.ProtectedCookie);
+        Assert.DoesNotContain(marker, System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(Path.Combine(State, "state.db"))));
+    }
+
+    [Fact]
+    public async Task SaveAsKeepsExactFolderAndSanitizedNameThroughResumeAndDeletion()
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(_root, "Yeni klasör")).FullName;
+        string original = Path.Combine(folder, "özel_ad.txt");
+        await File.WriteAllTextAsync(original, "keep");
+        await using var server = new LocalServer(2 * MiB)
+        {
+            Disposition = "attachment; filename=head.bin",
+            GetDisposition = "attachment; filename=get.bin",
+            HoldAtPercent = 50
+        };
+        Guid id;
+        await using (var manager = new DownloadManager(State, Settings))
+        {
+            Assert.Throws<ArgumentException>(() => manager.Add(new DownloadRequest(server.Url) { SaveDirectory = "relative" }));
+            id = manager.Add(new DownloadRequest(server.Url) { SaveDirectory = folder, SaveName = "özel?ad.txt" });
+            await WaitForAsync(manager, id, DownloadStatus.Downloading, MiB / 4);
+            await manager.PauseAsync(id);
+        }
+        server.Release();
+        await using var resumed = new DownloadManager(State, Settings);
+        resumed.Resume(id);
+        var item = await WaitForAsync(resumed, id, DownloadStatus.Completed);
+        Assert.Equal(Category.Document, item.Category);
+        Assert.Equal(Path.Combine(folder, "özel_ad (1).txt"), item.TargetPath);
+        await VerifyAsync(server, item);
+        await resumed.RemoveFromHistoryAsync([id], deleteFiles: true);
+        Assert.False(File.Exists(item.TargetPath));
+        Assert.Equal("keep", await File.ReadAllTextAsync(original));
+    }
+
+    [Fact]
+    public async Task SaveNameAloneKeepsAutomaticCategoryAndCannotEscapeIt()
+    {
+        await using var server = new LocalServer(4096);
+        await using var manager = new DownloadManager(State, Settings);
+        var id = manager.Add(new DownloadRequest(server.Url) { SaveName = "../folder\\file.pdf" });
+        var result = await WaitForAsync(manager, id, DownloadStatus.Completed);
+        Assert.Equal(Path.Combine(Downloads, "Belge", ".._folder_file.pdf"), result.TargetPath);
+        await VerifyAsync(server, result);
+    }
+
     [Fact]
     public async Task ChangedETagDiscardsOldOffsetsEvenWhenLengthIsIdentical()
     {

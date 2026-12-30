@@ -47,6 +47,7 @@ function cleanItems(downloads) {
   return downloads.filter(row => validId(row?.id) && states.has(row.state) &&
     typeof row.filename === "string").slice(0, 5).map(row => ({
     id: row.id, state: row.state, filename: row.filename.split(/[\\/]/).pop().slice(0, 512),
+    ...(row.isVideo === true ? {isVideo:true} : {}),
     progress: Number.isFinite(row.progress) ? Math.min(100, Math.max(0, row.progress)) : 0,
     speed: Number.isFinite(row.speed) && row.speed > 0 ? row.speed : 0,
     totalBytes: Number.isSafeInteger(row.totalBytes) && row.totalBytes >= 0 ? row.totalBytes : null
@@ -111,7 +112,7 @@ const wireSize = frame => new TextEncoder().encode(JSON.stringify(frame)).length
 // Use one read-only host process across active video tabs. Each list request
 // has its own deadline and correlation ID. Close the port after polling stops.
 export function createListReader(api) {
-  let port, request, timer;
+  let port, request, timer, legacy = false;
   function close() {
     clearTimeout(timer);
     const old = port;
@@ -128,28 +129,41 @@ export function createListReader(api) {
     });
     active.onMessage.addListener(reply => {
       if (active !== port || !request || reply?.requestId !== request.id) return;
+      // The 0.13.1 v2 bridge explicitly rejects list-by-ID. Downgrade this
+      // reader once on a correlated rejection, never on silence or timeout.
+      if (reply.protocolVersion === VERSION && reply.ok === false && request.target && !legacy) {
+        legacy = true;
+        const pending = request;
+        request = null;
+        pending.resolve(read());
+        return;
+      }
       if (reply.protocolVersion !== VERSION || reply.ok !== true) return close();
       clearTimeout(timer);
-      request.resolve(reply);
+      request.resolve(legacy ? {...reply,legacyList:true} : reply);
       request = null;
       timer = setTimeout(close, 8500);
       timer.unref?.();
     });
   }
-  return function read() {
-    if (request) return request.promise;
+  function read(target) {
+    if (target !== undefined && !validId(target)) return Promise.resolve(null);
+    if (legacy) target = undefined;
+    // Only merge identical requests. A different video needs its own lookup.
+    if (request) return request.target === target ? request.promise : request.promise.then(() => read(target));
     clearTimeout(timer);
     const id = crypto.randomUUID();
     let resolve;
     const promise = new Promise(done => { resolve=done; });
-    request = {id,promise,resolve};
+    request = {id,target,promise,resolve};
     try {
       if (!port) connect();
       timer = setTimeout(close,TIMEOUT);
-      port.postMessage({type:"list",protocolVersion:VERSION,requestId:id});
+      port.postMessage({type:"list",protocolVersion:VERSION,requestId:id,...(target ? {id:target} : {})});
     } catch { close(); }
     return promise;
-  };
+  }
+  return read;
 }
 
 // Never request wildcard site access at runtime. The user opts in separately

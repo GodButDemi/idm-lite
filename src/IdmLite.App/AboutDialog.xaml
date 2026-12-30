@@ -12,6 +12,7 @@
                 <TextBlock Name="CommitLabel" Style="{StaticResource Hint}" Margin="0,3,0,0" />
             </StackPanel>
         </DockPanel>
+        <TextBlock Name="Components" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,14,0,0" />
         <TextBlock Text="{DynamicResource TxtAboutDescription}" TextWrapping="Wrap" Margin="0,18,0,10" />
         <TextBlock>
             <Hyperlink Name="ProjectLink" Click="OnProject" Foreground="{DynamicResource Accent}">

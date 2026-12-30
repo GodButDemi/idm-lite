@@ -54,6 +54,29 @@ public sealed class DesktopPreferencesTests
     }
 
     [Fact]
+    public async Task MixedBundleDoesNotPromptForAnAlreadyCurrentDesktop()
+    {
+        var doc = new { version = "0.13.4", desktopVersion = "0.13.1", extensionVersion = "0.13.4", sha256 = new string('a', 64) };
+        using var client = new HttpClient(new Response(JsonSerializer.Serialize(doc)));
+        var release = await PublishedVersion.FetchAsync(client);
+        Assert.False(release.NeedsDesktop(new Version(0,13,1)));
+        Assert.True(release.NeedsDesktop(new Version(0,13,0)));
+        Assert.True(release.NeedsExtension(new Version(0,13,3)));
+        Assert.False(release.NeedsExtension(new Version(0,13,4)));
+        Assert.False(release.NeedsExtension(null));
+    }
+
+    [Theory]
+    [InlineData("desktopVersion")]
+    [InlineData("extensionVersion")]
+    public async Task ExplicitComponentVersionsMustBeValid(string field)
+    {
+        var doc = new Dictionary<string,string> { ["version"] = "0.14.0", ["sha256"] = new string('e', 64), [field] = "not a version" };
+        using var client = new HttpClient(new Response(JsonSerializer.Serialize(doc)));
+        await Assert.ThrowsAsync<InvalidDataException>(() => PublishedVersion.FetchAsync(client));
+    }
+
+    [Fact]
     public void UpdatePreferencePersistsAndOldConfigsStillLoad()
     {
         var old = JsonSerializer.Deserialize<AppSettings>("{}")!;

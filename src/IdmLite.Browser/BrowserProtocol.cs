@@ -47,6 +47,8 @@ public sealed record BrowserMessage
 public sealed record BrowserDownload(Guid Id, string Filename, string State, double Progress,
     long Speed, long? TotalBytes)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsVideo { get; init; }
     public long DownloadedBytes { get; init; }
     public double? ElapsedSeconds { get; init; }
     public double? EtaSeconds { get; init; }
@@ -132,7 +134,7 @@ public static class BrowserProtocol
     private static bool IsValid(BrowserMessage m) => m.Type switch
     {
         "ping" => m.Id is null && m.Action is null && NoDownloadFields(m),
-        "list" => !m.OpenSetup && m.Id is null && m.Action is null && NoDownloadFields(m),
+        "list" => !m.OpenSetup && m.Id != Guid.Empty && m.Action is null && NoDownloadFields(m),
         "action" => !m.OpenSetup && m.Id is { } id && id != Guid.Empty
                     && m.Action is "pause" or "resume" or "cancel" or "remove" && NoDownloadFields(m),
         "queueVideo" => !m.OpenSetup && QueueVideoUrl.Accepts(m.Url, m.Height)

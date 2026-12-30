@@ -1,0 +1,20 @@
+<Window x:Class="IdmLite.App.RenewSessionDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    WindowStartupLocation="CenterOwner" Width="490" Style="{StaticResource Dialog}">
+    <StackPanel Margin="22,16,22,20">
+        <TextBlock Name="Source" TextWrapping="Wrap" FontWeight="SemiBold" />
+        <TextBlock Name="Explanation" TextWrapping="Wrap" Margin="0,12,0,8" />
+        <TextBlock Name="ProgressHint" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+        <Expander Name="Advanced" Margin="0,14,0,0">
+            <StackPanel Margin="0,6,0,0">
+                <TextBlock Name="Privacy" TextWrapping="Wrap" Style="{StaticResource Hint}" />
+                <PasswordBox Name="Cookie" AutomationProperties.Name="Cookie" Margin="0,8,0,0"/>
+            </StackPanel>
+        </Expander>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button Content="{DynamicResource TxtCancel}" Style="{StaticResource Secondary}" IsCancel="True" Margin="0,0,8,0"/>
+            <Button Content="{DynamicResource TxtRetry}" Style="{StaticResource Primary}" IsDefault="True" Click="OnSubmit"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -38,6 +38,8 @@ class PackageTests(unittest.TestCase):
     def test_one_chrome_and_pins_for_this_desktop_build(self):
         contents = package.windows(self.archive, self.chrome, self.write().upper())
         self.assertEqual(contents["extension/chrome/manifest.json"], b"new")
+        self.assertIn("00-BASLA.cmd", contents)
+        self.assertEqual(json.loads(contents["config.json"])["DownloadDirectory"], r"%USERPROFILE%\Downloads\idmLite")
         self.assertNotIn("extension/chrome/legacy.js", contents)
         self.assertNotIn("config.json", json.loads(contents["Video/desktop.json"])["sha256"])
         dest = self.root / "desktop"
