@@ -85,10 +85,12 @@ jobs:
         shell: pwsh
         run: |
           $archive = (Resolve-Path package/idmLite.zip).Path
-          ./scripts/test-manual-portable.ps1 -ArchivePath $archive -ExpectedCommit '92dd6231f70fd6f5602f392cab42f70f31cf5be5'
+          # About checks the binary's source revision, not the later Pages/docs revision.
+          $source = '92dd6231f70fd6f5602f392cab42f70f31cf5be5'
+          ./scripts/test-manual-portable.ps1 -ArchivePath $archive -ExpectedCommit $source
           $root = Join-Path $env:RUNNER_TEMP 'new idmLite user'
           [IO.Compression.ZipFile]::ExtractToDirectory($archive, $root)
-          $app = Start-Process -FilePath "$root\idmLite.exe" -WorkingDirectory $root -ArgumentList '--smoke-test' -PassThru -RedirectStandardError "$root\test.log"
+          $app = Start-Process -FilePath "$root\idmLite.exe" -WorkingDirectory $root -ArgumentList '--smoke-test' -Environment @{GITHUB_SHA=$source} -PassThru -RedirectStandardError "$root\test.log"
           if (!$app.WaitForExit(90000) -or $app.ExitCode -ne 0) {
             Get-Content "$root\test.log"
             throw 'Combined WPF smoke check failed'
